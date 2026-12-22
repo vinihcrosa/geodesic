@@ -56,6 +56,23 @@ The core is compiled as a standalone WebAssembly module, without the JavaScript 
 
 WebAssembly memory can move when it grows. Every access from JavaScript passes through `CoreMemory`, in the same file, which recreates its views when that happens.
 
+## Time control
+
+`web/src/sim/clock.ts` decides how much real time passes on screen, and `web/src/ui/TimeBar.tsx` shows it ten times per second.
+
+- **Pause** completes the state being approached, at most one frame, so that changes made during a pause start exactly from what is on screen.
+- **Single step** runs what passes in one second at the chosen speed, and pauses.
+- **Speed** changes the interval between states, not the steps of the integrators. Trajectories are the same bit by bit, as tested in `clock.test.ts`.
+- **A hidden page** stops completely and continues from the same moment.
+
+| Key | Action |
+|---|---|
+| Space | Pause or resume |
+| → | Single step |
+| ↑ ↓ | Faster or slower |
+
+Dates are in barycentric dynamical time (TDB), the scale of the planet data. It is about 69 seconds ahead of UTC.
+
 ## When the computer cannot keep up
 
 The physics may use 8 ms for each state. The core works in small parts and the worker checks the clock between them. When the requested speed does not fit, the state is sent with the time that was reached, and simulated time advances more slowly. States still represent the same real time, so the motion stays smooth. The steps of the integrators do not change, and neither does the accuracy.

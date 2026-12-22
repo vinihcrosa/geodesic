@@ -65,7 +65,7 @@ Both modes are needed because they answer different questions.
 
 ## Problems of the physics
 
-`npm run check:simulation` opens the asteroid scene with slow physics, an excessive speed, a collision that stops the core and a core that cannot be downloaded. It fails if any frame takes more than 50 ms or if a click has no quick answer. Reference: 241 frames in 4 s in every case, and the longest one took 23 ms, also when each state needed 400 ms.
+`npm run check:simulation` tests the time control and opens the asteroid scene with slow physics, an excessive speed, a collision that stops the core and a core that cannot be downloaded. It fails if any frame takes more than 50 ms or if a click has no quick answer. Reference: 60 FPS in every case, and the longest frame took 26 ms, also when each state needed 400 ms. With a requested speed of 274 years per second, the achieved one was 6.5 years per second.
 
 ## Reference results
 

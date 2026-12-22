@@ -1,4 +1,5 @@
 import type { WebGPURenderer } from 'three/webgpu';
+import type { SimulationClock } from '../sim/clock';
 import type { RunOptions } from './options';
 
 export interface SceneContext {
@@ -28,6 +29,8 @@ export interface SceneToggle {
 export interface SceneInstance {
   readonly bodyCount: number;
   readonly toggles?: readonly SceneToggle[];
+  /** Present in scenes whose time the user can control. */
+  readonly clock?: SimulationClock;
   resize(width: number, height: number): void;
   render(frame: FrameInfo): void;
   /** Physics time of the newest state, in milliseconds. Returns null when there is none to report. */

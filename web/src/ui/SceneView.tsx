@@ -4,6 +4,8 @@ import { startEngine, type Engine } from '../render/engine';
 import { parseRunOptions } from '../render/options';
 import type { SceneToggle } from '../render/scene';
 import type { SceneEntry } from '../scenes';
+import type { SimulationClock } from '../sim/clock';
+import { TimeBar } from './TimeBar';
 
 declare global {
   interface Window {
@@ -19,6 +21,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
   const engine = useRef<Engine>(null);
   const [status, setStatus] = useState<'loading' | 'running' | { error: string }>('loading');
   const [toggles, setToggles] = useState<readonly SceneToggle[]>([]);
+  const [clock, setClock] = useState<SimulationClock | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [options] = useState(() => parseRunOptions(new URLSearchParams(parameters)));
@@ -45,6 +48,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
         engine.current = started;
         window.geodesicReady = true;
         setToggles(started.toggles);
+        setClock(started.clock);
         setStatus('running');
       } catch (error) {
         console.error(error);
@@ -90,6 +94,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
           </button>
         </nav>
       )}
+      {clock && !options.benchmark && <TimeBar clock={clock} />}
       {report && <ReportDialog report={report} />}
     </div>
   );
