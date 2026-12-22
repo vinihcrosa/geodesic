@@ -33,7 +33,7 @@ else()
   target_link_libraries(geodesic PUBLIC m)
 
   enable_testing()
-  foreach(test orbit)
+  foreach(test orbit proof_failure proof_memory)
     add_executable(test_${test} tests/test_${test}.c)
     target_link_libraries(test_${test} PRIVATE geodesic)
     add_test(NAME ${test} COMMAND test_${test})
