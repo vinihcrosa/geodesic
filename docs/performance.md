@@ -263,25 +263,35 @@ The version of #42, "High", 3024×1964, three capped runs of each case. The valu
 - An impact does not change the cost of the rest: the journey and the Earth are as fast as in Phase 3.
 - The first scene downloads 21.0 MB with its complete textures. The limit is 25 MB.
 
-### Views of gravity
+### Results of Phase 5
 
-"High" quality, 3024×1964, capped, one run of 5 s for each case of #44. GPU times are medians and 95%, in ms.
+The version of #47, "High", 3024×1964, three capped runs of 5 s of each case. The grid, the sheet, the lines and the map are visible at the same time, which is the most expensive combination. The values are the lowest and the highest of the three runs, in ms. The address has `field=grid,sheet,lines,map`.
 
-| Case | WebGL 2, no views | WebGL 2, lines and map | WebGPU, lines and map |
-|---|---|---|---|
-| The Earth, close | 10.9 / 12.0 | 12.2 / 14.1 | 10.8 / 12.9 |
-| A star passes by | | 9.2 / 10.0 | 7.7 / 8.3 |
-| Giant impact | | 10.8 / 11.5 | 8.3 / 8.7 |
-
-The same for the grid of #45, in another session:
-
-| Case | WebGL 2, no views | WebGL 2, grid | WebGL 2, all four | WebGPU, grid | WebGPU, all four |
+| Case | FPS | GPU, median | GPU, 95% | Main thread, median | Physics, median |
 |---|---|---|---|---|---|
-| The Earth, close | 10.6 / 11.8 | 10.6 / 11.6 | 12.5 / 14.9 | | 10.2 / 11.5 |
-| A star passes by | | 7.3 / 10.4 | 9.6 / 10.1 | 5.2 / 7.8 | |
-| Giant impact | | 10.8 / 11.7 | | 8.6 / 11.3 | |
+| Journey, WebGL 2 | 60.0 | 9.4–9.6 | 12.1–12.5 | 2.8 | 0.2 |
+| The Earth, close, WebGL 2 | 60.0 | 11.2–11.3 | 13.7–13.9 | 2.0–2.2 | 0.2 |
+| A star passes by, WebGL 2 | 60.0 | 8.5–9.0 | 9.0–10.1 | 2.3 | 4.6 |
+| Giant impact, WebGL 2 | 59.8–60.0 | 11.0 | 12.9 | 2.4–2.6 | 0.2 |
+| Journey, WebGPU | 60.0 | 7.4–7.5 | 9.2–9.8 | 2.7–3.0 | 0.2 |
+| The Earth, close, WebGPU | 59.4–60.0 | 9.0–10.2 | 10.9–11.9 | 2.4–2.6 | 0.2 |
+| A star passes by, WebGPU | 59.8–60.0 | 7.4–9.1 | 8.8–12.1 | 2.3–2.4 | 4.3–4.5 |
+| Giant impact, WebGPU | 59.8–60.0 | 9.2–10.2 | 11.2–12.7 | 2.6–2.7 | 0.2 |
 
-Every case ran at 59.8–60.0 FPS. The grid costs less than the difference between two runs. The most lines at the same time follow the quality: 240 in "Low", 420 in "Medium" and 640 in the others.
+What each view adds next to the Earth on WebGL 2, the most expensive place, in three runs of each:
+
+| Views | GPU, median |
+|---|---|
+| None | 10.3–10.5 |
+| Grid | 10.2–10.4, no measurable cost |
+| Lines | 11.2–11.3 |
+| All four | 11.2–11.3 |
+
+- **Every median is inside the budget of 12 ms, and the 95% of some cases is not.** The slowest 5% of the frames of the Earth on WebGL 2 needs 13.7–13.9 ms. It is still less than the 16.7 ms of a frame, so none is late. Without views it is 11.1–11.2 ms.
+- The first version of the lines cost 2 ms on WebGL 2, and all four views had a median of 12.5–12.7 ms, over the budget. The two passes that calculate the lines now run in alternate frames, and each step goes through the bodies two times and not three.
+- The physics of the passing star has its 95% at 9 ms, over its 8 ms, with the views and without them. It has its own thread, so frames do not wait for it.
+- The most lines at the same time follow the quality: 240 in "Low", 420 in "Medium" and 640 in the others.
+- Nothing is downloaded for the views.
 
 ### Asteroid prototype
 

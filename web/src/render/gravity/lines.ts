@@ -70,6 +70,11 @@ export interface LineSource {
   readonly opacity: number;
 }
 
+interface Pass {
+  readonly material: NodeMaterial;
+  readonly target: RenderTarget;
+}
+
 /** The rows of the image with the points that belong to a body. */
 interface Block {
   readonly slot: number;
@@ -85,7 +90,9 @@ interface Block {
  * crosses another one.
  *
  * Two small passes write the points of every line in an image: one row for each line. They need no
- * compute shader, and their cost does not depend on the size of the page.
+ * compute shader, and their cost does not depend on the size of the page. Each frame runs one of them,
+ * so the shape of a line is up to two frames old. Points are relative to the center of their body, so
+ * the lines still move with it in every frame.
  */
 export class FieldLines {
   readonly mesh: Mesh;
@@ -101,6 +108,10 @@ export class FieldLines {
   private readonly quad = new QuadMesh(this.scout);
   private readonly material = new MeshBasicNodeMaterial();
   private readonly geometry;
+  /** The next frame runs the second pass. */
+  private halfway = false;
+  /** Other lines exist than in the last frame, so both passes are necessary. */
+  private changed = true;
   private readonly blocks = new Map<number, Block>();
   /** Center and radius of each source, and its opacity, reach and visibility. */
   private readonly centers = Array.from({ length: MOST_SOURCES }, () => new Vector4());
@@ -131,15 +142,15 @@ export class FieldLines {
       const center = centers.element(source).toVar();
       const growth = pow(looks.element(source).y, 1 / (POINTS - 1)).sub(1);
       const point = start(center.xyz.add(seed.xyz.mul(center.w).mul(START))).toVar();
-      const here = field.sample(point).toVar();
+      const here = field.pull(point).toVar();
       Loop({ start: int(0), end: steps, type: 'int', condition: '<' }, () => {
         // Steps follow the distance to the closest body.
-        const step = field.closest(point).mul(growth).toVar();
+        const step = here.w.mul(growth).toVar();
         const half = point.sub(here.xyz.normalize().mul(step.mul(0.5))).toVar();
-        point.subAssign(field.sample(half).xyz.normalize().mul(step));
-        here.assign(field.sample(point));
+        point.subAssign(field.pull(half).xyz.normalize().mul(step));
+        here.assign(field.pull(point));
       });
-      return vec4(point, field.level(here.xyz.length()));
+      return vec4(point.sub(center.xyz), field.level(here.xyz.length()));
     };
     // `textureLoad` counts the rows of a rendered image from the top on both interfaces, as `uv` here.
     const row = int(uv().y.mul(room).floor());
@@ -170,7 +181,9 @@ export class FieldLines {
       const before = column.div(STRIDE).toVar();
       const steps = column.sub(before.mul(STRIDE));
       const start = textureLoad(this.anchors.texture, ivec2(before, row)).toVar();
-      const line = walk(seed, select(seed.w.lessThan(0), int(0), steps), () => start.xyz);
+      const line = walk(seed, select(seed.w.lessThan(0), int(0), steps), () =>
+        start.xyz.add(centers.element(int(max(seed.w, 0))).xyz),
+      );
       // A negative level hides the line.
       return vec4(line.xyz, line.w.max(0.001).mul(start.w));
     })();
@@ -178,11 +191,13 @@ export class FieldLines {
     // The lines on the page.
     this.geometry = stripGeometry(POINTS, room);
     const line = int(instanceIndex);
-    const read = (i: Node<'float'>) =>
-      textureLoad(this.points.texture, ivec2(int(i.clamp(0, POINTS - 1)), line));
     const column = positionGeometry.x;
     const seed = textureLoad(this.seeds, ivec2(0, line));
     const source = int(max(seed.w, 0));
+    const read = (i: Node<'float'>) => {
+      const point = textureLoad(this.points.texture, ivec2(int(i.clamp(0, POINTS - 1)), line));
+      return point.add(vec4(centers.element(source).xyz, 0));
+    };
     const look = varying(looks.element(source));
     const halfWidth = screen.ratio.mul(WIDTH / 2).add(1);
     const { material } = this;
@@ -270,11 +285,19 @@ export class FieldLines {
       ...[...blocks.values()].map(({ first, lines }) => first + lines),
       0,
     );
-    this.trace(renderer);
+    const first = { material: this.scout, target: this.anchors };
+    const second = { material: this.tracer, target: this.points };
+    if (this.changed) {
+      this.trace(renderer, [first, second]);
+      this.changed = false;
+    } else {
+      this.trace(renderer, [this.halfway ? second : first]);
+      this.halfway = !this.halfway;
+    }
   }
 
   /**
-   * The points of the lines of each source, for the checks: x, y and z relative to the camera, and the
+   * The points of the lines of each source, for the checks: x, y and z relative to the center of the body, and the
    * level of the strength, which is negative for the ones that are hidden.
    */
   async read(renderer: WebGPURenderer): Promise<Map<number, readonly Float32Array[]>> {
@@ -292,11 +315,8 @@ export class FieldLines {
     );
   }
 
-  private trace(renderer: WebGPURenderer): void {
-    for (const [material, target] of [
-      [this.scout, this.anchors],
-      [this.tracer, this.points],
-    ] as const) {
+  private trace(renderer: WebGPURenderer, passes: readonly Pass[]): void {
+    for (const { material, target } of passes) {
       this.quad.material = material;
       renderer.setRenderTarget(target);
       this.quad.render(renderer);
@@ -324,6 +344,7 @@ export class FieldLines {
   private write({ first, lines }: Block, slot: number | null): void {
     const { data } = this.seeds.image;
     if (!data) return;
+    this.changed = true;
     for (let i = 0; i < lines; i += 1) {
       const height = 1 - (2 * i + 1) / lines;
       const flat = Math.sqrt(1 - height * height);

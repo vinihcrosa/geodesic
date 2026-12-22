@@ -256,7 +256,7 @@ The distance never goes back, so each value of a body appears once in each direc
 
 `render/gravity/lines.ts`. Each line starts on the surface of a body and goes against the attraction, so all of them end at the body where they started, and two of them never cross in space. On the page they can, as any lines at different distances.
 
-- Two small passes write the points of every line in an image, 72 for each line and one row for each line. The first pass calculates one of every eight points, and the second one the others from there, which needs a fifth of the work of starting again for each point. Each step goes a part of the distance to the closest body, with the midpoint method.
+- Two small passes write the points of every line in an image, 72 for each line and one row for each line. The first pass calculates one of every eight points, and the second one the others from there, which needs a fifth of the work of starting again for each point. Each step goes a part of the distance to the closest body, with the midpoint method. Each frame runs one of the two passes, so the shape of a line is up to two frames old. The points are relative to their body, so the lines still move with it in every frame.
 - The number of lines is the same for every planet. In reality they would follow the mass, and the Earth would have one line for each 333,000 of the Sun.
 - A point of the surface where the attraction does not go to the center of the body has no line. This happens at small moons: at Enceladus the pull of Saturn is six times the gravity of its own surface.
 - Lights fall along the lines toward the mass, which shows the direction. For people who prefer less movement they are still, and their tail shows it.

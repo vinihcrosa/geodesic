@@ -349,3 +349,27 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Consequence:** the order of the wells is the real one and their proportions are not. The page has to say that the grid shows the gravitational potential, and that it is not an image of spacetime.
 
 **Cost:** the vertex shader goes through every body for each point. On WebGL 2 this is less than the difference between two measurements.
+
+## 27. Results of Phase 5
+
+**Decision:** Phase 6 builds on this version. Gravity can be seen in four ways that can be combined: a grid in space, a sheet, lines and a map.
+
+| Limit | Required | Measured |
+|---|---|---|
+| Views that follow moving bodies | 60 FPS | 59.4–60.0 in 24 runs with all four, on both interfaces |
+| GPU, median, with all four | 12 ms | 11.3 ms on WebGL 2 and 10.2 ms on WebGPU, in the worst case |
+| Field of the graphics card against the core | 1% | 0.003% |
+| Points of the grid against the page | 0.1% of the distance | 0.018% |
+| The grid turns inside out | Never | 0 of 6,000 places |
+| Lines that end at another body or go through one | 0 | 0 of 429 |
+| Changes in the simulation because of the views | None | Every bit is equal, after an impact with 10,045 small bodies |
+
+| Finding | Consequence |
+|---|---|
+| In cinematic scale, there is no single field that is right for every enlarged body | [Decision 25](#25-the-field-has-the-scale-of-each-body) |
+| Lines that start at a small moon can go through it, as its planet pulls more than its own surface | Those starts have no line |
+| The lines were the only view with a relevant cost | Their two passes run in alternate frames |
+| Three wells side by side in one scene could not be told apart | The page compares the Earth, Jupiter and the Sun from the same number of radii instead |
+| Nobody outside the project has read the explanations | That check is part of #97 |
+
+**For the black hole:** the law of the attraction is in two functions, `attract` and `attraction`. The width of a well follows the potential of the surface, which would give a black hole a well of 200 radii or more, so Phase 6 has to choose a limit for it. The grid must not be presented as the spacetime of the black hole either.
