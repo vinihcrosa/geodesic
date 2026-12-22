@@ -959,6 +959,101 @@ button[aria-pressed='true'] {
   border-radius: 48% 52% 60% 40% / 55% 42% 58% 45%;
 }
 
+.library .close {
+  float: right;
+  margin: 0 -0.5rem 0 0;
+  color: var(--muted);
+}
+
+.library label {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.library input[type='text'] {
+  width: 100%;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 0.5rem;
+  box-sizing: border-box;
+  background: rgb(255 255 255 / 9%);
+}
+
+.library .result {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.library .result:not(:empty) {
+  margin-top: 0.5rem;
+}
+
+.library h2 {
+  margin: 1.1rem 0 0.2rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.library section > p {
+  font-size: 0.8125rem;
+}
+
+.library ul {
+  margin: 0 -0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.library li {
+  display: flex;
+  align-items: center;
+}
+
+.library li > :is(a, button:not(.round)) {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.library li > a:hover {
+  background: var(--hover);
+}
+
+.library li > :focus-visible {
+  outline-offset: -2px;
+}
+
+.library li .round {
+  flex: none;
+  color: var(--muted);
+}
+
+.library li.asking {
+  gap: 0.25rem;
+  padding-left: 0.6rem;
+}
+
+.library li.asking span {
+  flex: 1;
+}
+
+.library li.asking > button {
+  flex: none;
+}
+
+.library .quiet {
+  margin: 0.2rem 0 0 -0.6rem;
+  padding-inline: 0.6rem;
+  border-radius: 0.5rem;
+  color: var(--accent);
+}
+
 .editor .field {
   margin-top: 0.75rem;
 }

@@ -2,13 +2,14 @@ import { readFile } from 'node:fs/promises';
 import { vi } from 'vitest';
 import type { Collision } from '../src/sim/messages';
 import { ENCOUNTERS, arrange } from '../src/universe/encounters';
+import type { SavedScene } from '../src/universe/saved-scene';
 import { World } from '../src/universe/world';
 import { FRAME, ManualWorker, defined, loadCoreFile } from './helpers';
 
-/** The solar system a moment before an encounter. */
-export async function stage(id: string, speed?: number) {
-  const encounter = defined(ENCOUNTERS.find((one) => one.id === id));
+/** The solar system with a small belt, or a saved scene, in a worker that the test controls. */
+export async function openWorld(speed: number, saved?: SavedScene, patient = false) {
   const worker = new ManualWorker(await loadCoreFile());
+  worker.patient = saved !== undefined || patient;
   vi.stubGlobal(
     'Worker',
     vi.fn(function () {
@@ -20,9 +21,10 @@ export async function stage(id: string, speed?: number) {
     return new Response(new Uint8Array(file));
   });
   const world = await World.start({
-    speed: speed ?? encounter.pace,
+    speed,
     mode: 'cinematic',
     asteroids: 60,
+    saved,
     onProblem: (message) => {
       throw new Error(message);
     },
@@ -45,6 +47,17 @@ export async function stage(id: string, speed?: number) {
     }
     return change;
   };
+  return { world, impacts, run, finish };
+}
+
+/** The solar system a moment before an encounter. */
+export async function stage(id: string, speed?: number, patient = false) {
+  const encounter = defined(ENCOUNTERS.find((one) => one.id === id));
+  const { world, impacts, run, finish } = await openWorld(
+    speed ?? encounter.pace,
+    undefined,
+    patient,
+  );
   run(10);
   const target = await finish(arrange(world, encounter));
   const untilImpact = () => {

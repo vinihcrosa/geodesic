@@ -52,6 +52,7 @@ async function execute(command: WorkerCommand): Promise<void> {
         command.pace,
         command.changes,
         command.history,
+        command.save,
       );
       break;
     case 'path':

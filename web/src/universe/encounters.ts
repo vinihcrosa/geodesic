@@ -8,7 +8,11 @@ import type { World } from './world';
 /** Something that is about to hit a body. */
 export interface Encounter {
   readonly id: string;
+  readonly name: string;
+  readonly summary: string;
   readonly target: string;
+  /** Name of the body that arrives, when it is not one of its type. */
+  readonly called?: string;
   /** Type of the body that arrives, and its mass and radius compared with the target. */
   readonly type: string;
   readonly mass: number;
@@ -17,6 +21,11 @@ export interface Encounter {
   readonly speed: number;
   /** From 0, straight to the center, to 1, where the surfaces only touch. */
   readonly obliquity: number;
+  /**
+   * For something that passes without an impact: the shortest distance, in AU. `speed` and `distance`
+   * are then compared with that place, and `view` is in AU.
+   */
+  readonly closest?: number;
   /** How far it starts, compared with the distance where the bodies touch on screen. */
   readonly distance: number;
   /** Simulated days for each second. */
@@ -41,6 +50,8 @@ export interface Encounter {
 export const ENCOUNTERS: readonly Encounter[] = [
   {
     id: 'giant-impact',
+    name: 'Giant impact',
+    summary: 'A world like Mars hits the Earth and leaves a disk and a new moon',
     target: 'earth',
     type: 'mars',
     mass: 0.13,
@@ -55,6 +66,8 @@ export const ENCOUNTERS: readonly Encounter[] = [
   },
   {
     id: 'asteroid',
+    name: 'The end of the dinosaurs',
+    summary: 'An asteroid of 10 km falls on the Earth',
     target: 'earth',
     type: 'small-asteroid',
     mass: 2.3e-10,
@@ -69,6 +82,8 @@ export const ENCOUNTERS: readonly Encounter[] = [
   },
   {
     id: 'destruction',
+    name: 'A planet is destroyed',
+    summary: 'Mars, against something almost as large and very fast',
     target: 'mars',
     type: 'moon',
     mass: 0.6,
@@ -83,6 +98,8 @@ export const ENCOUNTERS: readonly Encounter[] = [
   },
   {
     id: 'rain',
+    name: 'Rain of asteroids',
+    summary: 'One hundred of them fall on the Earth',
     target: 'earth',
     type: 'small-asteroid',
     mass: 3.4e-9,
@@ -98,6 +115,8 @@ export const ENCOUNTERS: readonly Encounter[] = [
   },
   {
     id: 'comet',
+    name: 'A broken comet',
+    summary: '21 pieces fall on Jupiter, as in 1994',
     target: 'jupiter',
     type: 'small-asteroid',
     mass: 8e-16,
@@ -112,6 +131,23 @@ export const ENCOUNTERS: readonly Encounter[] = [
     count: 21,
     spread: 0.1,
     chain: true,
+  },
+  {
+    id: 'star',
+    name: 'A star passes by',
+    summary: 'It crosses the belt, scatters the asteroids and can take a planet with it',
+    called: 'Nemesis',
+    target: 'sun',
+    type: 'sun',
+    mass: 0.9,
+    radius: 0.9,
+    speed: 1.2,
+    obliquity: 1,
+    closest: 3,
+    distance: 9,
+    arrival: 40,
+    view: 34,
+    pace: 75,
   },
 ];
 
@@ -152,13 +188,20 @@ export async function arrange(world: World, encounter: Encounter): Promise<numbe
   const target = world.read(state, slot);
   const sun = world.read(state, heart).position;
   const taken = new Set(bodies.map(({ name }) => name));
+  const created = createBody(type, world.createId(), taken);
   const model = {
-    ...createBody(type, world.createId(), taken),
+    ...created,
+    name: encounter.called ?? created.name,
     mass: encounter.mass * target.mass,
     radius: encounter.radius * target.radius,
   };
   const size = seenRadius(sizeLaw(model), model.radius, scale.mode);
-  const contact = { real: target.radius + model.radius, seen: (radii[slot] ?? 0) + size };
+  const { closest } = encounter;
+  const contact =
+    closest === undefined
+      ? { real: target.radius + model.radius, seen: (radii[slot] ?? 0) + size }
+      : { real: closest, seen: closest };
+  // Without light from outside, the Sun has the same side at every start.
   const light = Math.atan2(sun[1] - target.position[1], sun[0] - target.position[0]);
   const angle = light + (encounter.arrival * Math.PI) / 180;
   const count = encounter.count ?? 1;

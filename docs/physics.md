@@ -201,6 +201,16 @@ Fragments are small bodies with some differences:
 
 Approximations: bodies have a uniform density, so the moment of inertia is 0.4 times the mass and the squared radius. The volume of two giant planets is added, although real ones would hardly grow. Small bodies do not attract each other, so their escape speed only decides the result.
 
+### Saved scenes
+
+A scene that is saved and opened again continues **exactly** like the original one: the tolerance is zero, with the same version of Geodesic. Positions, velocities, impacts and fragments are equal in every bit, on the same or another computer, because the core uses the same instructions everywhere and no fused operations.
+
+The integrators remember more than the bodies: the series of the last step and the length of the next one. A file with that would depend on their internal details. Instead, saving restarts the integrators in the running simulation too, as any edit does. Both then start from the same public values.
+
+The restart is a different sequence of steps, not a different model. In the solar system, 100 restarts in 10 years move a planet by 5.3e-13 AU, or 8 cm, which is less than the error of the integrator.
+
+Another version of Geodesic can change an integrator. The initial state is then still exact, and trajectories agree within the [accuracy limits](#accuracy-limits).
+
 ## Accuracy limits
 
 | Check | Limit | Result |

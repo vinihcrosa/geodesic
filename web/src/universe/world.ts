@@ -3,7 +3,7 @@ import { airHeight } from '../render/bodies/air';
 import measured from '../data/measured-asteroids.json';
 import { SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
-import { Belt, loadBelt, loadNames, type AsteroidData } from '../sim/belt';
+import { Belt, LARGEST_BELT, loadBelt, loadNames, type AsteroidData } from '../sim/belt';
 import { findParent, readAny, type BodyReading } from '../sim/diagnostics';
 import { interpolatePositions } from '../sim/interpolate';
 import {
@@ -18,17 +18,20 @@ import {
   HISTORY_LENGTH,
   ORBIT_VALUES,
   type BodyChange,
+  type BodyGroup,
   type BodyList,
   type BodyTraits,
   type Collision,
   type SystemDescription,
   type Triple,
 } from '../sim/messages';
+import type { SavedGroup } from '../sim/snapshot';
 import type { TimedState, TimelineView } from '../sim/timeline';
 import { Aftermath, type Impact } from './aftermath';
 import { asteroidMatter, densityOf, materialOf, matterOf } from './matter';
 import { GUESTS, NOBODY, Roster, type Fragment, type Member, type Registry } from './roster';
 import { Rotation } from './rotation';
+import type { Room, SavedScene } from './saved-scene';
 import { luminosityOf } from './stars';
 import {
   ASTEROID_LAW,
@@ -53,6 +56,14 @@ const FIRST_GUEST = NATIVES.length;
 /** Bodies that the user can add. */
 export const MOST_ADDED = 48;
 const SLOTS = NATIVES.length + GUESTS + MOST_ADDED;
+/** What a saved scene can use. */
+export const ROOM: Room = {
+  belt: LARGEST_BELT,
+  slots: SLOTS,
+  firstGuest: FIRST_GUEST,
+  firstOwn: FIRST_GUEST + GUESTS,
+  rocks: MOST_ADDED,
+};
 /**
  * Fragments of each impact and of all of them. It does not depend on the quality, which would change
  * the physics. The seed makes the same impact throw the same fragments.
@@ -105,6 +116,8 @@ export interface WorldOptions {
   /** Asteroids of the main belt. */
   readonly asteroids: number;
   readonly onProblem: (message: string) => void;
+  /** Continues this scene, with its own mode, speed and belt. */
+  readonly saved?: SavedScene | undefined;
 }
 
 /** The values of a body that the user can change. Lengths in AU, time in days, solar masses. */
@@ -185,15 +198,28 @@ export class World {
   private names: Promise<readonly string[]> | null = null;
   private frames = 0;
 
-  static async start(options: WorldOptions): Promise<World> {
+  static async start(given: WorldOptions): Promise<World> {
+    const { saved } = given;
+    const options = saved
+      ? { ...given, speed: saved.speed, mode: saved.mode, asteroids: saved.belt }
+      : given;
     const belt = options.asteroids > 0 ? await loadBelt(options.asteroids) : new Belt([], 0);
     return new World(await World.simulate(belt, options), belt, options);
   }
 
   private static async simulate(
     belt: Belt,
-    { speed, mode, onProblem }: WorldOptions,
+    { speed, mode, onProblem, saved }: WorldOptions,
   ): Promise<SimulationClient> {
+    const system = saved ? saved.snapshot : World.describeStart(belt, mode);
+    const simulation = await SimulationClient.start({ system, speed });
+    simulation.onStop = (message) => onProblem(`The simulation stopped. ${message}.`);
+    simulation.onError = (error) => onProblem(`The physics failed. ${error.message}.`);
+    return simulation;
+  }
+
+  /** The solar system with the belt. */
+  private static describeStart(belt: Belt, mode: ScaleMode): SystemDescription {
     const orbits = new Float64Array(visitedOrbits.length + belt.orbits.length);
     orbits.set(visitedOrbits);
     orbits.set(belt.orbits, visitedOrbits.length);
@@ -202,16 +228,12 @@ export class World {
       ...NATIVES.map(matterOf),
       ...Array.from({ length: belt.count }, (_, i) => asteroidMatter(belt.data(i))),
     ];
-    const system = {
+    return {
       ...describeSystem(solarSystem, orbits, nativeTraits(solarSystem, count, mode), matter),
       collisions: true,
       massLimit: MASS_LIMIT,
       fragments: FRAGMENTS,
     };
-    const simulation = await SimulationClient.start({ system, speed });
-    simulation.onStop = (message) => onProblem(`The simulation stopped. ${message}.`);
-    simulation.onError = (error) => onProblem(`The physics failed. ${error.message}.`);
-    return simulation;
   }
 
   private readonly options: WorldOptions;
@@ -222,11 +244,13 @@ export class World {
     this.simulation = simulation;
     this.options = options;
     this.belt = belt;
+    const { saved } = options;
     const laws = sizeLaws(NATIVES);
-    const members = NATIVES.map((body, slot): [number, Member] => [
+    const natives = NATIVES.map((body, slot): [number, Member] => [
       slot + 1,
       { body, law: laws[slot] ?? ASTEROID_LAW, slot, rock: -1 },
     ]);
+    const members = saved ? saved.members : natives;
     const roster = (this.roster = new Roster(belt, new Map(members), {
       slots: SLOTS,
       rocks: MOST_ADDED,
@@ -249,10 +273,13 @@ export class World {
     this.air = new Float64Array(SLOTS);
     this.places = new Float64Array(3 * SLOTS);
     this.rotation = new Rotation(roster.bodies, this.scale.planets);
-    NATIVES.forEach(({ position, parent }, slot) => {
-      this.positions.set(position, 3 * slot);
-      this.parents[slot] = roster.slotOf(parent);
-    });
+    if (saved) this.restore(saved);
+    else {
+      NATIVES.forEach(({ position, parent }, slot) => {
+        this.positions.set(position, 3 * slot);
+        this.parents[slot] = roster.slotOf(parent);
+      });
+    }
     this.measure();
     this.scale.place(this.positions, this.places);
     this.navigator = new Navigator(
@@ -266,6 +293,81 @@ export class World {
       0,
       { azimuth: 0, elevation: OVERVIEW_ELEVATION, distance: 40 },
     );
+    if (saved) this.aim(saved.camera);
+  }
+
+  /** Takes the bodies of a saved scene to their places, before the first state arrives. */
+  private restore({ snapshot, debris, formed, formedCount, ...rest }: SavedScene): void {
+    const { roster } = this;
+    const { massive, small } = snapshot;
+    this.created = rest.added;
+    roster.restoreFormed(formed, formedCount);
+    for (const { law, ids } of debris) for (const id of ids) roster.announce(id, 1, law);
+    roster.sync({ version: 0, massive: listOf(massive), small: listOf(small) });
+    this.massive = placesOf(massive);
+    this.small = placesOf(small);
+    this.distributeAll(massive.count);
+    this.rotation.restore(rest.turns);
+    this.aftermath.restore(rest.marks);
+    if (rest.paused) this.clock.pause();
+  }
+
+  /** The view of a saved scene. */
+  private aim({ focus, name, ...viewpoint }: SavedScene['camera']): void {
+    const { roster } = this;
+    const asteroid = focus - NATIVES.length - 1;
+    let slot = roster.find(focus);
+    if (slot < 0 && asteroid >= 0 && asteroid < this.belt.count) {
+      if ((roster.rockOrder[asteroid] ?? -1) >= 0) slot = this.invite(asteroid, name);
+    }
+    if (slot >= 0) this.navigator.jump(slot, viewpoint);
+    else this.navigator.jump(this.heart, this.overview());
+  }
+
+  /** Everything that is needed to continue from this moment, also on another computer. */
+  save(name: string): Promise<SavedScene> {
+    return this.enqueue(async () => {
+      const { roster, navigator, bodies, clock } = this;
+      const { fragments, moonsFormed } = roster;
+      const { focus } = navigator;
+      // In a journey, its end.
+      const viewpoint = navigator.arrival?.() ?? navigator.viewpoint;
+      const page = {
+        name,
+        saved: new Date().toISOString(),
+        mode: this.scale.mode,
+        speed: clock.state.speed,
+        paused: clock.paused,
+        camera: {
+          focus: roster.ids[focus] ?? 0,
+          name: bodies[focus]?.name ?? '',
+          ...viewpoint,
+        },
+        belt: this.belt.count,
+        added: this.created,
+        formedCount: roster.formedCount,
+        turns: this.rotation.save(),
+        marks: this.aftermath.save(),
+      };
+      const snapshot = await this.simulation.save();
+      const ids = new Set([...snapshot.massive.ids, ...snapshot.small.ids]);
+      const existing = (registry: Registry) => [...registry].filter(([id]) => ids.has(id));
+      const debris = new Map<string, { law: SizeLaw; ids: number[] }>();
+      for (const [id, { law }] of fragments) {
+        if (!ids.has(id)) continue;
+        const key = `${law.scale} ${law.power}`;
+        const group = debris.get(key) ?? { law, ids: [] };
+        group.ids.push(id);
+        debris.set(key, group);
+      }
+      return {
+        ...page,
+        members: existing(roster.members),
+        formed: existing(moonsFormed).filter(([id]) => !roster.members.has(id)),
+        debris: [...debris.values()],
+        snapshot,
+      };
+    });
   }
 
   /** The bodies by place. Empty places have no identifier. */
@@ -307,7 +409,7 @@ export class World {
 
   /** Takes the bodies to their places at the moment on screen. */
   private show(view: TimelineView, seconds: number): void {
-    const { roster, places, settling } = this;
+    const { places, settling } = this;
     this.state = view.to;
     const { bodies } = view.to;
     const changed = bodies !== this.list || this.roster.outdated;
@@ -321,10 +423,7 @@ export class World {
     }
     interpolatePositions(view, 'massive', this.massive);
     interpolatePositions(view, 'small', this.small);
-    this.distribute(roster.order, this.positions, bodies.massive.count);
-    const first = roster.firstFragment;
-    this.distribute(roster.rockOrder.subarray(0, first), this.rockPositions, bodies.massive.count);
-    this.distribute(roster.rockOrder.subarray(first), this.fragments, bodies.massive.count);
+    this.distributeAll(bodies.massive.count);
     this.placeBodies();
     for (const slot of moved) {
       for (let k = 3 * slot; k < 3 * slot + 3; k += 1) {
@@ -377,6 +476,15 @@ export class World {
         placeAround({ index: center.rock, ...belt }, radii, own, fragments, target);
       }
     }
+  }
+
+  /** Gives every body the position that the simulation says. */
+  private distributeAll(massiveCount: number): void {
+    const { roster } = this;
+    const { rockOrder, firstFragment: first } = roster;
+    this.distribute(roster.order, this.positions, massiveCount);
+    this.distribute(rockOrder.subarray(0, first), this.rockPositions, massiveCount);
+    this.distribute(rockOrder.subarray(first), this.fragments, massiveCount);
   }
 
   /** Copies positions from the order of the simulation to other places. */
@@ -1055,6 +1163,22 @@ const valuesOf = ({ position, velocity, mass, radius }: KnownBody) => ({
   mass,
   radius,
 });
+
+/** What the page knows about the bodies of a saved simulation. */
+const listOf = ({ count, ids, values, center, origin, material, spin }: SavedGroup): BodyGroup => ({
+  count,
+  ids,
+  mass: Float64Array.from({ length: count }, (_, i) => values[8 * i + 6] ?? 0),
+  radius: Float64Array.from({ length: count }, (_, i) => values[8 * i + 7] ?? 0),
+  center,
+  origin,
+  material,
+  spin,
+});
+
+/** Their positions, as x, y and z. */
+const placesOf = ({ count, values }: SavedGroup): Float64Array<ArrayBuffer> =>
+  Float64Array.from({ length: 3 * count }, (_, k) => values[8 * Math.floor(k / 3) + (k % 3)] ?? 0);
 
 const KILOMETERS_PER_AU = 149_597_870.7;
 

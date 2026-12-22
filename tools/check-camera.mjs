@@ -210,6 +210,10 @@ async function checkNames() {
     for (const [key, name] of ['Sun', 'Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter'].entries()) {
       const over = new Set();
       await page.keyboard.press(`Digit${key}`);
+      await page.waitForFunction(
+        (text) => document.querySelector('.details h1')?.textContent === text,
+        name,
+      );
       for (let turn = 0; turn < 8; turn += 1) {
         await page.waitForTimeout(150);
         const found = await page.evaluate((focus) => {
@@ -251,7 +255,9 @@ async function checkNames() {
 
 /** The first view shows the eight planets, and changing the scale starts the simulation again. */
 async function checkModes() {
-  const { browser, page } = await open('speed=30');
+  // Paused: in two weeks of the simulation Mercury is next to the Sun on screen, without room for
+  // its name.
+  const { browser, page } = await open('speed=30&paused=1');
   const planets = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
   const missing = () =>
     page.evaluate(
@@ -266,17 +272,21 @@ async function checkModes() {
       planets,
     );
   try {
+    const scale = (name) => page.getByRole('radio', { name }).click();
     const first = await missing();
     expect('every planet is in the first view', first.length === 0, first.join(', '));
+    await scale('Real');
+    await page.waitForTimeout(700);
+    const second = await missing();
+    expect('and also in the real scale', second.length === 0, second.join(', '));
+    await page.locator('.time-bar').getByRole('button', { name: 'Resume' }).click();
     const days = async () => Date.parse(await page.locator('.date strong').textContent()) / 864e5;
     await page.waitForTimeout(1500);
     const before = await days();
-    await page.getByRole('radio', { name: 'Real' }).click();
+    await scale('Cinematic');
     await page.waitForTimeout(700);
     const passed = (await days()) - before;
     expect('time continues when the scale changes', passed > 0 && passed < 60, `${passed} days`);
-    const second = await missing();
-    expect('and also in the real scale', second.length === 0, second.join(', '));
   } finally {
     await browser.close();
   }

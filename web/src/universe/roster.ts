@@ -97,6 +97,8 @@ export class Roster {
   private readonly announced = new Map<number, SizeLaw>();
   /** Bodies that attract others and that no user added: the moons that impacts make. */
   private readonly formed = new Map<number, Member>();
+  /** How many there were, for their names. */
+  formedCount = 0;
   /** Index of each body by its identifier, for the last list. */
   private indices = new Int32Array(0);
 
@@ -231,6 +233,17 @@ export class Roster {
     for (let i = 0; i < count; i += 1) this.announced.set(firstId + i, law);
   }
 
+  /** The moons that impacts made, also the ones that do not exist anymore. */
+  get moonsFormed(): Registry {
+    return new Map(this.formed);
+  }
+
+  /** Continues with the ones of a saved scene. The first `sync` has to follow. */
+  restoreFormed(members: Iterable<readonly [number, Member]>, count: number): void {
+    for (const [id, member] of members) this.formed.set(id, member);
+    this.formedCount = count;
+  }
+
   /** The law of any body of the simulation. */
   lawOf(id: number): SizeLaw {
     const member = this.registry.get(id) ?? this.formed.get(id);
@@ -265,7 +278,7 @@ export class Roster {
         const slot = this.freeSlot(taken);
         // Without room it is one more fragment.
         if (slot < 0) continue;
-        const number = this.formed.size + 1;
+        const number = this.formedCount + 1;
         const law = this.announced.get(id) ?? this.lawAround(center[i] ?? 0);
         const size = radius[i] ?? 0;
         const body: KnownBody = {
@@ -280,6 +293,7 @@ export class Roster {
           added: true,
           formed: true,
         };
+        if (!member) this.formedCount = number;
         member = member ? { ...member, slot } : { body, law, slot, rock: -1 };
         this.formed.set(id, member);
       }

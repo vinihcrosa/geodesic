@@ -236,12 +236,11 @@ static bool is_occupied(const body_set *massive, const geo_body *b, int32_t exce
     return false;
 }
 
-int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_body *bodies) {
-    if (!s || !is_kind(kind) || count < 1 || !bodies) {
-        return GEO_ERROR_INVALID_ARGUMENT;
-    }
-    body_set *set = &s->sets[kind];
-    if (count > MAX_COUNT[kind] - set->count || count > INT32_MAX - s->next_id) {
+/* Checks new bodies and makes room for them. */
+static geo_status prepare_bodies(geo_simulation *s, geo_kind kind, int32_t count,
+                                 const geo_body *bodies) {
+    const body_set *set = &s->sets[kind];
+    if (count > MAX_COUNT[kind] - set->count) {
         return GEO_ERROR_TOO_MANY_BODIES;
     }
     update_all_fields(s);
@@ -260,27 +259,102 @@ int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_
             }
         }
     }
-    const int32_t total = set->count + count;
-    if (!reserve_slots(s, s->next_id + count) || !reserve(s, kind, total)) {
+    return reserve(s, kind, set->count + count) ? GEO_OK : GEO_ERROR_OUT_OF_MEMORY;
+}
+
+/* Puts a body after the others of its kind, where there is room. */
+static void append_body(geo_simulation *s, geo_kind kind, int32_t id, const geo_body *body) {
+    body_set *set = &s->sets[kind];
+    const int32_t index = set->count++;
+    set->traits[index] = (geo_traits){0};
+    set->matter[index] = (geo_matter){0};
+    write_body(set, index, body);
+    set->ids[index] = id;
+    if (kind == GEO_MASSIVE) {
+        s->shapes[index] = (geo_shape){0};
+    }
+    s->slots[id] = 2 * index + (int32_t)kind;
+}
+
+int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_body *bodies) {
+    if (!s || !is_kind(kind) || count < 1 || !bodies) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    if (count > INT32_MAX - s->next_id) {
+        return GEO_ERROR_TOO_MANY_BODIES;
+    }
+    const geo_status status = prepare_bodies(s, kind, count, bodies);
+    if (status != GEO_OK) {
+        return status;
+    }
+    const int32_t first = s->next_id;
+    if (!reserve_slots(s, first + count)) {
         return GEO_ERROR_OUT_OF_MEMORY;
     }
-
     mark_edited(s, kind);
-    const int32_t first = s->next_id;
     for (int32_t i = 0; i < count; ++i) {
-        const int32_t index = set->count + i;
-        set->traits[index] = (geo_traits){0};
-        set->matter[index] = (geo_matter){0};
-        write_body(set, index, &bodies[i]);
-        set->ids[index] = first + i;
-        if (kind == GEO_MASSIVE) {
-            s->shapes[index] = (geo_shape){0};
-        }
-        s->slots[first + i] = 2 * index + (int32_t)kind;
+        append_body(s, kind, first + i, &bodies[i]);
     }
-    set->count += count;
     s->next_id += count;
     return first;
+}
+
+int32_t geo_next_id(const geo_simulation *s) { return s ? s->next_id : GEO_ERROR_INVALID_ARGUMENT; }
+
+geo_status geo_begin(geo_simulation *s, double time, int32_t next_id, const geo_losses *losses) {
+    if (!s || s->next_id != 1 || !in_range(time) || next_id < 1 || !losses) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    bool valid = in_range(losses->mass) && losses->mass >= 0.0 && in_range(losses->collisions) &&
+                 losses->collisions >= 0.0;
+    for (int32_t k = 0; k < 3; ++k) {
+        valid = valid && in_range(losses->momentum[k]) && in_range(losses->angular_momentum[k]);
+    }
+    if (!valid) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    if (!reserve_slots(s, next_id)) {
+        return GEO_ERROR_OUT_OF_MEMORY;
+    }
+    for (int32_t id = 0; id < next_id; ++id) {
+        s->slots[id] = REMOVED;
+    }
+    s->next_id = next_id;
+    s->time = time;
+    s->losses = *losses;
+    /* The integrators have to start at this time, also without bodies. */
+    s->sets[GEO_SMALL].edited = true;
+    mark_edited(s, GEO_MASSIVE);
+    return GEO_OK;
+}
+
+geo_status geo_add_known(geo_simulation *s, geo_kind kind, int32_t count, const int32_t *ids,
+                         const geo_body *bodies) {
+    if (!s || !is_kind(kind) || count < 1 || !ids || !bodies) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    const geo_status status = prepare_bodies(s, kind, count, bodies);
+    if (status != GEO_OK) {
+        return status;
+    }
+    /* The slots also find identifiers that appear twice. */
+    int32_t valid = 0;
+    while (valid < count && ids[valid] >= 1 && ids[valid] < s->next_id &&
+           s->slots[ids[valid]] == REMOVED) {
+        s->slots[ids[valid]] = 0;
+        ++valid;
+    }
+    if (valid < count) {
+        for (int32_t i = 0; i < valid; ++i) {
+            s->slots[ids[i]] = REMOVED;
+        }
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    mark_edited(s, kind);
+    for (int32_t i = 0; i < count; ++i) {
+        append_body(s, kind, ids[i], &bodies[i]);
+    }
+    return GEO_OK;
 }
 
 int32_t geo_add(geo_simulation *s, geo_kind kind, const geo_body *body) {
@@ -413,11 +487,13 @@ geo_status geo_set_shape(geo_simulation *s, int32_t id, const geo_shape *shape) 
     geo_shape unit = {0};
     if (shape) {
         const double *p = shape->pole;
-        const double length = sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+        double length = sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
         if (!(shape->radius > 0.0) || !in_range(shape->radius) || !(fabs(shape->j2) <= 1.0) ||
             !(fabs(shape->j4) <= 1.0) || !(length > 0.0) || !in_range(length)) {
             return GEO_ERROR_INVALID_ARGUMENT;
         }
+        /* A pole that already has this length stays the same in every bit. */
+        length = fabs(length - 1.0) < 1e-15 ? 1.0 : length;
         unit = (geo_shape){
             shape->radius, shape->j2, shape->j4, {p[0] / length, p[1] / length, p[2] / length}};
     }

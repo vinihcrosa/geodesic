@@ -6,7 +6,8 @@ import type { KnownBody } from '../sim/systems';
 import { meanSpacing, planTour } from './belt-tour';
 import { Launcher } from './launcher';
 import { Workshop } from './workshop';
-import type { World } from './world';
+import { readScene, writeScene, type SavedScene } from './saved-scene';
+import { ROOM, type World } from './world';
 
 const DEGREE = Math.PI / 180;
 /** Turn of the camera before the user takes control, in radians per second. */
@@ -74,6 +75,8 @@ export class Explorer {
   readonly workshop: Workshop;
   /** Places new bodies with the pointer. */
   readonly launcher: Launcher;
+  /** Shows another world in the page. The scene sets it. */
+  replace: ((saved: SavedScene) => Promise<void>) | null = null;
   private hiddenLines = false;
   private presenting = false;
   private framing = 0;
@@ -89,6 +92,20 @@ export class Explorer {
     this.world = world;
     this.workshop = new Workshop(world);
     this.launcher = new Launcher(world);
+  }
+
+  /** The file of a saved scene with this moment, and when it was saved. */
+  async saveScene(name: string): Promise<{ readonly text: string; readonly saved: string }> {
+    const scene = await this.world.save(name);
+    return { text: writeScene(scene), saved: scene.saved };
+  }
+
+  /** Opens a file and returns its name. If it is not possible, this scene continues. */
+  async openScene(text: string): Promise<string> {
+    const scene = readScene(text, ROOM);
+    this.launcher.cancel();
+    await this.replace?.(scene);
+    return scene.name;
   }
 
   /** True without names and orbits, for clean images. */

@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 10
+#define GEO_INTERFACE_VERSION 11
 
 /* ---------------------------------------------------- units and constants */
 
@@ -328,6 +328,35 @@ GEO_API geo_status geo_get_losses(const geo_simulation *simulation, geo_losses *
  */
 GEO_API int32_t geo_take_collisions(geo_simulation *simulation, geo_collision *collisions,
                                     int32_t max);
+
+/*
+ * Saving and loading. Every value of the bodies is public, but the integrators remember more: the
+ * steps they are in and how long the next ones should be. geo_restart forgets that, as every change
+ * from outside does. A simulation that is restarted and then saved continues exactly as the one
+ * that is built again from the saved values, bit by bit:
+ *
+ * - geo_restart in the original one, and then read everything;
+ * - geo_create, the settings, geo_begin, geo_add_known for each kind in the order of geo_ids, then
+ *   shapes, traits and matter, and geo_set_collisions at the end.
+ */
+GEO_API geo_status geo_restart(geo_simulation *simulation);
+
+/* The identifier that the next body will receive. */
+GEO_API int32_t geo_next_id(const geo_simulation *simulation);
+
+/*
+ * Makes a simulation that never had bodies start at another time, with some identifiers already
+ * used and some losses.
+ */
+GEO_API geo_status geo_begin(geo_simulation *simulation, double time, int32_t next_id,
+                             const geo_losses *losses);
+
+/*
+ * Adds all the given bodies, or none if there is an error, with identifiers from before the next
+ * one that no body has or had since geo_begin.
+ */
+GEO_API geo_status geo_add_known(geo_simulation *simulation, geo_kind kind, int32_t count,
+                                 const int32_t *ids, const geo_body *bodies);
 
 /* Number of steps completed by the massive bodies. */
 GEO_API double geo_massive_steps(const geo_simulation *simulation);

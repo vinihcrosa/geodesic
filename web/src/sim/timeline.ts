@@ -47,8 +47,12 @@ export class Timeline {
   /** Called with each buffer that can receive a new state. */
   private readonly recycle: (buffer: ArrayBuffer) => void;
 
-  constructor(recycle: (buffer: ArrayBuffer) => void) {
+  /** The time before the first state arrives. */
+  private readonly start: number;
+
+  constructor(recycle: (buffer: ArrayBuffer) => void, start = 0) {
     this.recycle = recycle;
+    this.start = start;
   }
 
   add(state: TimedState): void {
@@ -118,6 +122,6 @@ export class Timeline {
   /** Simulated time on screen, in days. */
   get time(): number {
     const view = this.view();
-    return view ? view.from.time + (view.to.time - view.from.time) * view.fraction : 0;
+    return view ? view.from.time + (view.to.time - view.from.time) * view.fraction : this.start;
   }
 }
