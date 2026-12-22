@@ -50,6 +50,8 @@ export class SimulationClock {
   private end = Infinity;
   private achieved: number | null = null;
   private measured = { days: 0, seconds: 0 };
+  /** Time ran until an undo stopped it, and the user did not choose the pause. */
+  private held = false;
 
   constructor(client: SimulationClient, epoch: number) {
     this.client = client;
@@ -90,13 +92,27 @@ export class SimulationClock {
     }
   }
 
+  /** True if time should run again when the user launches something. */
+  get continues(): boolean {
+    return !this.paused || this.held;
+  }
+
+  /** A pause that the user did not ask for, so that a state that returned can be seen. */
+  hold(): void {
+    const { continues } = this;
+    this.pause();
+    this.held = continues;
+  }
+
   pause(): void {
+    this.held = false;
     // The state being approached is completed, so that changes start exactly from the screen.
     this.end = -Infinity;
     this.forgetMeasurement();
   }
 
   resume(): void {
+    this.held = false;
     this.end = Infinity;
     this.forgetMeasurement();
   }
@@ -109,6 +125,7 @@ export class SimulationClock {
   /** Runs the simulated time of one second and pauses. During a step, adds another one. */
   step(): void {
     const { timeline, speed } = this.client;
+    this.held = false;
     const start = this.paused ? Math.max(this.end, timeline.latest?.time ?? 0) : timeline.time;
     // States are a sixtieth of a step apart: rounding cannot add or remove one.
     this.end = start + speed * (1 - 1e-6);
@@ -117,7 +134,8 @@ export class SimulationClock {
 
   setSpeed(daysPerSecond: number): void {
     // A step in progress was measured with the old speed.
-    if (this.paused) this.pause();
+    if (this.held) this.hold();
+    else if (this.paused) this.pause();
     this.client.speed = daysPerSecond;
     this.forgetMeasurement();
   }

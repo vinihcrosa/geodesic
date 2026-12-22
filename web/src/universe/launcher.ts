@@ -132,7 +132,7 @@ export class Launcher {
   begin(type: BodyType): void {
     const { world } = this;
     if (world.freePlaces === 0) throw new Error(world.fullMessage);
-    if (!this.active) this.resume = !world.clock.paused;
+    if (!this.active) this.resume = world.clock.continues;
     world.clock.pause();
     this.client ??= new PathClient();
     this.client.clear();

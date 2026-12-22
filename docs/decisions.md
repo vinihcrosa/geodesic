@@ -299,3 +299,29 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternative:** store the memory of the integrators. The simulation would not notice that it was saved, but any change of the core would make old files useless. Or accept a small difference, which changes every later impact.
 
 **Cost:** saving changes the later trajectories a little: 100 times in ten years move a planet by 5.3e-13 AU, less than their error.
+
+## 24. Results of Phase 4
+
+**Decision:** Phase 5 builds on this version. The solar system is now a sandbox where the user creates, throws, breaks, undoes, saves and shares.
+
+| Limit | Required | Measured |
+|---|---|---|
+| Mass, momentum and angular momentum in 10,000 random impacts | 1e-12 | 2.2e-16, 2.7e-15 and 4.4e-15 |
+| The same in a session of 20 years with 50,061 impacts | 1e-12 | 5.8e-15, 2.3e-13 and 6.0e-13 |
+| Detection of contacts, 10,000 asteroids | 2 ms for each day | 0.5–0.6 ms |
+| 100 asteroids that hit the Earth within a second | The page does not freeze | 60 FPS, longest frame 21–49 ms in two runs on each interface |
+| 2,400 impacts in 33 seconds | The page does not freeze | 60 FPS, longest frame 29 ms on WebGPU and 36 ms on WebGL 2 |
+| Path of a launch while the pointer moves | 10 updates per second | 51–60 |
+| A saved scene that continues | The documented tolerance, zero | Equal in every bit |
+| Download of the first scene | 25 MB | 21.0 MB |
+
+| Finding | Consequence |
+|---|---|
+| The page measured the graphics card wrongly on WebGL 2, and drew with 63–86% of the resolution | Fixed. `npm run check:quality` compares it on a large screen |
+| After an undo, the next body that the user threw did not move, because time was still stopped | The launch makes time run again, unless the user stopped it |
+| Each impact costs the physics some milliseconds, most of it to find the next one | In a rain, simulated time goes more slowly and the page says so. The number of frames does not change |
+| The largest piece of a disk is a moon from the start, which takes months or centuries in reality | Accepted, and written in [physics.md](physics.md#fragments-and-dust) |
+| Fragments attract nothing and do not touch each other | Accepted, see [decision 21](#21-fragments-come-from-published-laws-and-they-are-light) |
+| 4 MB are left for the first scene | The lines and the grid of Phase 5 have to be calculated, not downloaded |
+
+**Code that stays:** everything. The scenes in `web/src/universe/encounters.ts` are also a good test for the visualizations of Phase 5, because the field changes fast there.

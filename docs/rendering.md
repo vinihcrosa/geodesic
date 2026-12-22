@@ -52,7 +52,7 @@ In every level, `web/src/render/adaptive-resolution.ts` changes the resolution b
 
 - It goes down when frames miss the refresh of the screen, to the value that the lost time suggests.
 - Frames wait for the screen, so their time does not tell how much margin exists. A higher resolution has to be tried. This only happens in the first four seconds after an action of the user or a journey.
-- During that time, the page also measures how long the graphics card needs to complete each frame (`frame-work.ts`). A card with its queue full can deliver 60 frames per second and need 50 ms for each one, until it starts to lose them. A resolution that needs more than 92% of the time of a frame is left, or not tried.
+- During that time, the page also measures how long the graphics card needs to complete each frame (`frame-work.ts`). A card with its queue full can deliver 60 frames per second and need 50 ms for each one, until it starts to lose them. A resolution that needs more than 92% of the time of a frame is left, or not tried. On WebGL 2 the page has to ask if the card finished, and browsers only let it ask every 4 or 5 ms, so the middle of the last two questions counts. Without that, WebGL 2 lost up to 37% of its resolution for no reason.
 - After that, it only goes down: after two seconds of lost frames, or after four seconds with a small slowness, below 59 frames per second. The second case happens once at most until the next action of the user.
 - If fewer pixels do not help, the cause is another one, such as a slow processor. The full resolution returns.
 - If the lowest resolution is still slow, "Auto" goes down one level.

@@ -42,7 +42,8 @@ const isTyping = (target: EventTarget | null) =>
 /** The address does not describe the scene anymore. */
 function forgetEncounter(): void {
   const parameters = new URLSearchParams(window.location.search);
-  for (const name of ['encounter', 'speed', 'mode', 'bodies', 'paused']) parameters.delete(name);
+  for (const name of ['encounter', 'count', 'speed', 'mode', 'bodies', 'paused'])
+    parameters.delete(name);
   window.history.replaceState(null, '', `?${parameters}`);
 }
 

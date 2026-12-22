@@ -211,3 +211,33 @@ test('a body cannot start inside another one', async () => {
   expect(await launcher.launch()).toBe(-1);
   expect(world.bodies.filter(({ id }) => id !== '').length).toBe(32);
 });
+
+test('after an undo, the next launch makes time run again, but not after a pause of the user', async () => {
+  const { world, explorer, launcher, run, place, aim } = await start(0.25);
+  const { clock } = world;
+  explorer.visit(place('earth'));
+  await run(400);
+  const launch = async () => {
+    launcher.begin(typeOf('small-asteroid'));
+    await run(200);
+    aim(place('earth'), 0.02, 0.01);
+    const done = launcher.launch();
+    await run(60);
+    expect(await done).toBeGreaterThan(0);
+  };
+  const undo = async () => {
+    const done = world.undo();
+    await run(60);
+    await done;
+    expect(clock.paused).toBe(true);
+  };
+  await launch();
+  expect(clock.paused).toBe(false);
+  await undo();
+  await launch();
+  expect(clock.paused).toBe(false);
+  clock.pause();
+  await undo();
+  await launch();
+  expect(clock.paused).toBe(true);
+});
