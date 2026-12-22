@@ -592,16 +592,7 @@ void ias15_forget(ias15 *s, double time) {
     }
 }
 
-void ias15_evaluate(const ias15 *s, double time, double *restrict x, double *restrict v) {
-    const size_t length = 3 * (size_t)s->count;
-    if (s->segment_count == 0 || time >= s->time.high) {
-        memcpy(x, s->x, length * sizeof(double));
-        if (v) {
-            memcpy(v, s->v, length * sizeof(double));
-        }
-        return;
-    }
-    /* The last step that starts before the requested time, by bisection. */
+int32_t ias15_find_step(const ias15 *s, double time) {
     int32_t low = 0;
     int32_t high = s->segment_count - 1;
     while (low < high) {
@@ -612,7 +603,56 @@ void ias15_evaluate(const ias15 *s, double time, double *restrict x, double *res
             high = middle - 1;
         }
     }
-    const int32_t slot = (s->first_segment + low) % IAS15_HISTORY;
+    return low;
+}
+
+double ias15_step_end(const ias15 *s, int32_t step) {
+    return step >= s->segment_count - 1
+               ? s->time.high
+               : s->segments[(s->first_segment + step + 1) % IAS15_HISTORY].start.high;
+}
+
+const double *ias15_step_start(const ias15 *s, int32_t step) {
+    return segment_values(s, (s->first_segment + step) % IAS15_HISTORY);
+}
+
+void ias15_locate(const ias15 *s, int32_t step, int32_t body, double time, double state[6]) {
+    const size_t n = (size_t)s->count;
+    if (s->segment_count == 0 || time >= s->time.high) {
+        for (size_t c = 0; c < 3; ++c) {
+            state[c] = s->x[c * n + (size_t)body];
+            state[3 + c] = s->v[c * n + (size_t)body];
+        }
+        return;
+    }
+    const int32_t slot = (s->first_segment + step) % IAS15_HISTORY;
+    const ias15_segment *segment = &s->segments[slot];
+    const double dt = segment->duration;
+    const double h = ((time - segment->start.high) - segment->start.low) / dt;
+    double *const values = segment_values(s, slot) + body;
+    double *b[TERMS];
+    for (size_t k = 0; k < TERMS; ++k) {
+        b[k] = values + (3 + k) * 3 * n;
+    }
+    for (int32_t c = 0; c < 3; ++c) {
+        const int32_t i = c * s->count;
+        const double v = values[3 * n + (size_t)i];
+        const double a = values[6 * n + (size_t)i];
+        state[c] = values[i] + displacement(b, i, v, a, h, dt);
+        state[3 + c] = v + velocity_change(b, i, a, h, dt);
+    }
+}
+
+void ias15_evaluate(const ias15 *s, double time, double *restrict x, double *restrict v) {
+    const size_t length = 3 * (size_t)s->count;
+    if (s->segment_count == 0 || time >= s->time.high) {
+        memcpy(x, s->x, length * sizeof(double));
+        if (v) {
+            memcpy(v, s->v, length * sizeof(double));
+        }
+        return;
+    }
+    const int32_t slot = (s->first_segment + ias15_find_step(s, time)) % IAS15_HISTORY;
     const ias15_segment *segment = &s->segments[slot];
     const double dt = segment->duration;
     const double h = ((time - segment->start.high) - segment->start.low) / dt;

@@ -85,6 +85,13 @@ Apple M3 Pro with 14 GPU cores, Chrome 159, 3024×1964 rendered, "High" quality.
 | 10,000 | 0.183 ms | 0.319 ms | 43 |
 | 20,000 | 0.376 ms | 0.635 ms | 21 |
 
+Looking for collisions between all the bodies adds, for each step:
+
+| Small bodies | With SIMD | Without SIMD |
+|---|---|---|
+| 10,000 | 0.33 ms | 0.38 ms |
+| 20,000 | 1.07 ms | 1.26 ms |
+
 A step costs 1.8 times more than in the prototype of Phase 0, because it also measures how fast the situation of each body changes, to detect close encounters.
 
 ### Quality levels

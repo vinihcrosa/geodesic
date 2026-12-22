@@ -113,4 +113,14 @@ void ias15_forget(ias15 *s, double time);
  */
 void ias15_evaluate(const ias15 *s, double time, double *restrict x, double *restrict v);
 
+/* The remembered steps, from 0 to segment_count - 1: which one contains a time, and its end. */
+int32_t ias15_find_step(const ias15 *s, double time);
+double ias15_step_end(const ias15 *s, int32_t step);
+
+/* Positions of every body at the start of a remembered step, followed by the velocities. */
+const double *ias15_step_start(const ias15 *s, int32_t step);
+
+/* Position and velocity of one body at a time inside a remembered step. */
+void ias15_locate(const ias15 *s, int32_t step, int32_t body, double time, double state[6]);
+
 #endif

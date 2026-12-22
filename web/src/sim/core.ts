@@ -1,5 +1,5 @@
 /** Interface version this application was written for. Must match geodesic.h. */
-const INTERFACE_VERSION = 6;
+const INTERFACE_VERSION = 7;
 
 /** Gravitational constant in AU, days and solar masses. Must match GEO_G. */
 export const GRAVITY = 2.9591220828559115e-4;
@@ -13,6 +13,9 @@ export type Kind = typeof MASSIVE | typeof SMALL;
 export const FIELD = { x: 0, y: 1, z: 2, vx: 3, vy: 4, vz: 5, mass: 6, radius: 7 } as const;
 export const BODY_VALUES = 8;
 const BODY_BYTES = BODY_VALUES * Float64Array.BYTES_PER_ELEMENT;
+
+/** Values of geo_set_collisions. */
+export const REPORT_COLLISIONS = 1;
 
 /** Values returned by geo_advance. Negative ones are errors. */
 export const INCOMPLETE = 1;
@@ -48,6 +51,14 @@ export interface CoreExports {
   readonly geo_get: (simulation: number, id: number, body: number) => number;
   readonly geo_remove: (simulation: number, id: number) => number;
   readonly geo_set_shape: (simulation: number, id: number, shape: number) => number;
+  readonly geo_set_traits: (
+    simulation: number,
+    first: number,
+    count: number,
+    traits: number,
+  ) => number;
+  readonly geo_set_collisions: (simulation: number, mode: number) => number;
+  readonly geo_take_collisions: (simulation: number, collisions: number, max: number) => number;
   readonly geo_count: (simulation: number, kind: Kind) => number;
   readonly geo_field: (simulation: number, kind: Kind, field: number) => number;
   readonly geo_ids: (simulation: number, kind: Kind) => number;
@@ -125,6 +136,11 @@ export class CoreMemory {
     this.doubles.set(values, address / 8);
   }
 
+  writeIntegers(address: number, values: ArrayLike<number>): void {
+    this.refresh();
+    this.integers.set(values, address / 4);
+  }
+
   /** Copies numbers from the core to an array. */
   copyDoubles(address: number, count: number, target: Float64Array, offset: number): void {
     if (count === 0) return;
@@ -139,7 +155,11 @@ export class CoreMemory {
 
   /** Runs a function with the address of temporary memory for some bodies. */
   withBodies<T>(count: number, action: (address: number) => T): T {
-    const address = this.allocate(count * BODY_BYTES);
+    return this.withBytes(count * BODY_BYTES, action);
+  }
+
+  withBytes<T>(bytes: number, action: (address: number) => T): T {
+    const address = this.allocate(bytes);
     try {
       return action(address);
     } finally {

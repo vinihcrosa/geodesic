@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 6
+#define GEO_INTERFACE_VERSION 7
 
 /* ---------------------------------------------------- units and constants */
 
@@ -93,6 +93,24 @@ typedef struct {
 } geo_body;
 
 /*
+ * What only matters for collisions. The application can draw bodies larger than they are, and
+ * they should collide when they are seen to touch: the radius used for that is
+ * seen_scale * radius ^ seen_power, or the real one when seen_scale is zero.
+ *
+ * Some pairs always collide with their real radii, because they are drawn at other distances or
+ * thousands of times larger:
+ *
+ * - a body and its center, and two bodies with the same center;
+ * - two native bodies, if one of them is small.
+ */
+typedef struct {
+    double seen_scale;
+    double seen_power;
+    int32_t center; /* identifier of the planet that a moon or a fragment belongs to, or zero */
+    int32_t native; /* 1 for a body of the original system, which the user did not change */
+} geo_traits;
+
+/*
  * Flattening of a massive body that rotates. It changes the attraction between that body and the
  * other massive ones: the terms J2 and J4 of its gravity field, with the usual sign, so J2 is
  * positive for a flattened body. The pole keeps its direction for ever. Its length is ignored.
@@ -120,6 +138,25 @@ typedef void (*geo_force)(void *context, double time, int32_t count, const doubl
                           const double *position, const double *velocity, double *acceleration);
 
 typedef struct geo_simulation geo_simulation;
+
+typedef enum {
+    /* Bodies pass through each other. */
+    GEO_IGNORE_COLLISIONS = 0,
+    /* The same, but every contact is reported. */
+    GEO_REPORT_COLLISIONS = 1,
+} geo_collision_mode;
+
+/* Two bodies that started to touch. The first one is massive if one of them is. */
+typedef struct {
+    double time;
+    double position[3]; /* where the surfaces meet */
+    double normal[3];   /* from the first body to the second one, with length one */
+    double velocity[3]; /* of the second body relative to the first one, AU / day */
+    int32_t ids[2];
+} geo_collision;
+
+/* Collisions that wait to be read. Later ones are not reported. */
+#define GEO_MAX_REPORTS 256
 
 /* ------------------------------------------------------------ simulations */
 
@@ -174,6 +211,21 @@ GEO_API geo_status geo_set_small_step(geo_simulation *simulation, double days);
  */
 GEO_API geo_status geo_set_small_precision(geo_simulation *simulation, double precision);
 
+/*
+ * What happens when bodies touch. The default is to ignore it. Contacts are found along the whole
+ * trajectory, also between two steps, and in the order of time. Bodies that already overlap at the
+ * start, for example because of a change in how large they look, only touch after they separate, or
+ * when their real sizes touch.
+ */
+GEO_API geo_status geo_set_collisions(geo_simulation *simulation, geo_collision_mode mode);
+
+/*
+ * Moves the oldest collisions until the current time to `collisions`, up to a maximum. Returns
+ * their number, or an error.
+ */
+GEO_API int32_t geo_take_collisions(geo_simulation *simulation, geo_collision *collisions,
+                                    int32_t max);
+
 /* Number of steps completed by the massive bodies. */
 GEO_API double geo_massive_steps(const geo_simulation *simulation);
 
@@ -209,6 +261,14 @@ GEO_API geo_status geo_set_shape(geo_simulation *simulation, int32_t id, const g
 
 /* The shape of a massive body. Every value is zero for a sphere. */
 GEO_API geo_status geo_get_shape(const geo_simulation *simulation, int32_t id, geo_shape *shape);
+
+/*
+ * Sets the traits of `count` bodies with consecutive identifiers. New bodies have every value at
+ * zero. Either all of them change or none does.
+ */
+GEO_API geo_status geo_set_traits(geo_simulation *simulation, int32_t first_id, int32_t count,
+                                  const geo_traits *traits);
+GEO_API geo_status geo_get_traits(const geo_simulation *simulation, int32_t id, geo_traits *traits);
 
 /* Number of bodies of one kind, or an error. */
 GEO_API int32_t geo_count(const geo_simulation *simulation, geo_kind kind);

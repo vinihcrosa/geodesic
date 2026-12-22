@@ -131,6 +131,33 @@ Bodies collide as spheres. Mass, momentum and spin are included in the result. T
 
 Each collision creates a limited number of fragments. Smaller pieces become visual dust, and their mass and momentum remain in the accounting.
 
+### Which radius collides
+
+In cinematic mode bodies are drawn up to thousands of times larger, so real sizes would let them pass through each other on screen, and visible sizes would destroy the solar system in a few days: moons are inside the visible radius of their planets, and asteroids are drawn so large that the belt would be full of impacts.
+
+| Pair, in cinematic mode | Radius |
+|---|---|
+| A body and the planet it belongs to, or two bodies of the same planet | Real |
+| Two bodies of the original system, when at least one is small | Real |
+| Any other pair, also every pair with a body that the user created or changed | Visible |
+
+Real mode always uses real radii. Each body carries this information as `geo_traits`.
+
+Bodies that already overlap do not collide for that reason, which happens when the visible sizes change. Until they separate, only their real sizes count.
+
+### How contacts are found
+
+`core/src/collide.c` compares the trajectories that both integrators have already calculated, so a contact is found between two steps, and a fast body cannot jump over another one. It never changes a trajectory.
+
+1. Each small body gets a box that contains its whole movement in a step of one day. The curve can leave the straight line by at most an amount that comes from the velocities at both ends.
+2. The boxes are sorted along the longest axis of the group, and only those that touch are compared. Massive bodies look for their neighbors in the same list, and are compared with each other in each step of IAS15.
+3. Bodies with shorter steps are compared again in small parts of the day, because their box says little.
+4. For each remaining pair, the distance is examined along both curves, divided until they are almost straight, and the moment of contact is found with a precision of about 1e-9 of the distance.
+
+Contacts are ordered by time. A test compares 10,000 random groups with an exhaustive calculation, and another one compares a crowded system with gravity, planets and moons with a search in all the pairs at 128 moments of each day.
+
+**Check**: the solar system with its 10,000 asteroids runs for 100 years in cinematic mode without any collision, as it should: `GEODESIC_YEARS=100 npm run test -w web -- collisions`. The usual tests run the first two years.
+
 ## Accuracy limits
 
 | Check | Limit | Result |

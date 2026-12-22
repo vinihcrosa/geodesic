@@ -50,6 +50,7 @@ All these files are in `web/src/sim`. `messages.ts` defines every message and th
 - Body identifiers are stable and never reused in the same simulation. The place of a body in the arrays is not stable: removing one moves the last body to its place. A revision number tells when that may have happened.
 - Units and constants are defined once, in the same header.
 - No memory allocation during a normal simulation step.
+- Collisions wait in a list inside the simulation until somebody reads them, so the core does not call the application.
 - The same source builds natively for tests and to WebAssembly for the application.
 
 The core is compiled as a standalone WebAssembly module, without the JavaScript that Emscripten can generate. `web/src/sim/core.ts` declares and loads its exports. The same source is built twice: `geodesic.wasm` uses SIMD and `geodesic-scalar.wasm` does not. Both give exactly the same results, bit by bit.

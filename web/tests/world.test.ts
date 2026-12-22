@@ -109,7 +109,7 @@ describe('the belt in the world', () => {
       go();
       world.advance(FRAME);
       const { focus } = explorer;
-      await world.setMode(world.scale.mode === 'real' ? 'cinematic' : 'real');
+      world.setMode(world.scale.mode === 'real' ? 'cinematic' : 'real');
       world.advance(FRAME);
       expect(explorer.focus).toBe(focus);
       expect(world.navigator.travelling).toBe(false);

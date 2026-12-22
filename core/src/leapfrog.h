@@ -19,9 +19,18 @@
 /* A step can be divided this many times by two. */
 #define LEAPFROG_MAX_DEPTH 24
 
+/* Shorter steps remembered inside one step of the grid, for all the bodies together. */
+#define LEAPFROG_NODES 32768
+
 typedef struct {
     double values[LEAPFROG_VALUES][LEAPFROG_GROUP];
 } leapfrog_group;
+
+/* State of one body at the end of one of its shorter steps. */
+typedef struct {
+    double time;
+    double values[9]; /* position, velocity and acceleration */
+} leapfrog_node;
 
 /* What attracts the small bodies. */
 typedef struct {
@@ -43,9 +52,20 @@ typedef struct {
     double start, end;
     double *from[LEAPFROG_VALUES];
     double *to[LEAPFROG_VALUES];
-    /* Bodies that needed shorter steps in it. */
+    /*
+     * Bodies that needed shorter steps in it, and the place of each body in that list or -1. The
+     * steps of the k-th one are nodes[order[i]], with i from first[k] to first[k + 1].
+     */
     int32_t *refined;
+    int32_t *place;
     int32_t refined_count;
+    int32_t *first;
+    leapfrog_node *nodes;
+    int32_t *owner; /* in the list of refined bodies */
+    int32_t *order;
+    int32_t node_count;
+    /* Divisions of the grid step that keep the nodes within their room. */
+    int32_t extra;
 
     /* Work space, reserved in advance. */
     leapfrog_group *groups;
@@ -70,11 +90,26 @@ void leapfrog_start(leapfrog *s, double time, int32_t count, double *const field
  */
 double leapfrog_next_end(const leapfrog *s, int32_t *divisions);
 
-/* Advances one step. The trajectory of the massive bodies must already cover it. */
-void leapfrog_step(leapfrog *s, int32_t divisions, const attractors *massive);
+/*
+ * Advances one step. The trajectory of the massive bodies must already cover it. Returns false,
+ * without any change, if so many bodies need short steps that the grid step has to be divided more.
+ */
+bool leapfrog_step(leapfrog *s, int32_t divisions, const attractors *massive);
+
+/* The same until any time, outside of the grid. Only leapfrog_start can follow it. */
+bool leapfrog_step_to(leapfrog *s, double end, const attractors *massive);
 
 /* Writes the position and velocity of every body at a time inside the last step. */
-void leapfrog_evaluate(leapfrog *s, double time, double *const fields[GEO_FIELD_COUNT],
-                       const attractors *massive);
+void leapfrog_evaluate(const leapfrog *s, double time, double *const fields[GEO_FIELD_COUNT]);
+
+/*
+ * The movement of a body inside the last step is a chain of curves. Gives the number of curves,
+ * and the end of each one.
+ */
+int32_t leapfrog_curves(const leapfrog *s, int32_t body);
+double leapfrog_curve_end(const leapfrog *s, int32_t body, int32_t curve);
+
+/* Position and velocity of a body on one of its curves. */
+void leapfrog_locate(const leapfrog *s, int32_t body, int32_t curve, double time, double state[6]);
 
 #endif

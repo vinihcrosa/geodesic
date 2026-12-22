@@ -18,16 +18,10 @@ const MODES: Record<ScaleMode, { title: string; explanation: string }> = {
 /** Shows, explains and changes how sizes are drawn. */
 export function ScaleSwitch({ scale }: { scale: ScaleControl }) {
   const [mode, setMode] = useState(scale.mode);
-  const [problem, setProblem] = useState(false);
   const change = (next: ScaleMode) => {
     if (next === mode) return;
     setMode(next);
-    setProblem(false);
-    scale.set(next).catch((error: unknown) => {
-      console.error(error);
-      setMode(scale.mode);
-      setProblem(true);
-    });
+    scale.set(next);
   };
   return (
     <section className="scale-switch" aria-label="Scale">
@@ -44,10 +38,7 @@ export function ScaleSwitch({ scale }: { scale: ScaleControl }) {
           </button>
         ))}
       </div>
-      <p aria-live="polite">
-        {problem ? 'The scale could not be changed.' : MODES[mode].explanation} Changing the scale
-        returns to 1 January 2026.
-      </p>
+      <p aria-live="polite">{MODES[mode].explanation}</p>
     </section>
   );
 }
