@@ -58,7 +58,7 @@ Main technical decisions, with their reasons and costs. A changed decision keeps
 
 **Why:** at real scale, planets are almost invisible and the asteroid belt looks empty.
 
-**Cost:** enlarged bodies collide more often than they would in reality. The interface states which mode is active.
+**Cost:** enlarged bodies collide more often than they would in reality. The interface states which mode is active. The formulas are in [Rendering](rendering.md#cinematic-and-real-scale).
 
 ## 7. Results of Phase 0
 

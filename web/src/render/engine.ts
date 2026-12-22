@@ -6,7 +6,7 @@ import { PerformanceRecorder } from '../perf/recorder';
 import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
 import type { Backend, RunOptions } from './options';
-import type { SceneDefinition, SceneInstance, SceneToggle } from './scene';
+import type { ScaleControl, SceneDefinition, SceneInstance, SceneToggle } from './scene';
 
 /** Frames kept for the live overlay: about two seconds. */
 const OVERLAY_FRAMES = 120;
@@ -24,6 +24,7 @@ export interface Engine {
   readonly toggles: readonly SceneToggle[];
   readonly clock: SimulationClock | null;
   readonly inspector: Inspector | null;
+  readonly scale: ScaleControl | null;
   setOverlay(visible: boolean): void;
   dispose(): void;
 }
@@ -291,6 +292,9 @@ export async function startEngine(
     },
     get inspector() {
       return session?.scene.inspector ?? null;
+    },
+    get scale() {
+      return session?.scene.scale ?? null;
     },
     setOverlay(visible) {
       if (visible === overlayVisible || options.benchmark) return;

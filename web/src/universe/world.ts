@@ -4,6 +4,7 @@ import { findParent, readBody } from '../sim/diagnostics';
 import { interpolatePositions } from '../sim/interpolate';
 import { SOLAR_SYSTEM_EPOCH, describeSystem, solarSystem, type KnownBody } from '../sim/systems';
 import type { TimedState } from '../sim/timeline';
+import { Scale, withVisibleRadii, type ScaleMode } from './scale';
 import { Navigator, type Viewpoint } from './navigator';
 
 /** Frames between two searches of the body that each one orbits. */
@@ -11,8 +12,9 @@ const PARENT_REFRESH = 30;
 const DEGREE = Math.PI / 180;
 /** Distance from which a body fills a good part of the view, in radii. */
 const CLOSE_VIEW = 4.4;
-/** View of the planets, in AU. */
-const OVERVIEW: Viewpoint = { azimuth: -70 * DEGREE, elevation: 24 * DEGREE, distance: 46 };
+/** Height of the view of the whole system over the planets, and its shortest distance in AU. */
+const OVERVIEW_ELEVATION = 20 * DEGREE;
+const OVERVIEW_DISTANCE = 7;
 /** Angle between the light and the camera when it arrives at a body: some of the night is seen. */
 const ARRIVAL_PHASE = 48 * DEGREE;
 const ARRIVAL_ELEVATION = 11 * DEGREE;
@@ -20,6 +22,7 @@ const ARRIVAL_ELEVATION = 11 * DEGREE;
 export interface WorldOptions {
   /** Simulated days for each second. */
   readonly speed: number;
+  readonly mode: ScaleMode;
   readonly onProblem: (message: string) => void;
 }
 
@@ -37,34 +40,53 @@ export class World {
   readonly radii: Float64Array;
   /** Index of the body that each one orbits, or -1. */
   readonly parents: Int32Array;
-  readonly simulation: SimulationClient;
+  /** Positions of the bodies in the simulation, as x, y and z in AU. */
+  readonly positions: Float64Array;
+  /** Tangents of half the angle of view, horizontal and vertical. */
+  spread: readonly [number, number] = [0.65, 0.36];
+  scale: Scale;
+  simulation: SimulationClient;
   /** Newest state of the simulation. */
   state: TimedState | null = null;
   private frames = 0;
 
   static async start(options: WorldOptions): Promise<World> {
-    const simulation = await SimulationClient.start({
-      system: describeSystem(solarSystem),
-      speed: options.speed,
-    });
-    simulation.onStop = (message) => options.onProblem(`The simulation stopped. ${message}.`);
-    simulation.onError = (error) => options.onProblem(`The physics failed. ${error.message}.`);
-    return new World(simulation, solarSystem);
+    const scale = new Scale(solarSystem, options.mode);
+    return new World(await World.simulate(scale, options), scale, options);
   }
 
-  private constructor(simulation: SimulationClient, bodies: readonly KnownBody[]) {
+  private static async simulate(
+    scale: Scale,
+    { speed, onProblem }: WorldOptions,
+  ): Promise<SimulationClient> {
+    // The core receives the sizes on screen, which are the ones that collide.
+    const system = describeSystem(withVisibleRadii(solarSystem, scale.radii));
+    const simulation = await SimulationClient.start({ system, speed });
+    simulation.onStop = (message) => onProblem(`The simulation stopped. ${message}.`);
+    simulation.onError = (error) => onProblem(`The physics failed. ${error.message}.`);
+    return simulation;
+  }
+
+  private readonly options: WorldOptions;
+  private restarts = 0;
+
+  private constructor(simulation: SimulationClient, scale: Scale, options: WorldOptions) {
     this.simulation = simulation;
-    this.bodies = bodies;
+    this.scale = scale;
+    this.options = options;
+    const bodies = (this.bodies = solarSystem);
     this.clock = new SimulationClock(simulation, SOLAR_SYSTEM_EPOCH);
-    this.places = new Float64Array(bodies.flatMap(({ position }) => position));
-    this.radii = new Float64Array(bodies.map(({ radius }) => radius));
+    this.positions = new Float64Array(bodies.flatMap(({ position }) => position));
+    this.places = new Float64Array(this.positions.length);
+    scale.place(this.positions, this.places);
+    this.radii = scale.radii.slice();
     this.parents = new Int32Array(
       bodies.map(({ parent }) => bodies.findIndex(({ id }) => id === parent)),
     );
     this.navigator = new Navigator(
       { count: bodies.length, positions: this.places, radii: this.radii },
       0,
-      OVERVIEW,
+      { azimuth: 0, elevation: OVERVIEW_ELEVATION, distance: 40 },
     );
   }
 
@@ -74,7 +96,8 @@ export class World {
     const view = this.simulation.timeline.view();
     if (view) {
       this.state = view.to;
-      interpolatePositions(view, 'massive', this.places);
+      interpolatePositions(view, 'massive', this.positions);
+      this.scale.place(this.positions, this.places);
       this.frames += 1;
       if (this.frames % PARENT_REFRESH === 1) this.updateParents(view.to);
     }
@@ -109,10 +132,75 @@ export class World {
 
   /** Shows all the planets. */
   visitSystem(): void {
-    this.navigator.travelTo(0, () => OVERVIEW);
+    const view = this.overview();
+    this.navigator.travelTo(0, () => view);
+  }
+
+  /**
+   * The closest view of the Sun that also has the eight planets inside the image. When the giants
+   * are on one side of the Sun, the camera goes to the opposite side and the inner planets are
+   * large.
+   */
+  overview(): Viewpoint {
+    const planets = this.bodies.flatMap(({ kind }, i) => (kind === 'planet' ? [i] : []));
+    const [wide, high] = [this.spread[0] * 0.84, this.spread[1] * 0.72];
+    const [c, s] = [Math.cos(OVERVIEW_ELEVATION), Math.sin(OVERVIEW_ELEVATION)];
+    let best: Viewpoint = { azimuth: 0, elevation: OVERVIEW_ELEVATION, distance: Infinity };
+    for (let degrees = 0; degrees < 360; degrees += 3) {
+      const azimuth = degrees * DEGREE;
+      const [ca, sa] = [Math.cos(azimuth), Math.sin(azimuth)];
+      let distance = OVERVIEW_DISTANCE;
+      for (const i of planets) {
+        const x = (this.places[3 * i] ?? 0) - (this.places[0] ?? 0);
+        const y = (this.places[3 * i + 1] ?? 0) - (this.places[1] ?? 0);
+        const z = (this.places[3 * i + 2] ?? 0) - (this.places[2] ?? 0);
+        const out = x * ca + y * sa;
+        // The planet is at `distance - towards` in front of the camera.
+        const towards = out * c + z * s;
+        const aside = Math.abs(y * ca - x * sa);
+        const above = Math.abs(z * c - out * s);
+        distance = Math.max(distance, towards + Math.max(aside / wide, above / high));
+      }
+      if (distance < best.distance) best = { ...best, azimuth, distance };
+    }
+    return best;
+  }
+
+  /**
+   * Changes the visible sizes and starts the simulation again, because sizes decide collisions. The
+   * camera keeps its body, which has the same size on screen as before.
+   */
+  async setMode(mode: ScaleMode): Promise<void> {
+    this.restarts += 1;
+    const { restarts } = this;
+    const scale = new Scale(this.bodies, mode);
+    const simulation = await World.simulate(scale, {
+      ...this.options,
+      speed: this.simulation.speed,
+    });
+    if (restarts !== this.restarts) {
+      simulation.dispose(); // Another change arrived first, or the world was closed.
+      return;
+    }
+    this.simulation.dispose();
+    this.simulation = simulation;
+    this.clock.attach(simulation);
+    const { focus, viewpoint } = this.navigator;
+    const growth = (scale.radii[focus] ?? 1) / (this.radii[focus] ?? 1);
+    this.scale = scale;
+    this.radii.set(scale.radii);
+    this.positions.set(this.bodies.flatMap(({ position }) => position));
+    scale.place(this.positions, this.places);
+    // A view of the whole system is not a view of the Sun.
+    const wide = focus === 0 && viewpoint.distance > 1;
+    this.navigator.jump(focus, {
+      ...viewpoint,
+      distance: viewpoint.distance * (wide ? 1 : growth),
+    });
   }
 
   dispose(): void {
+    this.restarts += 1;
     this.simulation.dispose();
   }
 

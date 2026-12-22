@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { downloadReport, type BenchmarkReport } from '../perf/benchmark';
 import { startEngine, type Engine } from '../render/engine';
 import { parseRunOptions } from '../render/options';
-import type { SceneToggle } from '../render/scene';
+import type { ScaleControl, SceneToggle } from '../render/scene';
 import type { SceneEntry } from '../scenes';
 import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
 import { InspectorPanel } from './InspectorPanel';
+import { ScaleSwitch } from './ScaleSwitch';
 import { TimeBar } from './TimeBar';
 
 declare global {
@@ -25,6 +26,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
   const [toggles, setToggles] = useState<readonly SceneToggle[]>([]);
   const [clock, setClock] = useState<SimulationClock | null>(null);
   const [inspector, setInspector] = useState<Inspector | null>(null);
+  const [scale, setScale] = useState<ScaleControl | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [options] = useState(() => parseRunOptions(new URLSearchParams(parameters)));
@@ -41,6 +43,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
           setToggles(started.toggles);
           setClock(started.clock);
           setInspector(started.inspector);
+          setScale(started.scale);
         };
         const started = await startEngine(element, definition, options, {
           onRestart() {
@@ -104,6 +107,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
           </button>
         </nav>
       )}
+      {scale && !options.benchmark && <ScaleSwitch scale={scale} />}
       {inspector && !options.benchmark && <InspectorPanel inspector={inspector} />}
       {clock && !options.benchmark && <TimeBar clock={clock} />}
       {report && <ReportDialog report={report} />}
