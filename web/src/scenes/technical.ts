@@ -60,7 +60,7 @@ const GRID_SEGMENTS = 128;
 const GRID_COLOR: LinearColor = [0.16, 0.19, 0.25];
 const KILOMETER = 1 / 149_597_870.7;
 const STAR_BRIGHTNESS = 3.2;
-const MILKY_WAY_BRIGHTNESS = 0.22;
+const MILKY_WAY_BRIGHTNESS = 0.35;
 const SMALL_COLOR: LinearColor = [0.62, 0.68, 0.8];
 /** Seconds that the camera takes to travel to another body. */
 const TRAVEL_TIME = 0.9;

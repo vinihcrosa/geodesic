@@ -50,6 +50,7 @@ import { bodyColor } from '../render/palette';
 import { createRockGeometry } from '../render/rocks';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, stars } from '../render/sky';
+import { loadStars } from '../render/star-catalog';
 import { CoreConnection, SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
 import { GRAVITY } from '../sim/core';
@@ -191,7 +192,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
   const speed = numberParameter(parameters, 'speed', 4, 1e-5, 1e5);
   const system = describeSystem(planetsOnly, createBelt(bodies, options.seed));
 
-  const milkyWayMap = await loadMilkyWay();
+  const [milkyWayMap, starCatalog] = await Promise.all([loadMilkyWay(), loadStars()]);
   const isolated = options.benchmark ? await measureAlone(simd, system) : null;
   const simulation = await SimulationClient.start({
     system,
@@ -229,9 +230,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
     pixelAngle,
   };
   scene.backgroundNode = Fn(() => {
-    const diffuse = milkyWay(milkyWayMap, sky).toVar();
-    const brightness = dot(diffuse, vec3(0.2126, 0.7152, 0.0722));
-    return diffuse.mul(0.45).add(stars(sky, brightness));
+    return milkyWay(milkyWayMap, sky).add(stars(starCatalog, sky));
   })();
 
   const batches: Batch[][] = [];

@@ -124,6 +124,8 @@ The Sun, in the same views, with `--params=focus=sun`: 60.0 FPS in both modes. U
 
 Saturn and its rings, with `--params=focus=saturn`: 60.0 FPS in both modes. Uncapped, 2.1 ms per frame on WebGPU (GPU 2.6 ms) and 8.2 ms on WebGL 2.
 
+After the change to real stars (#23), the same journey gives 60.0 FPS in both modes, and uncapped 2.6 ms per frame on WebGPU and 6.9 ms on WebGL 2.
+
 The first image needs 5 MB. It is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server.
 
 ### Asteroid prototype
@@ -151,5 +153,7 @@ Full resolution, 100% on each axis. The camera makes a full turn between 30 and 
 | WebGL 2, uncapped, 2 runs | 134–138 | 7.3–7.4 / 8.8–10.0 | See below | 7.1–7.2 |
 
 In uncapped mode the main thread also waits for the graphics card, so its time is not the cost of the JavaScript. On WebGL 2 the GPU timer then reads 19 ms for frames that are delivered every 7.3 ms, because it includes the wait behind earlier frames. The frame interval is the useful value there.
+
+With the real stars of #23, uncapped, one run: 5.5 ms per frame on WebGPU (GPU 6.0 ms) and 7.0 ms on WebGL 2.
 
 At 60% resolution (1814×1178), uncapped, one run: WebGPU 402 FPS with a GPU median of 2.8 ms, and WebGL 2 354 FPS.
