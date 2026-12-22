@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 3
+#define GEO_INTERFACE_VERSION 4
 
 /* ---------------------------------------------------- units and constants */
 
@@ -117,6 +117,10 @@ GEO_API int32_t geo_interface_version(void);
 GEO_API geo_simulation *geo_create(void);
 GEO_API void geo_destroy(geo_simulation *simulation);
 
+/* Memory for callers that cannot request it by themselves, such as JavaScript. */
+GEO_API void *geo_allocate(int32_t bytes);
+GEO_API void geo_release(void *memory);
+
 /* Simulated time, in days. */
 GEO_API double geo_time(const geo_simulation *simulation);
 
@@ -137,6 +141,19 @@ GEO_API geo_status geo_advance(geo_simulation *simulation, double time, int32_t 
 
 /* Shortest step allowed for massive bodies, in days. The default is 1e-9, about 0.1 ms. */
 GEO_API geo_status geo_set_minimum_step(geo_simulation *simulation, double days);
+
+/*
+ * Longest step of the small bodies, in days. The default is 1. Bodies divide it by powers of two
+ * when they need more precision, so this only limits those that do not.
+ */
+GEO_API geo_status geo_set_small_step(geo_simulation *simulation, double days);
+
+/*
+ * How short the steps of small bodies are compared with the time in which their situation
+ * changes, up to 0.1. The default is 0.01, which gives at least 888 steps to a circular orbit.
+ * The error falls with the square of this value and of the longest step.
+ */
+GEO_API geo_status geo_set_small_precision(geo_simulation *simulation, double precision);
 
 /* Number of steps completed by the massive bodies. */
 GEO_API double geo_massive_steps(const geo_simulation *simulation);

@@ -292,10 +292,13 @@ static void ignore_free(const volatile void *address) { (void)address; }
 static void test_no_allocation(void) {
     CHECK(__sanitizer_install_malloc_and_free_hooks(count_allocation, ignore_free) != 0);
     geo_simulation *s = create_solar_system();
+    const geo_orbit satellite = {.semi_major_axis = 0.001}; /* divides its steps */
+    (void)add_in_orbit(s, GEO_SMALL, 4, &satellite, 0.0);
     CHECK(allocations > 0);
     allocations = 0;
-    CHECK(geo_advance(s, 10000.0, 0) == GEO_OK);
+    CHECK(geo_advance(s, 2000.5, 0) == GEO_OK);
     CHECK(geo_field(s, GEO_MASSIVE, GEO_X) != NULL);
+    CHECK(geo_field(s, GEO_SMALL, GEO_X) != NULL);
     CHECK(allocations == 0);
     geo_destroy(s);
 }

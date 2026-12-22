@@ -78,9 +78,8 @@ static bool find(const geo_simulation *s, int32_t id, geo_kind *kind, int32_t *i
     return true;
 }
 
-/* Must be called before changing the bodies of a kind, which requires valid fields. */
-static void begin_edit(geo_simulation *s, geo_kind kind) {
-    update_fields(s, kind);
+/* Marks the bodies of a kind as changed. Their fields must be valid, see update_all_fields. */
+static void mark_edited(geo_simulation *s, geo_kind kind) {
     s->sets[kind].edited = true;
     ++s->revision;
 }
@@ -92,6 +91,8 @@ geo_simulation *geo_create(void) {
     if (s) {
         s->next_id = 1;
         s->massive.minimum_step = 1e-9;
+        s->small.step = 1.0;
+        s->small.precision = 0.01;
     }
     return s;
 }
@@ -107,9 +108,14 @@ void geo_destroy(geo_simulation *s) {
         }
     }
     ias15_free(&s->massive);
+    leapfrog_free(&s->small);
     free(s->slots);
     free(s);
 }
+
+void *geo_allocate(int32_t bytes) { return bytes > 0 ? malloc((size_t)bytes) : NULL; }
+
+void geo_release(void *memory) { free(memory); }
 
 double geo_time(const geo_simulation *s) { return s ? s->time : (double)NAN; }
 
@@ -136,7 +142,7 @@ int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_
     if (count > MAX_COUNT[kind] - set->count || count > INT32_MAX - s->next_id) {
         return GEO_ERROR_TOO_MANY_BODIES;
     }
-    update_fields(s, GEO_MASSIVE);
+    update_all_fields(s);
     for (int32_t i = 0; i < count; ++i) {
         if (!is_valid(&bodies[i])) {
             return GEO_ERROR_INVALID_ARGUMENT;
@@ -152,12 +158,20 @@ int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_
             }
         }
     }
-    if (!reserve_slots(s, s->next_id + count) || !reserve_bodies(set, set->count + count) ||
-        (kind == GEO_MASSIVE && !ias15_reserve(&s->massive, set->count + count))) {
+    const int32_t total = set->count + count;
+    bool ready = reserve_slots(s, s->next_id + count) && reserve_bodies(set, total);
+    if (kind == GEO_SMALL) {
+        ready = ready && leapfrog_reserve(&s->small, total);
+    } else {
+        /* The last one, because it forgets the trajectory. The bodies start again from here. */
+        ready = ready && leapfrog_reserve_massive(&s->small, total) &&
+                ias15_reserve(&s->massive, total);
+    }
+    if (!ready) {
         return GEO_ERROR_OUT_OF_MEMORY;
     }
 
-    begin_edit(s, kind);
+    mark_edited(s, kind);
     const int32_t first = s->next_id;
     for (int32_t i = 0; i < count; ++i) {
         const int32_t index = set->count + i;
@@ -184,11 +198,11 @@ geo_status geo_set(geo_simulation *s, int32_t id, const geo_body *body) {
         return GEO_ERROR_NOT_FOUND;
     }
     body_set *set = &s->sets[kind];
-    update_fields(s, kind);
+    update_all_fields(s);
     if (kind == GEO_MASSIVE && is_occupied(set, body, index)) {
         return GEO_ERROR_INVALID_ARGUMENT;
     }
-    begin_edit(s, kind);
+    mark_edited(s, kind);
     write_body(set, index, body);
     return GEO_OK;
 }
@@ -216,7 +230,8 @@ geo_status geo_remove(geo_simulation *s, int32_t id) {
     if (!find(s, id, &kind, &index)) {
         return GEO_ERROR_NOT_FOUND;
     }
-    begin_edit(s, kind);
+    update_all_fields(s);
+    mark_edited(s, kind);
     body_set *set = &s->sets[kind];
     const int32_t last = set->count - 1;
     if (index != last) {

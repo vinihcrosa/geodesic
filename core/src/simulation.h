@@ -4,6 +4,7 @@
 
 #include "geodesic/geodesic.h"
 #include "ias15.h"
+#include "leapfrog.h"
 
 #include <stdbool.h>
 
@@ -32,9 +33,16 @@ struct geo_simulation {
     int32_t slot_capacity;
     body_set sets[GEO_KIND_COUNT];
     ias15 massive;
+    leapfrog small;
 };
 
 /* Makes the fields of a kind valid at the current time. */
 void update_fields(geo_simulation *simulation, geo_kind kind);
+
+/*
+ * The same for both kinds. Needed before any change from outside: the small bodies are read with
+ * the trajectory of the massive ones, which a change makes invalid.
+ */
+void update_all_fields(geo_simulation *simulation);
 
 #endif
