@@ -34,6 +34,7 @@ import { createNoiseTexture } from '../render/noise';
 import { numberParameter } from '../render/options';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, stars, type SkyFootprint } from '../render/sky';
+import { loadStars } from '../render/star-catalog';
 
 /** Exact values written in the image, read by tools/check-black-hole.mjs. */
 const CHECK_VIEWS = ['escape', 'first', 'second'] as const;
@@ -53,7 +54,7 @@ function encode(value: Node<'float'>, range: number): Node<'vec4'> {
 async function create({ renderer, options }: SceneContext): Promise<SceneInstance> {
   const { parameters } = options;
   const check = CHECK_VIEWS.find((name) => name === parameters.get('check')) ?? null;
-  const milkyWayMap = await loadMilkyWay();
+  const [milkyWayMap, starCatalog] = await Promise.all([loadMilkyWay(), loadStars()]);
   const noise = createNoiseTexture(options.seed);
   const tables = createLightTextures();
 
@@ -72,11 +73,8 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
   const relativity = uniform(parameters.get('relativity') === '0' ? 0 : 1);
   const temperature = uniform(numberParameter(parameters, 'temperature', 4300, 1000, 30_000));
 
-  const sky = (footprint: SkyFootprint) => {
-    const diffuse = milkyWay(milkyWayMap, footprint).toVar();
-    const brightness = dot(diffuse, vec3(0.2126, 0.7152, 0.0722));
-    return diffuse.mul(0.8).add(stars(footprint, brightness)).toVar();
-  };
+  const sky = (footprint: SkyFootprint) =>
+    milkyWay(milkyWayMap, footprint).mul(2.2).add(stars(starCatalog, footprint)).toVar();
 
   scene.backgroundNode = Fn(() => {
     const direction = varying(positionLocal).normalize().toVar();

@@ -114,7 +114,14 @@ The Phase 0 prototype already uses instancing, four levels of detail and shapes 
 
 ## Sky
 
-`web/src/render/sky.ts` draws the sky in both prototypes. The Milky Way is a NASA map with the correct orientation. Stars are points whose size on screen does not depend on resolution or light bending. In Phase 0 their positions are random and only their density follows the Milky Way; a real catalog replaces them in Phase 2.
+`web/src/render/sky.ts` draws the sky of every scene from two sources, both in the ecliptic frame of the simulation:
+
+- **The Milky Way** is NASA's Deep Star Maps 2020, in `milky-way.webp`. `tools/assets/milky_way.py` removes the noise of its faint stars and the uniform glow, and stores cube roots, so that 8 bits are enough for dark areas.
+- **The stars** are 65,000 real ones, up to magnitude 8.5. The 9,096 brightest come from the Yale Bright Star Catalogue and the rest from the points of the Deep Star Maps. The map is white for every star brighter than magnitude 4.5, so only the catalog can give them a high dynamic range. `tools/assets/stars.py` joins both.
+
+A picture of the stars would lose sharpness, and stars would flicker when gravity stretches it. Instead, `star-catalog.ts` puts the stars in the cells of six grids over a cube, with one star per cell at most. To color any direction, the shader reads one cell of each grid and calculates the distance to its star. A star is always as large as a pixel of the screen, and gravity changes only its brightness. The black hole prototype uses this sky, with several images of the same star.
+
+Approximations: differences of brightness are 5% smaller than the real ones on the scale of magnitudes, and bright stars are up to 2.6 times wider, as in photographs. The Milky Way is brighter than the eye sees it. About 12% of the stars, almost all fainter than magnitude 6 and next to others, do not fit in the grids. The magnitudes under 6.5 are estimated from the order of brightness. The sky does not change with the place of the camera, because the stars are too far away.
 
 ## Black hole
 

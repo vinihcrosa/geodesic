@@ -9,6 +9,7 @@ import { numberParameter } from '../render/options';
 import { bodyColor } from '../render/palette';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, stars } from '../render/sky';
+import { loadStars } from '../render/star-catalog';
 import { Stage } from '../render/stage';
 import { Labels } from '../render/technical/labels';
 import { Spheres } from '../render/technical/markers';
@@ -19,6 +20,9 @@ import { World } from '../universe/world';
 
 const DEGREE = Math.PI / 180;
 const HOUR = 1 / 24;
+/** Brightness of the sky next to the one of a planet. */
+const GALAXY = 0.5;
+const STARS = 0.6;
 /** Segments on each side of a body along its orbit, and as many around the closest point. */
 const ORBIT_SEGMENTS = 64;
 /** Brightness of the Sun when it is only a point. */
@@ -57,7 +61,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         });
   const { bodies, navigator, places, radii } = world;
   const store = new TextureStore(renderer);
-  const [milkyWayMap, noise] = await Promise.all([loadMilkyWay(), createNoise()]);
+  const [milkyWayMap, starCatalog, noise] = await Promise.all([
+    loadMilkyWay(),
+    loadStars(),
+    createNoise(),
+  ]);
 
   // ------------------------------------------------------------------ image
   const stage = new Stage(renderer, options.quality === 'low' ? 0 : 4);
@@ -71,8 +79,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     const pixel = screen.pixelAngle;
     const footprint = { sizeA: pixel, sizeB: pixel, pixelAngle: pixel };
     const sky = { direction, axisA, axisB: cross(direction, axisA), ...footprint };
-    const galaxy = milkyWay(milkyWayMap, sky).toVar();
-    return galaxy.mul(0.3).add(stars(sky, galaxy.g).mul(0.5));
+    return milkyWay(milkyWayMap, sky).mul(GALAXY).add(stars(starCatalog, sky).mul(STARS));
   })();
   const spheres = new Spheres(bodies.length, sun);
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);

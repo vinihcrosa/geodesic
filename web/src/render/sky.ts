@@ -16,18 +16,28 @@ import {
   exp,
   float,
   floor,
+  int,
+  ivec2,
   max,
   mix,
   pow,
   select,
-  sign,
   smoothstep,
   texture,
-  uint,
+  textureLoad,
   vec2,
   vec3,
 } from 'three/tsl';
 import { blackbody } from './blackbody';
+import {
+  FLUX_RANGE,
+  GRIDS,
+  LARGEST,
+  TABLE_WIDTH,
+  gridStart,
+  temperatureRange,
+  type StarCatalog,
+} from './star-catalog';
 
 /** Angle between the ecliptic and the Earth's equator at J2000. */
 const OBLIQUITY = (23.4392911 * Math.PI) / 180;
@@ -35,7 +45,7 @@ const OBLIQUITY = (23.4392911 * Math.PI) / 180;
 /** Loads the map of the Milky Way. See CREDITS.md and tools/assets/milky_way.py. */
 export async function loadMilkyWay(): Promise<Texture> {
   const map = await new TextureLoader().loadAsync('./textures/milky-way.webp');
-  map.colorSpace = NoColorSpace; // The file stores square roots of linear values.
+  map.colorSpace = NoColorSpace; // The file stores cube roots of linear values.
   map.wrapS = RepeatWrapping;
   map.minFilter = LinearMipmapLinearFilter;
   map.anisotropy = 8;
@@ -63,8 +73,13 @@ function eclipticToEquatorial(v: Node<'vec3'>): Node<'vec3'> {
   return vec3(v.x, v.y.mul(c).sub(v.z.mul(s)), v.y.mul(s).add(v.z.mul(c)));
 }
 
-/** Smallest area averaged in the map, in radians. Finer details are mostly noise. */
-const MILKY_WAY_DETAIL = 0.0045;
+/** Smallest area averaged in the map, in radians: about one of its points. */
+const MILKY_WAY_DETAIL = 0.0012;
+/** Value of the map whose stored value is 1. */
+const MILKY_WAY_WHITE = 0.25;
+/** How fast the light of a star falls around its center, in pixels, and the sum of that light. */
+const SHARPNESS = 1.4;
+const PROFILE_AREA = Math.PI / SHARPNESS;
 
 /** Diffuse light of the Milky Way, filtered over the footprint. */
 export function milkyWay(map: Texture, sky: SkyFootprint): Node<'vec3'> {
@@ -88,48 +103,15 @@ export function milkyWay(map: Texture, sky: SkyFootprint): Node<'vec3'> {
       v.z.div(flat.sqrt()).div(Math.PI),
     ).clamp(-0.25, 0.25);
   const stored = texture(map, uv).grad(gradient(a), gradient(b)).rgb;
-  // The map has a uniform background glow, which would make the sky look gray.
-  return max(stored.mul(stored).sub(0.007), 0);
+  return stored.mul(stored).mul(stored).mul(MILKY_WAY_WHITE);
 }
-
-interface StarLayer {
-  /** Cells along each edge of a cube face. Each cell has at most one star. */
-  readonly cells: number;
-  /** Flux of the faintest star of the layer. */
-  readonly flux: number;
-  /** Fraction of cells with a star, far from the Milky Way. */
-  readonly density: number;
-  readonly seed: number;
-}
-
-const STAR_LAYERS: readonly StarLayer[] = [
-  { cells: 9, flux: 1.6, density: 0.5, seed: 11 },
-  { cells: 23, flux: 0.32, density: 0.6, seed: 23 },
-  { cells: 57, flux: 0.075, density: 0.6, seed: 37 },
-  { cells: 128, flux: 0.022, density: 0.5, seed: 53 },
-];
-
-/** Next pseudo-random value, from the PCG family (O'Neill, 2014). */
-function nextRandom(state: Node<'uint'>): Node<'uint'> {
-  const s = state.mul(uint(747796405)).add(uint(2891336453)).toVar();
-  const word = s
-    .shiftRight(s.shiftRight(uint(28)).add(uint(4)))
-    .bitXor(s)
-    .mul(uint(277803737))
-    .toVar();
-  return word.shiftRight(uint(22)).bitXor(word).toVar();
-}
-
-const toUnit = (value: Node<'uint'>): Node<'float'> => value.toFloat().mul(2 ** -32);
 
 /**
- * Stars as points. Each star is drawn with the size of a screen pixel, whatever the stretching of
- * the sky, and gravity changes its brightness. A layer whose cells become smaller than a few
- * pixels is replaced by its average light, so nothing flickers.
- *
- * Stars are random. Their density follows the Milky Way. Phase 2 introduces a real catalog.
+ * The real stars, as points. Each star is drawn with the size of a screen pixel,
+ * whatever the stretching of the sky, and gravity changes its brightness. A grid whose cells become
+ * smaller than a few pixels is replaced by its average light, so nothing flickers.
  */
-export const stars = (sky: SkyFootprint, milkyWayLight: Node<'float'>): Node<'vec3'> =>
+export const stars = ({ texture: table, averages }: StarCatalog, sky: SkyFootprint): Node<'vec3'> =>
   Fn(() => {
     const total = vec3(0).toVar();
     const d = sky.direction;
@@ -138,61 +120,55 @@ export const stars = (sky: SkyFootprint, milkyWayLight: Node<'float'>): Node<'ve
     const isX = size.x.greaterThanEqual(max(size.y, size.z));
     const isY = size.y.greaterThanEqual(size.z);
     const local = select(isX, d.yzx, select(isY, d.zxy, d.xyz)).toVar();
-    const face = select(isX, float(0), select(isY, float(2), float(4))).add(
-      select(local.z.greaterThan(0), float(0), float(1)),
-    );
+    const face = select(isX, float(0), select(isY, float(2), float(4)))
+      .add(select(local.z.greaterThan(0), float(0), float(1)))
+      .toVar();
     const uv = local.xy.div(abs(local.z)).mul(0.5).add(0.5).toVar();
-    const crowding = smoothstep(0, 0.35, milkyWayLight).mul(2.2).add(0.45).toVar();
     // Light collected per pixel, compared with a sky without gravity.
     const area = sky.pixelAngle.mul(sky.pixelAngle);
-    const amplification = area.div(sky.sizeA.mul(sky.sizeB)).toVar();
+    const amplification = area.div(sky.sizeA.mul(sky.sizeB)).min(60).toVar();
     const largest = max(sky.sizeA, sky.sizeB).toVar();
+    const [low, high] = FLUX_RANGE;
+    const [coldest, range] = temperatureRange;
 
-    for (const layer of STAR_LAYERS) {
-      const cellSize = Math.PI / 2 / layer.cells;
-      const density = crowding.mul(layer.density).min(1);
-      const points = smoothstep(0.12, 0.05, largest.div(cellSize)).toVar();
-      // Mean of the flux distribution below, spread over the solid angle of a cell.
-      const average = density.mul(area).mul((layer.flux * 2.27 * 1.96) / (cellSize * cellSize));
+    GRIDS.forEach((cells, grid) => {
+      const cellSize = Math.PI / 2 / cells;
+      const points = smoothstep(0.2, 0.1, largest.div(cellSize)).toVar();
+      const average = area.mul((averages[grid] ?? 0) * PROFILE_AREA);
       total.addAssign(vec3(0.95, 0.97, 1).mul(average).mul(points.oneMinus()));
 
-      If(points.greaterThan(0), () => {
-        const scaled = uv.mul(layer.cells);
-        const cell = floor(scaled)
-          .clamp(0, layer.cells - 1)
-          .toVar();
-        const id = cell.x.add(cell.y.mul(layer.cells)).add(face.mul(layer.cells * layer.cells));
-        const r0 = nextRandom(id.toUint().add(uint(layer.seed * 1_000_003))).toVar();
-        const r1 = nextRandom(r0);
-        const r2 = nextRandom(r1);
-        const r3 = nextRandom(r2);
-        const r4 = nextRandom(r3);
-        // Stars stay away from the edges of the cell, so each pixel needs a single cell.
-        const position = cell
-          .add(vec2(toUnit(r0), toUnit(r1)).mul(0.76).add(0.12))
-          .div(layer.cells)
-          .mul(2)
-          .sub(1);
-        const p = vec3(position, 1).normalize();
-        const q = vec3(p.xy, p.z.mul(sign(local.z)));
-        const star = select(isX, q.zxy, select(isY, q.yzx, q));
-        const offset = star.sub(d).toVar();
-        const a = dot(offset, sky.axisA).div(sky.sizeA);
-        const b = dot(offset, sky.axisB).div(sky.sizeB);
-        const profile = exp(a.mul(a).add(b.mul(b)).mul(-1.6));
-        // Faint stars are much more common than bright ones.
-        const flux = pow(toUnit(r2).mul(0.985).add(0.015), -0.67).mul(layer.flux);
-        const temperature = mix(3000, 13000, pow(toUnit(r3), 2.2));
-        const visible = select(toUnit(r4).lessThan(density), 1, 0);
+      const cell = floor(uv.mul(cells)).clamp(0, cells - 1);
+      const index = face
+        .mul(cells)
+        .add(cell.y)
+        .mul(cells)
+        .add(cell.x)
+        .add(gridStart(grid))
+        .toInt()
+        .toVar();
+      const star = textureLoad(
+        table,
+        ivec2(index.mod(int(TABLE_WIDTH)), index.div(int(TABLE_WIDTH))),
+      ).toVar();
+      const offset = star.xyz.sub(d).toVar();
+      const a = dot(offset, sky.axisA).div(sky.sizeA);
+      const b = dot(offset, sky.axisB).div(sky.sizeB);
+      const distance = a.mul(a).add(b.mul(b)).toVar();
+      // The offset also has to be short, because the opposite point of the sky is on the same axis.
+      const near = distance.lessThan(LARGEST ** 2 * 5).and(dot(star.xyz, d).greaterThan(0.5));
+      If(near.and(points.greaterThan(0)), () => {
+        const flux = exp(mix(float(low), float(high), star.w.fract())).toVar();
+        // The same as in widthOf().
+        const width = flux.mul(2).add(1).log().mul(0.33).add(1).min(LARGEST);
+        const temperature = pow(float(range), floor(star.w).div(255)).mul(coldest);
         total.addAssign(
           blackbody(temperature)
-            .xyz.mul(profile)
+            .xyz.mul(exp(distance.div(width.mul(width)).mul(-SHARPNESS)))
             .mul(flux)
             .mul(points)
-            .mul(visible)
-            .mul(amplification.min(60)),
+            .mul(amplification),
         );
       });
-    }
+    });
     return total;
   })();
