@@ -19,6 +19,7 @@ import {
   uniform,
   vec4,
 } from 'three/tsl';
+import { pointLight } from './sky';
 
 /** Distances that the camera can see, in AU. */
 const FARTHEST = 1e4;
@@ -56,6 +57,8 @@ export class Stage {
     near: uniform(NEAREST),
     /** Angle covered by one pixel of the image at its center, in radians. */
     pixelAngle: uniform(0.001),
+    /** See pointLight(). */
+    pointLight: uniform(1),
   };
   /** Size of the page, in its own pixels. */
   width = 1;
@@ -100,6 +103,7 @@ export class Stage {
     this.eye.aspect = width / height;
     this.eye.updateProjectionMatrix();
     this.screen.pixelAngle.value = this.pixelAngle / ratio;
+    this.screen.pointLight.value = pointLight(this.renderer);
   }
 
   /** Angle covered by one pixel of the page at its center, in radians. */

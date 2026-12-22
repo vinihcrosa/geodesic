@@ -48,6 +48,8 @@ export interface SceneInstance {
   readonly scale?: ScaleControl;
   /** Present in the scene that the user explores by travelling between bodies. */
   readonly explorer?: Explorer;
+  /** True while the camera goes to another place by itself. */
+  readonly travelling?: boolean;
   /** Page element placed over the image, for example for labels. */
   readonly overlay?: HTMLElement;
   resize(width: number, height: number): void;

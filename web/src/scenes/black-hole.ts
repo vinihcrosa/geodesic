@@ -33,7 +33,7 @@ import {
 import { createNoiseTexture } from '../render/noise';
 import { numberParameter } from '../render/options';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
-import { loadMilkyWay, milkyWay, stars, type SkyFootprint } from '../render/sky';
+import { loadMilkyWay, milkyWay, pointLight, stars, type SkyFootprint } from '../render/sky';
 import { loadStars } from '../render/star-catalog';
 
 /** Exact values written in the image, read by tools/check-black-hole.mjs. */
@@ -68,13 +68,17 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
   const position = uniform(new Vector3(0, -20, 2));
   const centerPixelAngle = uniform(0.001);
   const forward = uniform(new Vector3(0, 1, 0));
+  const starLight = uniform(1);
   const time = uniform(0);
   const showDisk = uniform(parameters.get('disk') === '0' ? 0 : 1);
   const relativity = uniform(parameters.get('relativity') === '0' ? 0 : 1);
   const temperature = uniform(numberParameter(parameters, 'temperature', 4300, 1000, 30_000));
 
   const sky = (footprint: SkyFootprint) =>
-    milkyWay(milkyWayMap, footprint).mul(2.2).add(stars(starCatalog, footprint)).toVar();
+    milkyWay(milkyWayMap, footprint)
+      .mul(2.2)
+      .add(stars(starCatalog, footprint).mul(starLight))
+      .toVar();
 
   scene.backgroundNode = Fn(() => {
     const direction = varying(positionLocal).normalize().toVar();
@@ -163,6 +167,7 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
       user.updateProjectionMatrix();
       eye.updateProjectionMatrix();
       const pixels = height * renderer.getPixelRatio();
+      starLight.value = pointLight(renderer);
       centerPixelAngle.value = (2 * Math.tan((fov * Math.PI) / 360)) / pixels;
     },
     render(frame) {

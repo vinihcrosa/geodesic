@@ -5,6 +5,7 @@ import type { SimulationClock } from '../sim/clock';
 import type { Explorer } from '../universe/explorer';
 import { BodyList } from './BodyList';
 import { DetailsPanel } from './DetailsPanel';
+import { QualitySwitch, type QualityControl } from './QualitySwitch';
 import { ScaleSwitch } from './ScaleSwitch';
 import { TimeBar } from './TimeBar';
 
@@ -34,6 +35,7 @@ export function ExplorerView({
   clock,
   scale,
   opening,
+  quality,
   overlay,
   onOverlay,
 }: {
@@ -42,6 +44,7 @@ export function ExplorerView({
   scale: ScaleControl;
   /** Starts with the title, until the first action of the user. */
   opening: boolean;
+  quality: QualityControl;
   overlay: boolean;
   onOverlay: () => void;
 }) {
@@ -147,7 +150,7 @@ export function ExplorerView({
   return (
     <div className="explorer" ref={root}>
       <header>
-        <SceneMenu overlay={overlay} onOverlay={onOverlay} />
+        <SceneMenu quality={quality} overlay={overlay} onOverlay={onOverlay} />
         <BodyList bodies={explorer.bodies} focus={focus} onVisit={visit} />
       </header>
       <DetailsPanel explorer={explorer} focus={focus} mode={mode} />
@@ -215,7 +218,15 @@ function Disclosure({
   );
 }
 
-function SceneMenu({ overlay, onOverlay }: { overlay: boolean; onOverlay: () => void }) {
+function SceneMenu({
+  quality,
+  overlay,
+  onOverlay,
+}: {
+  quality: QualityControl;
+  overlay: boolean;
+  onOverlay: () => void;
+}) {
   return (
     <Disclosure
       className="scene-menu"
@@ -233,6 +244,8 @@ function SceneMenu({ overlay, onOverlay }: { overlay: boolean; onOverlay: () => 
       <SceneLinks technical={false} />
       <h2>Technical scenes</h2>
       <SceneLinks technical />
+      <h2>Image quality</h2>
+      <QualitySwitch control={quality} />
       <h2>Tools</h2>
       <ul>
         <li>

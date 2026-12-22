@@ -63,8 +63,10 @@ async function checkBackend(backend) {
   };
   try {
     const gpu = await describeGpu(page);
+    // Without the transition that shows the scene at the start.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const capture = async (parameters) => {
-      await page.goto(`${server.url}?scene=scales&backend=${backend}&${parameters}`);
+      await page.goto(`${server.url}?scene=scales&scale=1&backend=${backend}&${parameters}`);
       await page.waitForFunction(() => window.geodesicReady, null, { timeout: 60_000 });
       await page.waitForTimeout(400);
       return page.locator('.viewport canvas').screenshot();

@@ -1,9 +1,13 @@
-export const QUALITIES = ['low', 'medium', 'high'] as const;
-export type Quality = (typeof QUALITIES)[number];
-export type Backend = 'webgpu' | 'webgl';
+import {
+  SETTINGS,
+  initialQuality,
+  isQuality,
+  type ComputerHints,
+  type Quality,
+  type QualityChoice,
+} from './quality';
 
-/** Internal resolution on each axis, relative to the screen. */
-export const RESOLUTION_SCALE: Record<Quality, number> = { low: 0.6, medium: 0.8, high: 1 };
+export type Backend = 'webgpu' | 'webgl';
 
 export interface BenchmarkOptions {
   /** Measured time in seconds, after the warm-up. */
@@ -15,7 +19,12 @@ export interface BenchmarkOptions {
 export interface RunOptions {
   readonly quality: Quality;
   readonly backend: Backend;
+  /** The application may choose a lower level when this one is too slow. */
+  readonly automatic: boolean;
+  /** Internal resolution on each axis, relative to the screen. */
   readonly resolutionScale: number;
+  /** The resolution follows the time of the frames. */
+  readonly adaptive: boolean;
   readonly seed: number;
   readonly overlay: boolean;
   readonly benchmark: BenchmarkOptions | null;
@@ -36,21 +45,41 @@ export function numberParameter(
   return Number.isFinite(value) ? Math.min(Math.max(value, min), max) : fallback;
 }
 
-export function parseRunOptions(parameters: URLSearchParams): RunOptions {
-  const quality = QUALITIES.find((name) => name === parameters.get('quality')) ?? 'high';
+/** `saved` is the choice of the user, and applies when the address does not have another one. */
+export function parseRunOptions(
+  parameters: URLSearchParams,
+  saved: QualityChoice = 'auto',
+  computer: ComputerHints = {},
+): RunOptions {
+  const written = parameters.get('quality');
+  const choice = isQuality(written) ? written : saved;
+  const quality = choice === 'auto' ? initialQuality(computer) : choice;
+  const benchmark = parameters.get('benchmark') === '1';
   return {
     quality,
+    automatic: choice === 'auto',
+    adaptive: !benchmark && !parameters.has('scale'),
     backend: parameters.get('backend') === 'webgl' ? 'webgl' : 'webgpu',
-    resolutionScale: numberParameter(parameters, 'scale', RESOLUTION_SCALE[quality], 0.25, 2),
+    resolutionScale: numberParameter(parameters, 'scale', SETTINGS[quality].resolution, 0.25, 2),
     seed: Math.trunc(numberParameter(parameters, 'seed', 1, 0, 0xffffffff)),
     overlay: parameters.get('overlay') === '1',
-    benchmark:
-      parameters.get('benchmark') === '1'
-        ? {
-            duration: numberParameter(parameters, 'duration', 15, 1, 600),
-            warmup: numberParameter(parameters, 'warmup', 3, 0, 60),
-          }
-        : null,
+    benchmark: benchmark
+      ? {
+          duration: numberParameter(parameters, 'duration', 15, 1, 600),
+          warmup: numberParameter(parameters, 'warmup', 3, 0, 60),
+        }
+      : null,
     parameters,
   };
 }
+
+/** The same options with another choice of quality, also when the address had one. */
+export const withQuality = (
+  options: RunOptions,
+  choice: QualityChoice,
+  computer: ComputerHints = {},
+): RunOptions => {
+  const parameters = new URLSearchParams(options.parameters);
+  parameters.delete('quality');
+  return { ...parseRunOptions(parameters, choice, computer), overlay: options.overlay };
+};

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { downloadReport, type BenchmarkReport } from '../perf/benchmark';
 import { startEngine, type Engine } from '../render/engine';
 import { parseRunOptions } from '../render/options';
+import { savedQuality, type Quality } from '../render/quality';
 import type { ScaleControl, SceneToggle } from '../render/scene';
 import type { SceneEntry } from '../scenes';
 import type { SimulationClock } from '../sim/clock';
@@ -9,6 +10,7 @@ import type { Inspector } from '../sim/inspector';
 import type { Explorer } from '../universe/explorer';
 import { ExplorerView } from './ExplorerView';
 import { InspectorPanel } from './InspectorPanel';
+import { QualitySelect, type QualityControl } from './QualitySwitch';
 import { ScaleSwitch } from './ScaleSwitch';
 import { TimeBar } from './TimeBar';
 
@@ -49,7 +51,10 @@ export function SceneView({
   const [explorer, setExplorer] = useState<Explorer | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [report, setReport] = useState<BenchmarkReport | null>(null);
-  const [options] = useState(() => parseRunOptions(new URLSearchParams(parameters)));
+  const [options] = useState(() =>
+    parseRunOptions(new URLSearchParams(parameters), savedQuality(), navigator),
+  );
+  const [level, setLevel] = useState<Quality>(options.quality);
   const [overlay, setOverlay] = useState(options.overlay);
 
   useEffect(() => {
@@ -65,6 +70,7 @@ export function SceneView({
           setInspector(started.inspector);
           setScale(started.scale);
           setExplorer(started.explorer);
+          setLevel(started.quality);
         };
         const started = await startEngine(element, definition, options, {
           onRestart() {
@@ -100,6 +106,11 @@ export function SceneView({
   const toggleOverlay = () => {
     engine.current?.setOverlay(!overlay);
     setOverlay(!overlay);
+  };
+
+  const quality: QualityControl = {
+    level,
+    set: (choice) => void engine.current?.setQuality(choice),
   };
 
   const interactive = status === 'running' && !options.benchmark;
@@ -149,6 +160,7 @@ export function SceneView({
           clock={clock}
           scale={scale}
           opening={opening}
+          quality={quality}
           overlay={overlay}
           onOverlay={toggleOverlay}
         />
@@ -163,6 +175,7 @@ export function SceneView({
           <button type="button" aria-pressed={overlay} onClick={toggleOverlay}>
             Performance
           </button>
+          <QualitySelect control={quality} />
         </nav>
       )}
       {technical && scale && <ScaleSwitch scale={scale} />}

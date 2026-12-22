@@ -6,6 +6,7 @@ import { Star, SUN_TEMPERATURE, starlight } from '../render/bodies/star';
 import { TextureStore } from '../render/bodies/textures';
 import { createNoise } from '../render/noise-cube';
 import { numberParameter } from '../render/options';
+import { SETTINGS } from '../render/quality';
 import { bodyColor } from '../render/palette';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, stars } from '../render/sky';
@@ -52,6 +53,7 @@ interface Mark {
 async function create(context: SceneContext): Promise<SceneInstance> {
   const { renderer, options, previous, showProblem } = context;
   const { parameters } = options;
+  const quality = SETTINGS[options.quality];
   const world =
     previous instanceof World
       ? previous
@@ -62,7 +64,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         });
   const { bodies, navigator, places, radii } = world;
   const explorer = new Explorer(world);
-  const store = new TextureStore(renderer);
+  const store = new TextureStore(renderer, quality);
   const [milkyWayMap, starCatalog, noise] = await Promise.all([
     loadMilkyWay(),
     loadStars(),
@@ -70,7 +72,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   ]);
 
   // ------------------------------------------------------------------ image
-  const stage = new Stage(renderer, options.quality === 'low' ? 0 : 4);
+  const stage = new Stage(renderer, quality.samples);
   const { screen } = stage;
   const sun = uniform(new Vector3());
   stage.scene.backgroundNode = Fn(() => {
@@ -81,7 +83,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     const pixel = screen.pixelAngle;
     const footprint = { sizeA: pixel, sizeB: pixel, pixelAngle: pixel };
     const sky = { direction, axisA, axisB: cross(direction, axisA), ...footprint };
-    return milkyWay(milkyWayMap, sky).mul(GALAXY).add(stars(starCatalog, sky).mul(STARS));
+    return milkyWay(milkyWayMap, sky)
+      .mul(GALAXY)
+      .add(stars(starCatalog, sky).mul(screen.pointLight).mul(STARS));
   })();
   const spheres = new Spheres(bodies.length, sun);
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
@@ -99,6 +103,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     store,
     stage,
     noise,
+    quality,
   );
   clearInterval(uploads);
   await stage.prepare();
@@ -410,6 +415,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     bodyCount: bodies.length,
     clock: world.clock,
     explorer,
+    get travelling() {
+      return navigator.travelling;
+    },
     overlay: layer,
     scale: {
       get mode() {

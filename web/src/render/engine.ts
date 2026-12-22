@@ -6,7 +6,9 @@ import { PerformanceRecorder } from '../perf/recorder';
 import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
 import type { Explorer } from '../universe/explorer';
-import type { Backend, RunOptions } from './options';
+import { AdaptiveResolution } from './adaptive-resolution';
+import { withQuality, type Backend, type RunOptions } from './options';
+import { lowerQuality, type Quality, type QualityChoice } from './quality';
 import type { ScaleControl, SceneDefinition, SceneInstance, SceneToggle } from './scene';
 
 /** Frames kept for the live overlay: about two seconds. */
@@ -27,6 +29,10 @@ export interface Engine {
   readonly inspector: Inspector | null;
   readonly scale: ScaleControl | null;
   readonly explorer: Explorer | null;
+  /** Level in use, also when the application chose it. */
+  readonly quality: Quality;
+  /** Changes the level while the scene runs. */
+  setQuality(choice: QualityChoice): Promise<void>;
   setOverlay(visible: boolean): void;
   dispose(): void;
 }
@@ -35,7 +41,7 @@ export interface EngineEvents {
   onReport?(report: BenchmarkReport): void;
   /** The scene found a problem but continues, or the problem ended (null). */
   onProblem?(message: string | null): void;
-  /** The graphics card was lost and the scene was created again. Its controls may be new. */
+  /** The scene was created again with the same content. Its controls may be new. */
   onRestart?(): void;
 }
 
@@ -63,6 +69,10 @@ async function createRenderer(backend: Backend): Promise<WebGPURenderer> {
 interface Session {
   readonly renderer: WebGPURenderer;
   readonly scene: SceneInstance;
+  /** Present when the resolution follows the time of the frames. */
+  readonly resolution: AdaptiveResolution | null;
+  /** Applies the size of the page and the current resolution. */
+  readonly resize: () => void;
   readonly removeFromPage: () => void;
 }
 
@@ -73,9 +83,10 @@ interface Session {
 export async function startEngine(
   container: HTMLElement,
   definition: SceneDefinition,
-  options: RunOptions,
+  initialOptions: RunOptions,
   events: EngineEvents = {},
 ): Promise<Engine> {
+  let options = initialOptions;
   let session: Session | null = null;
   let disposed = false;
   const isDisposed = () => disposed; // It can change while something is awaited.
@@ -124,19 +135,33 @@ export async function startEngine(
     const canvas = renderer.domElement;
     container.append(canvas);
     if (scene.overlay) container.append(scene.overlay);
+    const resolution = options.adaptive ? new AdaptiveResolution() : null;
+    const scale = options.resolutionScale;
     const resize = () => {
-      renderer.setPixelRatio(window.devicePixelRatio * options.resolutionScale);
+      renderer.setPixelRatio(window.devicePixelRatio * scale * (resolution?.factor ?? 1));
       renderer.setSize(container.clientWidth, container.clientHeight);
       scene.resize(container.clientWidth, container.clientHeight);
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(container);
+    const stop = new AbortController();
+    if (resolution) {
+      const touch = () => {
+        resolution.touch();
+      };
+      for (const type of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'resize']) {
+        window.addEventListener(type, touch, { signal: stop.signal, passive: true });
+      }
+    }
     return {
       renderer,
       scene,
+      resolution,
+      resize,
       removeFromPage() {
         observer.disconnect();
+        stop.abort();
         canvas.remove();
         scene.overlay?.remove();
       },
@@ -179,6 +204,61 @@ export async function startEngine(
     }
   };
 
+  /** Creates the scene again with other options. The last image covers the page meanwhile. */
+  const rebuild = async (current: Session): Promise<void> => {
+    const { renderer, scene } = current;
+    session = null;
+    removeOverlay?.();
+    removeOverlay = null;
+    void renderer.setAnimationLoop(null);
+    const cover = document.createElement('canvas');
+    cover.className = 'cover';
+    cover.width = renderer.domElement.width;
+    cover.height = renderer.domElement.height;
+    // The browser only keeps the image until the end of the task that draws it.
+    renderFrame(scene, performance.now(), null);
+    cover.getContext('2d')?.drawImage(renderer.domElement, 0, 0);
+    container.append(cover);
+    current.removeFromPage();
+    const kept = scene.suspend?.() ?? null;
+    if (kept === null) scene.dispose();
+    void renderer.dispose();
+    try {
+      const next = await createSession(kept);
+      session = next;
+      if (isDisposed()) {
+        close(next);
+        return;
+      }
+      previousFrame = performance.now();
+      startLoop();
+      events.onRestart?.();
+    } catch (error) {
+      console.error(error);
+      events.onProblem?.('The quality could not be changed. Reload the page to continue.');
+      return;
+    }
+    // The first frames of the new scene are ready behind it.
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    cover.classList.add('leaving');
+    setTimeout(() => {
+      cover.remove();
+    }, 400);
+  };
+
+  /** Follows the time of the frames, and lowers the automatic level when it is not enough. */
+  const adapt = (current: Session, interval: number) => {
+    const { resolution, scene } = current;
+    if (!resolution) return;
+    if (scene.travelling) resolution.touch();
+    if (resolution.add(interval)) current.resize();
+    if (!resolution.tooSlow || !options.automatic || !scene.suspend) return;
+    const lower = lowerQuality(options.quality);
+    if (!lower) return;
+    options = { ...withQuality(options, lower), automatic: true };
+    void rebuild(current);
+  };
+
   const close = ({ renderer, scene, removeFromPage }: Session) => {
     void renderer.setAnimationLoop(null);
     removeFromPage();
@@ -195,15 +275,17 @@ export async function startEngine(
 
   /** Loop used by the overlay and by benchmarks. */
   const createMeasuredLoop = (
-    { renderer, scene }: Session,
+    current: Session,
     recorder: PerformanceRecorder,
     pathProgress: (now: number) => number | null,
   ) => {
+    const { renderer, scene } = current;
     const timer = new GPUTimer(renderer);
     let lastFrame: number | null = null;
     return (now: number) => {
       const begin = performance.now();
-      if (lastFrame !== null) recorder.frame.add(now - lastFrame);
+      const interval = lastFrame === null ? null : now - lastFrame;
+      if (interval !== null) recorder.frame.add(interval);
       lastFrame = now;
       timer.begin();
       renderFrame(scene, begin, pathProgress(now));
@@ -213,6 +295,7 @@ export async function startEngine(
       const physics = scene.takePhysicsTime?.() ?? null;
       if (physics !== null) recorder.physics.add(physics);
       recorder.mainThread.add(performance.now() - begin);
+      if (interval !== null) adapt(current, interval);
     };
   };
 
@@ -224,12 +307,18 @@ export async function startEngine(
     if (!current) return;
     if (overlayVisible) {
       const recorder = new PerformanceRecorder(OVERLAY_FRAMES);
-      removeOverlay = createOverlay(container, recorder, current.scene.bodyCount);
+      removeOverlay = createOverlay(container, recorder, current.scene.bodyCount, () => {
+        const { width, height } = current.renderer.domElement;
+        return `${width} × ${height}`;
+      });
       void current.renderer.setAnimationLoop(createMeasuredLoop(current, recorder, () => null));
     } else {
       // This one contains no instrumentation.
-      void current.renderer.setAnimationLoop(() => {
+      let last: number | null = null;
+      void current.renderer.setAnimationLoop((now: number) => {
         renderFrame(current.scene, performance.now(), null);
+        if (last !== null) adapt(current, now - last);
+        last = now;
       });
     }
   };
@@ -300,6 +389,16 @@ export async function startEngine(
     },
     get explorer() {
       return session?.scene.explorer ?? null;
+    },
+    get quality() {
+      return options.quality;
+    },
+    async setQuality(choice) {
+      if (options.benchmark || disposed) return;
+      const next = withQuality(options, choice, navigator);
+      const same = next.quality === options.quality && next.adaptive === options.adaptive;
+      options = next;
+      if (session && !same) await rebuild(session);
     },
     setOverlay(visible) {
       if (visible === overlayVisible || options.benchmark) return;

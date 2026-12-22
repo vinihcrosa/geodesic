@@ -11,6 +11,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { Fn, cross, pass, positionLocal, uniform, varying, vec3 } from 'three/tsl';
 import { numberParameter } from '../render/options';
+import { SETTINGS } from '../render/quality';
 import { bodyColor } from '../render/palette';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay } from '../render/sky';
@@ -158,7 +159,7 @@ async function create(
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   const pipeline = new RenderPipeline(renderer);
-  const scenePass = pass(scene, eye, { samples: options.quality === 'low' ? 0 : 4 });
+  const scenePass = pass(scene, eye, { samples: SETTINGS[options.quality].samples });
   await scenePass.compileAsync(renderer);
   const image = scenePass.getTextureNode();
   const glow = bloom(image, 0.3, 0.6, 1.4);

@@ -1,0 +1,97 @@
+export const QUALITIES = ['low', 'medium', 'high', 'ultra'] as const;
+export type Quality = (typeof QUALITIES)[number];
+/** What the user chose. With `auto`, the application chooses the level. */
+export type QualityChoice = Quality | 'auto';
+
+/** What changes between levels. */
+export interface QualitySettings {
+  /** Internal resolution on each axis, relative to the screen. */
+  readonly resolution: number;
+  /** Samples per pixel at the edges of bodies. */
+  readonly samples: 0 | 4;
+  /** Points of each line of sight through the air of a planet. */
+  readonly airSteps: number;
+  /** Segments around the largest spheres. */
+  readonly segments: number;
+  /** Samples of a texture seen from the side. */
+  readonly anisotropy: number;
+  /** Uses the largest version of the textures. The next one needs a quarter of the memory. */
+  readonly fullTextures: boolean;
+}
+
+export const SETTINGS: Record<Quality, QualitySettings> = {
+  low: {
+    resolution: 0.55,
+    samples: 0,
+    airSteps: 5,
+    segments: 128,
+    anisotropy: 2,
+    fullTextures: false,
+  },
+  medium: {
+    resolution: 0.8,
+    samples: 4,
+    airSteps: 7,
+    segments: 256,
+    anisotropy: 4,
+    fullTextures: true,
+  },
+  high: {
+    resolution: 1,
+    samples: 4,
+    airSteps: 9,
+    segments: 384,
+    anisotropy: 8,
+    fullTextures: true,
+  },
+  ultra: {
+    resolution: 1.4,
+    samples: 4,
+    airSteps: 16,
+    segments: 384,
+    anisotropy: 16,
+    fullTextures: true,
+  },
+};
+
+export const isQuality = (name: unknown): name is Quality =>
+  QUALITIES.some((quality) => quality === name);
+
+/** The level below, or null when there is none. */
+export const lowerQuality = (quality: Quality): Quality | null =>
+  QUALITIES[QUALITIES.indexOf(quality) - 1] ?? null;
+
+/** What the browser tells about the computer. Not every browser tells everything. */
+export interface ComputerHints {
+  readonly hardwareConcurrency?: number;
+  /** In GB, up to 8. */
+  readonly deviceMemory?: number;
+}
+
+/**
+ * First level on a computer that was never measured. Browsers do not tell the speed of the graphics
+ * card, so this only avoids a slow start on small computers. The frame time decides the rest.
+ */
+export function initialQuality({ hardwareConcurrency, deviceMemory }: ComputerHints): Quality {
+  return (hardwareConcurrency ?? 8) <= 4 || (deviceMemory ?? 8) <= 4 ? 'medium' : 'high';
+}
+
+const STORAGE_KEY = 'geodesic.quality';
+
+/** The choice of a previous visit. Storage can be blocked by the browser. */
+export function savedQuality(): QualityChoice {
+  try {
+    const value = window.localStorage.getItem(STORAGE_KEY);
+    return isQuality(value) ? value : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function saveQuality(choice: QualityChoice): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, choice);
+  } catch {
+    // The choice is only valid for this visit.
+  }
+}

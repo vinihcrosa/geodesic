@@ -31,7 +31,32 @@ The visible radius is sent to the core as the collision radius, so changing mode
 
 The scene is rendered in high dynamic range (16-bit floating point, four samples per pixel), followed by exposure, bloom and tone mapping with the AgX curve, which keeps colors natural in very bright areas. A noise smaller than one step of the screen hides bands in dark gradients.
 
-If the browser loses the graphics card, the engine creates the renderer again and the scene continues. After three losses in one minute, it stops and asks to reload the page. Quality levels control resolution, texture size, asteroid detail and black hole samples. Resolution also adapts automatically to the frame time.
+If the browser loses the graphics card, the engine creates the renderer again and the scene continues. After three losses in one minute, it stops and asks to reload the page.
+
+### Quality levels
+
+| | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| Resolution on each axis, relative to the screen | 0.55 | 0.8 | 1 | 1.4 |
+| Samples per pixel at edges | 1 | 4 | 4 | 4 |
+| Points of a line of sight through the air | 5 | 7 | 9 | 16 |
+| Segments around a large body | 128 | 256 | 384 | 384 |
+| Samples of a texture seen from the side | 2 | 4 | 8 | 16 |
+| Size of the textures, on each axis | Half | Full | Full | Full |
+
+The menu saves the choice in the browser. The default, "Auto", starts in High, or in Medium on a computer with at most four processor cores or 4 GB of memory, because browsers do not tell the speed of the graphics card. A change creates the renderer again with the function that recovers a lost graphics card, so the simulation and the camera continue.
+
+In every level, `web/src/render/adaptive-resolution.ts` changes the resolution between 46% and 100% of the one in the table. The rules avoid visible changes:
+
+- It goes down when frames miss the refresh of the screen, to the value that the lost time suggests.
+- Frames wait for the screen, so their time does not tell how much margin exists. A higher resolution has to be tried. This only happens in the first four seconds after an action of the user or a journey, and a value that was too slow is not repeated for some time.
+- After that, it only goes down, and only after two seconds of lost frames.
+- If fewer pixels do not help, the cause is another one, such as a slow processor. The full resolution returns.
+- If the lowest resolution is still slow, "Auto" goes down one level.
+
+Stars always cover the same number of pixels, so a lower resolution makes them larger. Their brightness is corrected to keep the same total light, or the sky would change with the resolution. The interface is part of the page and always uses all the pixels of the screen.
+
+`npm run check:quality` checks this in Chrome with an artificial load.
 
 ## Materials
 

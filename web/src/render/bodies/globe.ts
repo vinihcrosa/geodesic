@@ -27,6 +27,7 @@ import {
   vec4,
 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
+import type { QualitySettings } from '../quality';
 import type { Stage } from '../stage';
 import { airOf, type Air } from './air';
 import { appearanceOf, type Appearance } from './appearance';
@@ -35,7 +36,7 @@ import { Clouds, CLOUD_HEIGHT } from './clouds';
 import { MAX_SHADOWS, starVisibility } from './light';
 import { RingProfile, Rings } from './rings';
 import { createMap, locateOnMap, type MapNode } from './sphere-map';
-import { flatTexture, type TextureStore } from './textures';
+import type { TextureStore } from './textures';
 
 /** Radius on the page, in pixels, from which the complete textures are loaded. */
 const DETAIL_SIZE = 90;
@@ -50,18 +51,25 @@ const CITIES = 1.7;
 /** Part of the direct light that a thick cloud takes from the ground. */
 const CLOUD_SHADOW = 0.85;
 
+type GlobeQuality = Pick<QualitySettings, 'airSteps' | 'segments'>;
+
 /** Spheres with more triangles for larger bodies on screen, with the poles in z. */
 class Spheres {
-  private readonly levels = (
-    [
-      [40, 48, 24],
-      [260, 128, 64],
-      [Infinity, 384, 192],
-    ] as const
-  ).map(([size, width, height]) => ({
-    size,
-    geometry: new SphereGeometry(1, width, height).rotateX(Math.PI / 2),
-  }));
+  private readonly levels: readonly { size: number; geometry: SphereGeometry }[];
+
+  /** `most` is the number of segments around the largest spheres. */
+  constructor(most: number) {
+    this.levels = (
+      [
+        [40, 48],
+        [260, 128],
+        [Infinity, most],
+      ] as const
+    ).map(([size, segments]) => ({
+      size,
+      geometry: new SphereGeometry(1, segments, segments / 2).rotateX(Math.PI / 2),
+    }));
+  }
 
   for(size: number): SphereGeometry {
     const level = this.levels.find((entry) => size <= entry.size) ?? this.levels[0];
@@ -134,13 +142,14 @@ export class Globe {
     spheres: Spheres,
     store: TextureStore,
     noise: Data3DTexture,
+    quality: GlobeQuality,
   ) {
     this.id = id;
     this.spheres = spheres;
     this.store = store;
     this.look = appearanceOf(id);
     this.air = airOf(id);
-    this.flat = flatTexture(128, 128, 0);
+    this.flat = store.flat(128, 128, 0);
     const map = (name: string, texture: Texture) => {
       const node = createMap(texture);
       this.maps.push({ name, node, far: texture });
@@ -157,7 +166,8 @@ export class Globe {
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
     const small = spheres.for(0);
-    this.atmosphere = this.air && new Atmosphere(this.air, small, LIGHT, this.starColor);
+    this.atmosphere =
+      this.air && new Atmosphere(this.air, small, LIGHT, this.starColor, quality.airSteps);
     this.clouds =
       this.air &&
       this.cover &&
@@ -373,6 +383,7 @@ export class Globes {
     store: TextureStore,
     stage: Stage,
     noise: Data3DTexture,
+    quality: GlobeQuality,
   ) {
     const textures = await Promise.all(
       ids.map(async (id): Promise<FarMaps | null> => {
@@ -392,7 +403,7 @@ export class Globes {
         return { color, clouds, lights };
       }),
     );
-    return new Globes(ids, textures, store, stage, noise);
+    return new Globes(ids, textures, store, stage, noise, quality);
   }
 
   private constructor(
@@ -401,11 +412,12 @@ export class Globes {
     store: TextureStore,
     stage: Stage,
     noise: Data3DTexture,
+    quality: GlobeQuality,
   ) {
-    this.spheres = new Spheres();
+    this.spheres = new Spheres(quality.segments);
     this.all = ids.map((id, i) => {
       const map = textures[i];
-      return id && map ? new Globe(id, map, this.spheres, store, noise) : null;
+      return id && map ? new Globe(id, map, this.spheres, store, noise, quality) : null;
     });
     for (const globe of this.all) if (globe) stage.scene.add(globe.mesh);
   }

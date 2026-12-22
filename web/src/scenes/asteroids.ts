@@ -45,11 +45,12 @@ import {
   vec3,
 } from 'three/tsl';
 import { numberParameter } from '../render/options';
+import { SETTINGS } from '../render/quality';
 import { createRandom } from '../random';
 import { bodyColor } from '../render/palette';
 import { createRockGeometry } from '../render/rocks';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
-import { loadMilkyWay, milkyWay, stars } from '../render/sky';
+import { loadMilkyWay, milkyWay, pointLight, stars } from '../render/sky';
 import { loadStars } from '../render/star-catalog';
 import { CoreConnection, SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
@@ -214,6 +215,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
   const user = new PerspectiveCamera(40, 1, 0.002, 200);
   user.up.set(0, 0, 1);
   const pixelAngle = uniform(0.001);
+  const starLight = uniform(1);
   const time = uniform(0);
   const sun = uniform(new Vector3());
 
@@ -230,7 +232,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
     pixelAngle,
   };
   scene.backgroundNode = Fn(() => {
-    return milkyWay(milkyWayMap, sky).add(stars(starCatalog, sky));
+    return milkyWay(milkyWayMap, sky).add(stars(starCatalog, sky).mul(starLight));
   })();
 
   const batches: Batch[][] = [];
@@ -310,7 +312,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
   const pipeline = new RenderPipeline(renderer);
-  const scenePass = pass(scene, eye, { samples: options.quality === 'low' ? 0 : 4 });
+  const scenePass = pass(scene, eye, { samples: SETTINGS[options.quality].samples });
   await scenePass.compileAsync(renderer); // Avoids a pause when each shader is first used.
   const image = scenePass.getTextureNode();
   const glow = bloom(image, 0.35, 0.75, 1.2);
@@ -421,6 +423,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
     clock,
     resize(width, height) {
       viewportHeight = height * renderer.getPixelRatio();
+      starLight.value = pointLight(renderer);
       user.aspect = eye.aspect = width / height;
       user.updateProjectionMatrix();
       eye.updateProjectionMatrix();
