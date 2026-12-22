@@ -9,6 +9,8 @@ export interface Capture {
   readonly name: string;
   /** In solar masses. */
   readonly mass: number;
+  /** It is gas of a body that the tide of the hole tore apart, and not a body. */
+  readonly gas?: boolean;
   /** Of the simulation, in days. */
   readonly time: number;
   /** From the center of the hole to the place where the body disappeared, and that place in AU. */
@@ -18,8 +20,11 @@ export interface Capture {
 
 /** What one black hole captured. */
 export interface Captured {
+  /** Bodies, without the gas. */
   readonly count: number;
   readonly mass: number;
+  /** The part of the mass that was gas. */
+  readonly gas: number;
   /** The last body with a name. */
   readonly last: string;
 }
@@ -36,6 +41,8 @@ export const RIPPLE_LENGTH = 2.4;
 /** Marks at the same time, and captures that are remembered one by one, for an undo. */
 const MOST_RIPPLES = 6;
 const MOST_KEPT = 4000;
+/** Gas falls without a pause, and would hide the marks of everything else. */
+const GAS_RIPPLES = 2;
 
 /** Follows what black holes capture, for the interface and for the image. */
 export class Captures {
@@ -52,7 +59,8 @@ export class Captures {
       }
     }
     // Hundreds of bodies can fall together: a new mark only appears when there is room.
-    if (this.ripples.length < MOST_RIPPLES || capture.name !== '') {
+    const most = capture.gas ? GAS_RIPPLES : MOST_RIPPLES;
+    if (this.ripples.length < most || capture.name !== '') {
       this.ripples.push({ capture, age: 0 });
       if (this.ripples.length > MOST_RIPPLES) this.ripples.shift();
     }
@@ -76,8 +84,9 @@ export class Captures {
   }
 }
 
-const include = (sum: Captured | undefined, { mass, name }: Capture): Captured => ({
-  count: (sum?.count ?? 0) + 1,
+const include = (sum: Captured | undefined, { mass, name, gas }: Capture): Captured => ({
+  count: (sum?.count ?? 0) + (gas ? 0 : 1),
+  gas: (sum?.gas ?? 0) + (gas ? mass : 0),
   mass: (sum?.mass ?? 0) + mass,
   last: name || (sum?.last ?? ''),
 });

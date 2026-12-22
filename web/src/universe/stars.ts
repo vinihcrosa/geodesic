@@ -5,8 +5,18 @@ const SUN_TEMPERATURE = 5772;
 const COLDEST = 2400;
 const HOTTEST = 40_000;
 
+/**
+ * A star smaller than this burns nothing: it is a white dwarf, which only cools. This is a usual
+ * temperature after a thousand million years.
+ */
+const SMALLEST = 0.04 * SUN_RADIUS;
+const DWARF_TEMPERATURE = 14_000;
+
 /** Light of a star compared with the Sun, from its mass, as in stars that burn hydrogen. */
-export const luminosityOf = ({ mass }: Pick<KnownBody, 'mass'>): number => mass ** 3.5;
+export const luminosityOf = ({ mass, radius }: Pick<KnownBody, 'mass' | 'radius'>): number =>
+  radius < SMALLEST
+    ? (radius / SUN_RADIUS) ** 2 * (DWARF_TEMPERATURE / SUN_TEMPERATURE) ** 4
+    : mass ** 3.5;
 
 /** Temperature of the surface in kelvin: the light of a star leaves through its surface. */
 export function temperatureOf(star: Pick<KnownBody, 'mass' | 'radius'>): number {

@@ -66,7 +66,7 @@ describe('what a black hole captures', () => {
     for (let i = 0; i < 9000; i += 1) captures.add(capture({ time: i / 9000, name: '', body: '' }));
     captures.add(capture({ time: 2, name: 'Icarus' }));
     captures.add(capture({ time: 3, hole: 7, mass: 5 }));
-    expect(captures.of(1)).toEqual({ count: 9001, mass: 9001, last: 'Icarus' });
+    expect(captures.of(1)).toEqual({ count: 9001, mass: 9001, gas: 0, last: 'Icarus' });
     expect(captures.of(7)?.mass).toBe(5);
     expect(captures.of(2)).toBeNull();
     expect(captures.ripples.length).toBeLessThanOrEqual(6);

@@ -64,6 +64,8 @@ export interface LaunchReport {
     readonly time: number;
     readonly speed: number;
     readonly captured: boolean;
+    readonly torn: boolean;
+    readonly distance: number;
   } | null;
   readonly closest: {
     readonly name: string;

@@ -1,5 +1,5 @@
 /** Interface version this application was written for. Must match geodesic.h. */
-const INTERFACE_VERSION = 16;
+const INTERFACE_VERSION = 17;
 
 /** Gravitational constant in AU, days and solar masses. Must match GEO_G. */
 export const GRAVITY = 2.9591220828559115e-4;

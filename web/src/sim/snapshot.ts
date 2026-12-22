@@ -228,7 +228,8 @@ export function applySettings(
   check(core.geo_set_small_step(simulation, smallStep));
   check(core.geo_set_mass_limit(simulation, massLimit));
   if (fragments) {
-    memory.writeIntegers(memory.scratch, [fragments.each, fragments.total, fragments.seed]);
+    const { each, total, seed, stream, streamTotal } = fragments;
+    memory.writeIntegers(memory.scratch, [each, total, seed, stream, streamTotal]);
     check(core.geo_set_fragments(simulation, memory.scratch));
   }
   if (collisions) check(core.geo_set_collisions(simulation, RESOLVE_COLLISIONS));

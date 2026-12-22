@@ -261,6 +261,12 @@ export class Navigator {
     this.goal = { ...this.goal, azimuth: this.goal.azimuth + angle };
   }
 
+  /** Moves to a distance from the center without the user, if there is no journey. */
+  approach(distance: number): void {
+    if (this.travel) return;
+    this.goal = { ...this.goal, distance: this.limit(distance) };
+  }
+
   /** Changes the height over the surface by a factor, so the approach becomes slower near it. */
   zoom(factor: number): void {
     this.interrupt();

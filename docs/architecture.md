@@ -110,7 +110,7 @@ The camera is in `web/src/universe/navigator.ts`, in double precision and withou
 | `U` | Hide or show the interface, for clean images |
 | `Esc` | Stop the journey |
 
-The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real`, `temperature` (of the star, in kelvin), `encounter` (a ready-made scene, such as `giant-impact`), `count` (asteroids of `encounter=rain`, up to 1,500), `field` (views of gravity: `grid`, `sheet`, `lines` and `map`, with commas) and `lesson` (a small world that shows one idea: `one`, `two` or `orbit`, about gravity, from `web/src/universe/lessons.ts`, and `precession`, `last-orbit` or `clocks`, next to a black hole, from `web/src/universe/hole-scenes.ts`).
+The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real`, `temperature` (of the star, in kelvin), `encounter` (a ready-made scene, such as `giant-impact`), `count` (asteroids of `encounter=rain`, up to 1,500), `field` (views of gravity: `grid`, `sheet`, `lines` and `map`, with commas) and `lesson` (a small world that shows one idea: `one`, `two` or `orbit`, about gravity, from `web/src/universe/lessons.ts`, and `precession`, `last-orbit`, `clocks` or `torn-star`, next to a black hole, from `web/src/universe/hole-scenes.ts`).
 
 ## Interface
 
@@ -160,6 +160,7 @@ A saved scene is a file of JSON text with everything that is needed to continue 
 | `name`, `saved`, `mode`, `speed`, `paused`, `camera`, `belt` | What the user chose, and how many asteroids the belt had at the start |
 | `members`, `formed`, `debris` | Names, looks, places in the list and sizes on screen. A body of the original system is only its name |
 | `clockNames` | Names of the bodies that have a clock, also of those that disappeared |
+| `streams` | The bodies that tides tore apart, with their size, temperature and age. Files from before the tides do not have them |
 | `turns`, `marks` | Orientation of the worlds that an impact changed, and the heat and marks on them |
 | `snapshot` | The simulation: time, limits, seed, next identifier, losses, and for each body its position, velocity, mass, radius, shape, spin and material, and the clocks that travel with some of them. Files from before the clocks do not have them |
 
@@ -173,7 +174,7 @@ The history of edits, and light and dust that are in the air, are not saved.
 
 A change that older pages cannot read increases `FORMAT_VERSION`. The page then has to convert the older versions, or say that it cannot.
 
-The scenes that are ready to watch are not files. `encounters.ts` calculates where a body has to be to hit its target, and `?encounter=<id>` opens one: `giant-impact`, `asteroid`, `destruction`, `rain`, `comet` or `star`.
+The scenes that are ready to watch are not files. `encounters.ts` calculates where a body has to be to hit its target, and `?encounter=<id>` opens one: `giant-impact`, `asteroid`, `destruction`, `rain`, `comet`, `star` or `black-hole`.
 
 ## Technical view
 

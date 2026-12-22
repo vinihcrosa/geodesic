@@ -313,11 +313,25 @@ The Earth, close, with all the views, three capped runs of 5 s, as in Phase 5:
 | Graphics interface | | FPS | GPU, median | GPU, 95% | Main thread, median |
 |---|---|---|---|---|---|
 | WebGPU | Chrome 159, Phase 5 | 59.4–60.0 | 9.0–10.2 | 10.9–11.9 | 2.4–2.6 |
-| WebGPU | Chromium 161 | 60.0 | 11.3–11.5 | 14.1–14.6 | 1.9–2.0 |
+| WebGPU | Chromium 161 | 60.0 | 8.3–8.5 | 10.4–10.6 | 1.5–1.8 |
 | WebGL 2 | Chrome 159, Phase 5 | 60.0 | 11.2–11.3 | 13.7–13.9 | 2.0–2.2 |
-| WebGL 2 | Chromium 161 | 59.2 | 21.6–26.8 | 34.9–35.1 | 2.3–2.5 |
+| WebGL 2 | Chromium 161 | 60.0 | 11.2–11.3 | 13.3–13.4 | 1.7 |
 
-**The two rows of each interface cannot be compared yet.** Right after the runs with Chromium, and without any benchmark, other applications of the computer used from 49% to 62% of the graphics card. The GPU time includes the wait for them. The difference between the browsers has to be measured again with a free card.
+**The change of browser costs nothing.** The first runs with Chromium gave a median of 11.3–11.5 ms on WebGPU, and of 21.6–26.8 ms and 59.2 FPS on WebGL 2. Other applications of the computer were using from 49% to 62% of the graphics card at that moment, and the GPU time includes the wait for them. The rows above were measured later, when the others used 0–7% of it.
+
+### Tides
+
+The version of #52, "High", 3024×1964, one capped run of 25 s of each case on Chromium, from the approach until long after the disruption. Times are median, 95% and 99%, in ms.
+
+| Case | FPS | GPU | Main thread | Physics |
+|---|---|---|---|---|
+| A star torn apart, WebGPU | 60.0 | 5.6, 9.9, 10.9 | 1.3, 2.1, 3.4 | 0.1, 2.1, 4.9 |
+| A star torn apart, WebGL 2 | 60.0 | 10.2, 13.9, 14.5 | 1.2, 2.0, 2.5 | 0.1, 1.6, 4.9 |
+| A black hole crosses the solar system, WebGPU | 60.0 | 6.1, 9.7, 11.5 | 4.3, 5.6, 6.0 | 0.5, 10.1, 87 |
+| A black hole crosses the solar system, WebGL 2 | 60.0 | 8.3, 12.4, 16.2 | 3.9, 4.4, 4.7 | 0.4, 8.8, 88 |
+
+- `--params="lesson=torn-star"` and `--params="encounter=black-hole"`. `npm run check:tides` checks both at 1440×900.
+- **The physics of the visitor passes its budget of 8 ms for a moment.** It tears four moons and Jupiter in two hours of simulated time, and each one starts 3,000 bodies. The time bar then says "Only 24 minutes / s", for example. Frames do not wait, and the clock never stands still for more than 0.3 s. Before the massive bodies were calculated once for each moment, and before a step that is too long was divided at once by what it needs, the same hours took 5.8 times more work, and the clock stood still for 3 s.
 
 ### Asteroid prototype
 

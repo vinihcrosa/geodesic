@@ -38,9 +38,10 @@ export interface BodyTraits {
 
 /**
  * Where a body comes from, in the order of `geo_origin` in the core: the user added or changed it,
- * it belongs to the original system, or an impact threw it.
+ * it belongs to the original system, an impact threw it, or it is a part of a body that a tide tore
+ * apart.
  */
-export const ORIGINS = ['added', 'native', 'fragment'] as const;
+export const ORIGINS = ['added', 'native', 'fragment', 'stream'] as const;
 export type Origin = (typeof ORIGINS)[number];
 
 /** What a body is made of. The order is the one of `geo_material` in the core. */
@@ -92,6 +93,7 @@ export const OUTCOMES = [
   'eroded',
   'shattered',
   'captured',
+  'torn',
 ] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
@@ -118,7 +120,10 @@ export interface Collision {
   readonly pieceMass: number;
   readonly dustMass: number;
   readonly dustVelocity: Triple;
-  /** The fragments have consecutive identifiers, and come from the first or the second body. */
+  /**
+   * The fragments have consecutive identifiers, and come from the first or the second body. When a
+   * hole captures the gas of a torn body, `pieces` is how many parts of it are in this report.
+   */
   readonly pieces: number;
   readonly firstPiece: number;
   readonly source: 0 | 1;
@@ -129,6 +134,9 @@ export interface FragmentLimits {
   readonly each: number;
   readonly total: number;
   readonly seed: number;
+  /** Parts of each body that a tide tears apart, and of all of them. */
+  readonly stream: number;
+  readonly streamTotal: number;
 }
 
 /** Numbers that describe each small body in `SystemDescription.smallOrbits`. */
@@ -225,6 +233,10 @@ export interface PathImpact {
   readonly speed: number;
   /** The other body is a black hole, and this one disappears in it. */
   readonly captured: boolean;
+  /** The tide of the other body tears this one apart before they touch. */
+  readonly torn: boolean;
+  /** Between the centers of both bodies, in AU. */
+  readonly distance: number;
   /** Where the surfaces touch, and the center of the other body. */
   readonly position: Triple;
   readonly place: Triple;

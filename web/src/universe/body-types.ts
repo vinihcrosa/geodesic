@@ -1,4 +1,5 @@
 import { GRAVITY, LIGHT_SPEED, horizonRadius } from '../sim/core';
+import type { Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 
 const KILOGRAM = 1 / 1.988_41e30;
@@ -154,6 +155,17 @@ export const BODY_TYPES: readonly BodyType[] = [
     names: ['Achernar', 'Spica', 'Mintaka'],
   },
   {
+    id: 'white-dwarf',
+    name: 'White dwarf',
+    group: 'Stars',
+    summary: 'A dead star as small as the Earth, 0.6 Suns',
+    kind: 'star',
+    mass: 0.6,
+    radius: 8900 * KILOMETER,
+    day: 1,
+    names: ['Procyon B', 'Keid B', 'Van Maanen'],
+  },
+  {
     id: 'small-hole',
     name: 'Small black hole',
     group: 'Black holes',
@@ -163,6 +175,17 @@ export const BODY_TYPES: readonly BodyType[] = [
     radius: horizonRadius(10),
     day: Infinity,
     names: ['Erebus', 'Nyx', 'Tartarus'],
+  },
+  {
+    id: 'medium-hole',
+    name: 'Medium black hole',
+    group: 'Black holes',
+    summary: 'The rarest kind: 5,000 Suns',
+    kind: 'black-hole',
+    mass: 5000,
+    radius: horizonRadius(5000),
+    day: Infinity,
+    names: ['Charybdis', 'Scylla', 'Lamia'],
   },
   {
     id: 'giant-hole',
@@ -223,6 +246,20 @@ export function holeOrbitBetween(near: number, far: number, mass: number): numbe
   // Angular momentum, compared with the horizon and the speed of light.
   const momentum = 1 / Math.sqrt(a * b + (a + b) * (1 - a - b));
   return LIGHT_SPEED * momentum * a * (1 - a);
+}
+
+/**
+ * Velocity of something that fell from very far away, at some distance from a black hole on the x
+ * axis. Without the tide it would come as close as `closest`, which is at least 2 radii of the
+ * horizon, and leave again. Lengths are in AU.
+ */
+export function fallFrom(distance: number, closest: number, mass: number): Triple {
+  const horizon = horizonRadius(mass);
+  const [u, nearest] = [horizon / distance, horizon / closest];
+  // Angular momentum over the distance, compared with the speed of light.
+  const sideways = u * Math.sqrt(1 / (nearest * (1 - nearest)));
+  const slow = LIGHT_SPEED * (1 - u);
+  return [-slow * Math.sqrt(Math.max(u - (1 - u) * sideways ** 2, 0)), slow * sideways, 0];
 }
 
 /** Speed of a circular orbit, in AU per day. */

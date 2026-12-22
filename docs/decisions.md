@@ -458,3 +458,24 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Where it is calculated:** in the core, and not in the page. A body can go around a hole several times between two images, so the speeds that the page receives are not enough for the sum.
 
 **Left out:** what each observer would see. Light needs time to arrive and changes its color, which belongs to the images of Phase 7.
+
+## 34. A tide tears a body completely, and the stream is made of small bodies
+
+**Decision:** a star or a planet that crosses `r_t = R (M/m)^(1/3)` becomes 3,000 small bodies with its velocity, and gravity does the rest. The rule is the same for every pair of bodies, with one limit: 200 km of radius.
+
+**Why:**
+
+- The parts are ordinary small bodies. The integrator for the surroundings of a hole, the captures, the saved scenes and undo work with them without any new case.
+- The stretching, the half that escapes and the time of return are results and not settings. They agree with the published estimates, so there is nothing to adjust.
+- 200 km is about the size from which gravity, and not the strength of rock, holds a body together. Without this limit, asteroids and small moons that really are inside that distance of their planets would be torn.
+
+**Alternatives rejected:**
+
+- A fluid simulation: out of scope, and far from what fits in a frame.
+- Partial disruption. The part that a star loses depends on its structure, which the simulation does not know. A formula from published fits would look more precise than the rest of the rule is.
+
+**In the same change:**
+
+- Scenes of something that lasts seconds and then hours have a course for the clock and the camera, which the user can take at any moment. A constant pace shows either the disruption or the stream.
+- The scene of the disruption uses a white dwarf and a hole of 5,000 Suns in real scale. For the Sun and the hole of the galaxy, the same images take months, and the star would be a dot next to the hole. Here everything happens within a minute at its real speed, and the star passes at 2.42 horizon radii, so that the hole swallows a part at once.
+- A visitor of 10 Suns starts next to Jupiter instead of outside of the solar system: from there, small errors of the aim would grow to more than the distance at which it passes.

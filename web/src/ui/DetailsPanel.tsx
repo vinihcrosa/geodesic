@@ -382,7 +382,14 @@ function HoleData({ body, captured }: { body: KnownBody; captured: Captured | nu
           value={formatDistance(last)}
           extra={`one turn in ${formatDuration(period)}`}
         />
-        {captured && (
+        {captured && captured.gas > 0 && (
+          <Row
+            label="Swallowed"
+            value={formatMass(captured.gas).kilograms}
+            extra={`of gas, ${round(captured.gas, 2)} Suns`}
+          />
+        )}
+        {captured && captured.count > 0 && (
           <Row
             label="Captured"
             value={`${captured.count.toLocaleString('en')} ${captured.count === 1 ? 'body' : 'bodies'}`}

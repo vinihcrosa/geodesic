@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 16
+#define GEO_INTERFACE_VERSION 17
 
 /* ---------------------------------------------------- units and constants */
 
@@ -106,7 +106,7 @@ typedef struct {
  * - two native bodies, if one of them is small;
  * - two small bodies, if the user added none of them.
  *
- * Two fragments never touch.
+ * Two fragments never touch. The gas of a torn body only touches massive ones.
  */
 typedef struct {
     double seen_scale;
@@ -120,6 +120,7 @@ typedef enum {
     GEO_ADDED = 0,    /* the user added or changed it */
     GEO_NATIVE = 1,   /* it belongs to the original system */
     GEO_FRAGMENT = 2, /* an impact threw it. The oldest ones disappear when there are too many. */
+    GEO_STREAM = 3,   /* a part of a body that the tide of another one tore apart. The same. */
 } geo_origin;
 
 /* What a body is made of. It decides how it breaks, bounces or absorbs another one. */
@@ -200,6 +201,12 @@ typedef enum {
     GEO_SHATTERED = 5,
     /* The second body fell into a black hole, which receives its mass, momentum and rotation. */
     GEO_CAPTURED = 6,
+    /*
+     * The bodies did not touch: the tide of the first one tore the second one apart, and all of it
+     * is now in the pieces. A simulation that only reports says that it would happen, and `source`
+     * is the body that it would happen to.
+     */
+    GEO_TORN = 7,
 } geo_outcome;
 
 /*
@@ -228,7 +235,10 @@ typedef struct {
     int32_t ids[2];
     int32_t materials[2];
     int32_t outcome; /* a geo_outcome */
-    /* The pieces have consecutive identifiers. They belong to one of both bodies. */
+    /*
+     * The pieces have consecutive identifiers. They belong to one of both bodies. When a hole
+     * captures parts of a stream, `piece_count` is how many of them are together in this report.
+     */
     int32_t piece_count;
     int32_t first_piece;
     int32_t source; /* 0 or 1 */
@@ -328,13 +338,28 @@ typedef struct {
     int32_t each;  /* most fragments of an impact, up to GEO_MAX_PIECES */
     int32_t total; /* most fragments at the same time. The oldest ones become dust. */
     int32_t seed;  /* another value gives other fragments, but the same masses */
+    /*
+     * Pieces of a body that a tide tears apart, up to GEO_MAX_STREAM, and most of them at the same
+     * time. With zero, tides do nothing.
+     */
+    int32_t stream;
+    int32_t stream_total;
 } geo_fragment_limits;
 
 #define GEO_MAX_PIECES 1000
+#define GEO_MAX_STREAM 20000
 
 /*
- * How many pieces of an impact become small bodies. The default is zero: everything that leaves is
- * dust. The same state and seed always give the same fragments.
+ * Distance at which the tide of a body with some mass tears another one apart, in AU: its radius
+ * multiplied by the cube root of the proportion of the masses. Zero for what its own strength holds
+ * together, for a black hole and for a body without mass. See "Tides" in docs/physics.md.
+ */
+GEO_API double geo_tidal_distance(double attractor_mass, const geo_body *body,
+                                  geo_material material);
+
+/*
+ * How many pieces of an impact or of a torn body become small bodies. The default is zero:
+ * everything that leaves is dust. The same state and seed always give the same fragments.
  */
 GEO_API geo_status geo_set_fragments(geo_simulation *simulation, const geo_fragment_limits *limits);
 

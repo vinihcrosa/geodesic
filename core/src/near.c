@@ -1,6 +1,7 @@
 #include "near.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define STAGES 12
@@ -57,8 +58,48 @@ static const double FIFTH[STAGES] = {0.01312004499419488, 0.0, 0.0, 0.0, 0.0, -1
 /* Bodies without a radius attract as if they had this one, the same as in leapfrog. */
 #define SMALLEST_RADIUS 1e-10
 
-static void locate(const attractors *massive, double time, double *room) {
-    ias15_evaluate(massive->trajectory, time, room, room + 3 * massive->trajectory->count);
+/* Values that the kept moments can use, unless a single one needs more. */
+#define MOMENTS_ROOM (NEAR_MOMENTS * 6 * 32)
+
+bool near_reserve(near_moments *moments, int32_t bodies) {
+    if (moments->states && bodies <= moments->bodies) {
+        return true;
+    }
+    const size_t needed = 6 * (size_t)bodies;
+    const size_t room = needed > MOMENTS_ROOM ? needed : MOMENTS_ROOM;
+    double *states = realloc(moments->states, room * sizeof *states);
+    if (!states) {
+        return false;
+    }
+    moments->states = states;
+    moments->bodies = (int32_t)(room / 6);
+    return true;
+}
+
+void near_forget(near_moments *moments, int32_t bodies) {
+    moments->count = NEAR_MOMENTS;
+    while (moments->count > 1 && (int64_t)moments->count * bodies > moments->bodies) {
+        moments->count /= 2;
+    }
+    for (int32_t i = 0; i < moments->count; ++i) {
+        moments->times[i] = (double)NAN;
+    }
+}
+
+/* State of the massive bodies at a time. It is valid until the next call. */
+static const double *locate(const attractors *massive, double time, near_moments *moments) {
+    uint64_t bits;
+    memcpy(&bits, &time, sizeof bits);
+    /* Multiplying by the golden ratio spreads times that differ in a few digits. */
+    const int32_t slot =
+        (int32_t)((bits * UINT64_C(0x9E3779B97F4A7C15)) >> 40) & (moments->count - 1);
+    const int32_t n = massive->trajectory->count;
+    double *state = moments->states + 6 * (size_t)n * (size_t)slot;
+    if (moments->times[slot] != time) {
+        ias15_evaluate(massive->trajectory, time, state, state + 3 * n);
+        moments->times[slot] = time;
+    }
+    return state;
 }
 
 /* Acceleration of a body, and the square of its rate of change if `change` is not NULL. */
@@ -107,11 +148,6 @@ static void pull(const double state[6], const attractors *massive, const double 
     if (change) {
         *change = strength > 0.0 ? weighted / strength : 0.0;
     }
-}
-
-void near_measure(near_body *body, const attractors *massive, double *room) {
-    locate(massive, body->time, room);
-    pull(body->state, massive, room, body->acceleration, &body->change);
 }
 
 /* Distance and speed of a body relative to a hole. */
@@ -203,16 +239,17 @@ static double measure_error(double h, const double slopes[STAGES + 1][6], const 
 
 /* The body stops next to the hole in a very short step, and then goes wherever the hole goes. */
 static void stay(near_body *body, const hole_body *hole, double end, double shortest,
-                 const attractors *massive, double *room) {
+                 const attractors *massive, near_moments *moments) {
     const int32_t n = massive->trajectory->count;
     const double *a = body->acceleration;
     const bool stopped = a[0] == 0.0 && a[1] == 0.0 && a[2] == 0.0;
+    const double *room = locate(massive, body->time, moments);
     double offset[3];
     for (int32_t c = 0; c < 3; ++c) {
         offset[c] = body->state[c] - room[c * n + hole->index];
     }
     body->time = stopped ? end : fmin(end, body->time + shortest);
-    locate(massive, body->time, room);
+    room = locate(massive, body->time, moments);
     double unused[3];
     pull(body->state, massive, room, unused, &body->change);
     for (int32_t c = 0; c < 3; ++c) {
@@ -223,15 +260,15 @@ static void stay(near_body *body, const hole_body *hole, double end, double shor
 }
 
 void near_step(near_body *body, double end, double tolerance, const attractors *massive,
-               double *room, double *step) {
+               near_moments *moments, double *step) {
     const ias15 *trajectory = massive->trajectory;
-    locate(massive, body->time, room);
+    const double *room = locate(massive, body->time, moments);
     double r = 0.0;
     double speed = 0.0;
     const hole_body *hole = strongest(trajectory, room, body->state, &r, &speed);
     const double shortest = SHORTEST * hole->horizon / GEO_SPEED_OF_LIGHT;
     if (r < LOST * hole->horizon) {
-        stay(body, hole, end, shortest, massive, room);
+        stay(body, hole, end, shortest, massive, moments);
         return;
     }
     const double longest =
@@ -255,8 +292,9 @@ void near_step(near_body *body, double end, double tolerance, const attractors *
             combine(body, h, slopes, WEIGHTS[stage], stage, next.state);
             /* The two last stages are at the same moment. */
             if (stage < STAGES) {
-                locate(massive, stage == STAGES - 1 ? next.time : body->time + NODES[stage] * h,
-                       room);
+                room =
+                    locate(massive, stage == STAGES - 1 ? next.time : body->time + NODES[stage] * h,
+                           moments);
                 memcpy(slopes[stage], next.state + 3, 3 * sizeof(double));
                 pull(next.state, massive, room, slopes[stage] + 3, NULL);
             }

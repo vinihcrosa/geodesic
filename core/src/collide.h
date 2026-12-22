@@ -41,7 +41,7 @@ typedef struct {
     float *box[6];
     uint32_t *keys;
     int32_t *order, *swap;
-    int32_t *list, *guests, *listed;
+    int32_t *list, *guests, *listed, *gas;
     double *storage;
 } detector;
 
@@ -57,6 +57,13 @@ void detector_remove_small(detector *d, int32_t removed, int32_t last);
 
 /* Forgets the contacts between massive bodies, and keeps those of the small ones. */
 void detector_forget_massive(detector *d);
+
+/*
+ * True if two bodies do not touch at some distance, but the tide of one of them tears the other one
+ * apart there. `torn` receives which one: 0 or 1.
+ */
+bool tears_apart(const geo_simulation *s, const body_place places[2], double distance,
+                 int32_t *torn);
 
 /* Adds the contacts between massive bodies in their last step. */
 void detect_massive(geo_simulation *s);

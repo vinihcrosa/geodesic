@@ -1,5 +1,7 @@
 import type { Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
+import type { Moment } from './course';
+import type { ScaleMode } from './scale';
 import { BODY_TYPES, circularSpeed, createBody } from './body-types';
 
 /** A small world that shows one idea about gravity. */
@@ -21,6 +23,10 @@ export interface Lesson {
   readonly distance: number;
   /** Names of the bodies whose clocks are visible. */
   readonly clocks?: readonly string[];
+  /** The scale that shows it, when it is not the cinematic one. */
+  readonly mode?: ScaleMode;
+  /** How the pace and the camera change by themselves while time passes. */
+  readonly course?: readonly Moment[];
 }
 
 export function createLessonBody(

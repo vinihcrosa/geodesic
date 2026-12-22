@@ -6,6 +6,9 @@ import { BeltScene } from '../render/asteroids/belt';
 import { AsteroidMeshes } from '../render/asteroids/meshes';
 import { quaternionFromAxes } from '../render/asteroids/turn';
 import { ImpactScene, type Anchor } from '../render/impacts/impacts';
+import { GasScene } from '../render/stream/gas';
+import { findNeighbors, type Neighborhood } from '../render/stream/shape';
+import type { Stream } from '../universe/streams';
 import { Globes } from '../render/bodies/globe';
 import { Star, SUN_TEMPERATURE, starlight } from '../render/bodies/star';
 import { TextureStore } from '../render/bodies/textures';
@@ -26,11 +29,12 @@ import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
 import { GRAVITY } from '../sim/core';
 import { LARGEST_BELT } from '../sim/belt';
-import { describeGroup, traceOrbit } from '../sim/orbit-path';
+import { describeGroup, eccentricityOf, traceOrbit } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import type { Blast } from '../universe/aftermath';
 import { RIPPLE_LENGTH } from '../universe/captures';
-import { ENCOUNTERS, arrange } from '../universe/encounters';
+import { Course } from '../universe/course';
+import { ENCOUNTERS, arrange, type Encounter } from '../universe/encounters';
 import { GravityControls } from '../universe/gravity-controls';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
@@ -60,6 +64,8 @@ const SMALLEST_RADIUS = 2;
 /** Up to this distance from a black hole, in horizon radii, an orbit turns by itself too fast to be drawn
  * as an ellipse: by half a degree in each turn. */
 const BENT_ORBITS = 1000;
+/** Around a black hole, the ellipse of an orbit more eccentric than this one is not drawn. */
+const PASSING = 0.9;
 /** An orbit appears when its radius on the page is between these values, in pixels. */
 const HIDDEN_ORBIT = 14;
 const VISIBLE_ORBIT = 40;
@@ -107,7 +113,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const lesson = SMALL_WORLDS.find(({ id }) => id === parameters.get('lesson'));
   const choices = {
     speed: numberParameter(parameters, 'speed', lesson?.speed ?? HOUR, 1e-6, 1e5),
-    mode: parameters.get('mode') === 'real' ? 'real' : 'cinematic',
+    mode: (parameters.get('mode') ?? lesson?.mode) === 'real' ? 'real' : 'cinematic',
     asteroids: lesson
       ? 0
       : Math.round(numberParameter(parameters, 'bodies', ASTEROIDS, 0, LARGEST_BELT)),
@@ -237,6 +243,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     noise,
   });
   stage.scene.add(impactScene.mesh);
+  const gas = new GasScene(FRAGMENTS.streamTotal);
+  stage.scene.add(gas.mesh);
   /** The views of gravity, from the first time that one of them is visible. */
   let gravity: GravityViews | null = null;
   const openGravity = () => {
@@ -781,6 +789,53 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   };
 
   const [rightward, upward] = [new Vector3(), new Vector3()];
+  const neighborhoods = new WeakMap<Stream, Neighborhood>();
+  /** What tides tore apart. */
+  const drawGas = () => {
+    rightward.setFromMatrixColumn(stage.eye.matrixWorld, 0);
+    upward.setFromMatrixColumn(stage.eye.matrixWorld, 1);
+    const axes = [rightward.toArray(), upward.toArray()] as const;
+    const { streams, roster } = world;
+    const pixels = stage.width * stage.height * stage.screen.ratio.value ** 2;
+    gas.begin();
+    for (const { stream, start, end, numbers } of streams.flows) {
+      const own = streams.places.subarray(3 * start, 3 * end);
+      let around = neighborhoods.get(stream);
+      if (!around) {
+        around = findNeighbors(numbers, own, stream.count);
+        neighborhoods.set(stream, around);
+      }
+      const hole = roster.find(stream.center);
+      gas.add(
+        {
+          ...stream,
+          places: own,
+          numbers,
+          neighbors: around,
+          right: axes[0],
+          up: axes[1],
+          camera: stage.camera,
+          pixelAngle: stage.screen.pixelAngle.value,
+          seen: world.scale.mode === 'real' ? stream.radius : stream.seen,
+          age: streams.now - stream.born,
+          hole:
+            hole < 0
+              ? null
+              : {
+                  place: [
+                    places[3 * hole] ?? 0,
+                    places[3 * hole + 1] ?? 0,
+                    places[3 * hole + 2] ?? 0,
+                  ],
+                  radius: radii[hole] ?? 0,
+                },
+        },
+        pixels,
+      );
+    }
+    gas.finish();
+  };
+
   /** The edge of each black hole, and the distances that matter around it. */
   const drawHoles = () => {
     holeMarks.begin();
@@ -859,6 +914,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       let drawing = false;
       let [lastX, lastY, lastZ, lastOpacity] = [0, 0, 0, 0];
       const orbit = describeGroup((j) => world.read(state, j), parents, world.positions, i);
+      // What a black hole only drags along for a while has no orbit to show.
+      if (center?.kind === 'black-hole' && eccentricityOf(orbit) > PASSING) return;
       traceOrbit(
         orbit,
         ORBIT_SEGMENTS,
@@ -976,12 +1033,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const nameOf = (body: number) => bodies[slots[body] ?? -1]?.name ?? '';
       const when = (time: number) => `in ${formatDuration(time)}`;
       if (impact) {
-        const { body, time, captured } = impact;
+        const { body, time, captured, torn } = impact;
         mark(
           locate(...impact.place),
           visible(body),
           IMPACT_COLOR,
-          `${captured ? 'Falls into' : 'Hits'} ${nameOf(body)} ${when(time)}`,
+          `${torn ? 'Torn apart by' : captured ? 'Falls into' : 'Hits'} ${nameOf(body)} ${when(time)}`,
         );
       } else if (path.closest[closest]) {
         const pass = path.closest[closest];
@@ -1110,6 +1167,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     }
   };
 
+  let course =
+    lesson?.course && previous === null && !parameters.has('speed')
+      ? new Course(lesson.course)
+      : null;
   let started = previous !== null;
   const startAtBelt = wanted === 'belt' && world.belt.count > 0;
   if (previous === null) {
@@ -1135,7 +1196,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   let encounter =
     previous === null ? ENCOUNTERS.find(({ id }) => id === parameters.get('encounter')) : undefined;
   /** The camera stays in front of an impact also in a benchmark. */
-  const watching = encounter !== undefined && chosen < 0;
+  const watching = (encounter !== undefined && chosen < 0) || lesson?.course !== undefined;
   if (encounter?.count !== undefined && parameters.has('count')) {
     // A longer rain, as dense as the original one.
     const count = Math.round(
@@ -1164,6 +1225,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
 
   /** Speed of time after its first impact. */
   let slow: number | undefined;
+  /** It starts when the target is gone: something else can be destroyed before it. */
+  let next:
+    { readonly moments: NonNullable<Encounter['course']>; readonly target: number } | undefined;
   /** For the checks in the browser. */
   let impacts = 0;
   let [mostFragments, mostParticles] = [0, 0];
@@ -1183,6 +1247,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     for (const rock of rocks) rock?.dispose();
     belt.dispose();
     impactScene.dispose();
+    gas.dispose();
     gravity?.dispose();
     gravityPointer.dispose();
     canvas.removeEventListener('pointerleave', onLeave);
@@ -1220,21 +1285,30 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       input.update(frame.delta);
       if (frame.pathProgress !== null && !watching) followTour(frame.pathProgress);
       explorer.update(frame.delta);
+      course?.update(world);
       world.advance(frame.delta);
       if (encounter && world.state) {
         if (!parameters.has('speed')) world.simulation.speed = encounter.pace;
         arrange(world, encounter).catch((error: unknown) => showProblem(String(error)));
         slow = encounter.slow;
+        const target = bodies.findIndex(({ id }) => id === encounter?.target);
+        next = encounter.course && { moments: encounter.course, target };
         encounter = undefined;
       }
       if (slow !== undefined && world.collisions.length > 0) {
         if (!parameters.has('speed')) world.simulation.speed = slow;
         slow = undefined;
       }
+      if (next && world.state && !world.exists(next.target)) {
+        const { time } = world.simulation.timeline;
+        if (!parameters.has('speed')) course = new Course(next.moments, time);
+        next = undefined;
+      }
       impacts += world.collisions.length;
       mostFragments = Math.max(mostFragments, world.roster.fragments.size);
       mostParticles = Math.max(mostParticles, impactScene.alive);
       layer.dataset['impacts'] = String(impacts);
+      layer.dataset['gas'] = String(world.streams.count);
       layer.dataset['fragments'] = String(world.roster.fragments.size);
       layer.dataset['particles'] = String(impactScene.alive);
       pointCamera();
@@ -1246,6 +1320,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       drawHoles();
       drawRocks();
       drawBelt(frame.delta);
+      drawGas();
       drawOrbits(frame.delta);
       drawLaunch();
       drawGravity(frame.delta);

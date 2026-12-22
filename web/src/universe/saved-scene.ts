@@ -1,4 +1,10 @@
-import { ORIGINS, MATERIALS, type LocalClock, type Triple } from '../sim/messages';
+import {
+  ORIGINS,
+  MATERIALS,
+  type FragmentLimits,
+  type LocalClock,
+  type Triple,
+} from '../sim/messages';
 import { MAX_CLOCKS } from '../sim/core';
 import { LOSS_VALUES, SHAPE_VALUES, type SavedGroup, type Snapshot } from '../sim/snapshot';
 import { solarSystem, visitedAsteroids, type KnownBody } from '../sim/systems';
@@ -6,6 +12,7 @@ import type { SavedMarks } from './aftermath';
 import type { Member } from './roster';
 import type { SavedTurn } from './rotation';
 import type { ScaleMode, SizeLaw } from './scale';
+import { STREAM_LIMITS, type SavedStream } from './streams';
 
 const FORMAT = 'geodesic-scene';
 /** It increases when older versions of the page cannot read the file anymore. */
@@ -55,6 +62,8 @@ export interface SavedScene {
   /** Names of the bodies with a clock, which may not exist anymore. */
   readonly clockNames?: readonly { readonly id: number; readonly name: string }[] | undefined;
   readonly marks: SavedMarks;
+  /** The bodies that tides tore apart. Files from before the tides do not have them. */
+  readonly streams?: readonly SavedStream[] | undefined;
   readonly snapshot: Snapshot;
 }
 
@@ -293,6 +302,14 @@ function readGroup(part: Part, most: number, nextId: number): SavedGroup {
   };
 }
 
+/** Files from before the tides do not have them, and continue with the ones of a new world. */
+function readStreamLimits(limits: Part): Pick<FragmentLimits, 'stream' | 'streamTotal'> {
+  const [each, total] = [limits.get('stream'), limits.get('streamTotal')];
+  if (each.missing && total.missing) return STREAM_LIMITS;
+  const stream = each.integer(0, 20_000);
+  return { stream, streamTotal: total.integer(stream, MOST_SMALL) };
+}
+
 function readSnapshot(part: Part): Snapshot {
   const nextId = part.get('nextId').integer(1, LARGEST_ID);
   const massive = readGroup(part.get('massive'), MOST_MASSIVE, nextId);
@@ -327,6 +344,7 @@ function readSnapshot(part: Part): Snapshot {
       each: limits.get('each').integer(0, 1000),
       total: limits.get('total').integer(0, MOST_SMALL),
       seed: limits.get('seed').integer(-(2 ** 31), 2 ** 31 - 1),
+      ...readStreamLimits(limits),
     },
     collisions: part.get('collisions').boolean(),
     massive,
@@ -403,6 +421,7 @@ export function readScene(text: string, room: Room): SavedScene {
   const share = (part: Part) => part.number(0, 1);
   const marks = file.get('marks');
   const clockNames = file.get('clockNames');
+  const streams = file.get('streams');
   const readEffect = (part: Part) => ({
     heat: share(part.get('heat')),
     age: part.get('age').number(-1, 1e9),
@@ -479,6 +498,21 @@ export function readScene(text: string, room: Room): SavedScene {
         .get('embers')
         .list((part) => ({ id: readId(part.get('id')), ...readEffect(part) }), MOST_SMALL),
     },
+    streams: streams.missing
+      ? []
+      : streams.list(
+          (part) => ({
+            first: part.get('first').integer(1, nextId - 1),
+            count: part.get('count').integer(1, 20_000),
+            center: part.get('center').integer(1, nextId - 1),
+            time: part.get('time').number(),
+            age: part.get('age').number(0, 1e9),
+            radius: part.get('radius').number(1e-12, 100),
+            seen: part.get('seen').number(1e-12, 100),
+            temperature: part.get('temperature').number(100, 1e6),
+          }),
+          1000,
+        ),
     snapshot,
   };
 }
