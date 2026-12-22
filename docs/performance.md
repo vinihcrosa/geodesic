@@ -82,6 +82,7 @@ Four physics steps for each frame.
 | 20,000 | Capped, 2 runs | 59.9–60.0 | 16.8 | 6.7–8.2 | 2.3–2.4 | 2.3–3.2 / 5.6 |
 | 10,000 | Uncapped, 2 runs | 291–292 | 9.5 | 3.9 | 3.1 | 0.4 / 0.6 |
 | 20,000 | Uncapped, 1 run | 241 | 13.0 | 4.4 | 3.6 | 0.9 / 1.0 |
+| 10,000, WebGL 2 | Uncapped, 1 run | 130 | 10.4 | See the black hole | 7.4 | 0.4 / 0.6 |
 | 10,000, WebGL 2 | Capped, 2 runs | 60.0 | 16.8 | 13.4–16.2 | 2.3 | 1.6 / 3.6 |
 
 Time of one physics step, measured alone in the worker:
@@ -105,3 +106,5 @@ Full resolution, 100% on each axis. The camera makes a full turn between 30 and 
 | WebGL 2, uncapped, 2 runs | 134–138 | 7.3–7.4 / 8.8–10.0 | See below | 7.1–7.2 |
 
 In uncapped mode the main thread also waits for the graphics card, so its time is not the cost of the JavaScript. On WebGL 2 the GPU timer then reads 19 ms for frames that are delivered every 7.3 ms, because it includes the wait behind earlier frames. The frame interval is the useful value there.
+
+At 60% resolution (1814×1178), uncapped, one run: WebGPU 402 FPS with a GPU median of 2.8 ms, and WebGL 2 354 FPS.
