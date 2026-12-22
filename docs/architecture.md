@@ -61,6 +61,7 @@ core/            C physics core
 web/             browser application
   src/sim/       worker, client and snapshots
   src/render/    scene, materials, camera and effects
+  src/perf/      measurements, overlay and benchmark
   src/ui/        React interface
   src/scenes/    ready-made scenes
 tools/

@@ -1,0 +1,33 @@
+import type { WebGPURenderer } from 'three/webgpu';
+import type { RunOptions } from './options';
+
+export interface SceneContext {
+  readonly renderer: WebGPURenderer;
+  readonly options: RunOptions;
+}
+
+export interface FrameInfo {
+  /** Seconds since the scene started. */
+  readonly time: number;
+  /** Seconds since the previous frame. */
+  readonly delta: number;
+  /** Position in the fixed camera path, from 0 to 1, or null when the user has control. */
+  readonly pathProgress: number | null;
+}
+
+/** A running scene. The engine calls it once per frame. */
+export interface SceneInstance {
+  readonly bodyCount: number;
+  resize(width: number, height: number): void;
+  render(frame: FrameInfo): void;
+  /** Physics time of the newest state, in milliseconds. Returns null when there is none to report. */
+  takePhysicsTime?(): number | null;
+  /** Extra values for the benchmark report. */
+  details?(): Record<string, unknown>;
+  dispose(): void;
+}
+
+export interface SceneDefinition {
+  readonly id: string;
+  create(context: SceneContext): Promise<SceneInstance>;
+}

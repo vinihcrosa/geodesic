@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { scenes } from '../scenes';
 import type { WorkerMessage } from '../sim/messages';
+import { SceneView } from './SceneView';
 
 type CoreState = { status: 'loading' } | WorkerMessage;
 
@@ -29,12 +31,29 @@ function CoreStatus() {
   );
 }
 
-export function App() {
+function Home() {
   return (
     <main className="home">
       <h1>Geodesic</h1>
       <p className="muted">A gravity simulator for the browser</p>
+      <ul className="scenes">
+        {scenes.map((scene) => (
+          <li key={scene.id}>
+            <a href={`?scene=${scene.id}`}>
+              <strong>{scene.title}</strong>
+              <span className="muted">{scene.summary}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
       <CoreStatus />
     </main>
   );
+}
+
+export function App() {
+  const parameters = window.location.search;
+  const id = new URLSearchParams(parameters).get('scene');
+  const scene = scenes.find((entry) => entry.id === id);
+  return scene ? <SceneView scene={scene} parameters={parameters} /> : <Home />;
 }
