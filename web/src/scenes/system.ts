@@ -21,7 +21,7 @@ import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
 import { LARGEST_BELT } from '../sim/belt';
 import { describeGroup, traceOrbit } from '../sim/orbit-path';
-import { Explorer } from '../universe/explorer';
+import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
 import { World } from '../universe/world';
 
@@ -30,7 +30,9 @@ const HOUR = 1 / 24;
 /** Asteroids of the main belt, unless the address of the page has another number. */
 const ASTEROIDS = 10_000;
 /** In cinematic mode, asteroids smaller than this radius on the page are brighter, in pixels. */
-const SMALLEST_ASTEROID = 0.85;
+const SMALLEST_ASTEROID = 1.15;
+/** Radius of the points that mark the asteroids in real mode, in pixels of the page. */
+const MARKER = 0.75;
 /** Brightness of the sky next to the one of a planet. */
 const GALAXY = 0.5;
 const STARS = 0.6;
@@ -45,6 +47,9 @@ const HIDDEN_ORBIT = 14;
 const VISIBLE_ORBIT = 40;
 /** A click also finds a body this far from it, in pixels. */
 const CLICK_DISTANCE = 14;
+/** The same for asteroids of the belt, which are many, and the smallest one that a click finds. */
+const ASTEROID_CLICK = 6;
+const SMALLEST_CLICK = 1;
 
 /** The name of an asteroid is visible up to this distance, in AU. */
 const NEAR_NAMES = 0.6;
@@ -179,18 +184,53 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     const text = labels.find(x, y);
     return text === null ? best : bodies.findIndex(({ name }) => name === text);
   };
+  const screenPlace = new Vector3();
+  /** Asteroid of the belt under a point of the page, or -1. Only visible ones are found. */
+  const pickAsteroid = (x: number, y: number): number => {
+    const { beltPositions: positions, beltRadii } = world;
+    let best = -1;
+    let shortest = ASTEROID_CLICK;
+    for (let i = 0; i < world.belt.count; i += 1) {
+      screenPlace.set(
+        (positions[3 * i] ?? 0) - stage.camera[0],
+        (positions[3 * i + 1] ?? 0) - stage.camera[1],
+        (positions[3 * i + 2] ?? 0) - stage.camera[2],
+      );
+      const size = (beltRadii[i] ?? 0) / screenPlace.length() / stage.pixelAngle;
+      if (size < SMALLEST_CLICK && belt.points.marker.value === 0) continue;
+      screenPlace.applyMatrix4(stage.eye.matrixWorldInverse);
+      if (screenPlace.z >= 0) continue;
+      screenPlace.applyMatrix4(stage.eye.projectionMatrix);
+      const left = (screenPlace.x * 0.5 + 0.5) * stage.width;
+      const top = (0.5 - screenPlace.y * 0.5) * stage.height;
+      const distance = Math.max(Math.hypot(left - x, top - y) - size, 0);
+      if (distance >= shortest) continue;
+      best = i;
+      shortest = distance;
+    }
+    return best;
+  };
+  const visitAsteroidAt = (x: number, y: number) => {
+    const asteroid = pickAsteroid(x, y);
+    if (asteroid < 0 || asteroid === world.beltIndex(navigator.focus)) return;
+    explorer
+      .findAsteroid(asteroid)
+      .then((entry) => entry && explorer.visitAsteroid(entry))
+      .catch((error: unknown) => console.warn('The names could not be downloaded', error));
+  };
   const canvas = renderer.domElement;
   const input = new CameraInput(canvas, navigator, {
     onClick(x, y) {
       const index = pick(x, y);
-      if (index >= 0 && index !== navigator.focus) explorer.visit(index);
+      if (index < 0) visitAsteroidAt(x, y);
+      else if (index !== navigator.focus) explorer.visit(index);
     },
     onDoubleClick(x, y) {
       const index = pick(x, y);
       if (index >= 0) explorer.visit(index);
     },
     onMove(x, y) {
-      canvas.style.cursor = pick(x, y) >= 0 ? 'pointer' : '';
+      canvas.style.cursor = pick(x, y) >= 0 || pickAsteroid(x, y) >= 0 ? 'pointer' : '';
     },
   });
   const planets = bodies.flatMap(({ kind }, i) =>
@@ -203,7 +243,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     }
     const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1];
     if (digit !== undefined) explorer.visit(planets[Number(digit)] ?? 0);
-    if (event.code === 'KeyH') explorer.visitSystem();
+    if (event.code === 'KeyH') explorer.visit(SYSTEM);
+    if (event.code === 'KeyB' && explorer.asteroidCount > 0) explorer.visit(BELT);
   };
   window.addEventListener('keydown', onKeyDown);
 
@@ -359,6 +400,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     if (!world.state) return;
     belt.aim(stage.eye, renderer.coordinateSystem);
     belt.points.boost.value = world.scale.mode === 'real' ? 0 : SMALLEST_ASTEROID;
+    belt.points.marker.value = world.scale.mode === 'real' && world.marked ? MARKER : 0;
     belt.update({
       positions: world.beltPositions,
       radii: world.beltRadii,
@@ -511,6 +553,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   };
 
   let started = previous !== null;
+  const startAtBelt = wanted === 'belt' && world.belt.count > 0;
   if (previous === null) {
     // The first view can be written in the page address, with the distance in radii of the body.
     if (chosen >= 0) {
@@ -566,6 +609,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const high = Math.tan((stage.eye.fov * DEGREE) / 2);
       world.spread = [(high * width) / height, high];
       if (!started) navigator.jump(0, world.overview());
+      if (!started && startAtBelt) explorer.jumpToBelt();
       started = true;
     },
     render(frame) {

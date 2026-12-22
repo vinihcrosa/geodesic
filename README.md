@@ -16,7 +16,7 @@ A gravity simulator for the browser: a living solar system, thousands of asteroi
 
 Every image comes from the application.
 
-> **Status: [Phase 2](docs/roadmap.md) is complete.** You can travel between the Sun, the planets, Pluto and 19 moons, which attract each other from their real positions on 1 January 2026. The asteroid belt and the black hole are prototypes. Creating bodies, collisions with fragments and the gravitational field come in the next phases.
+> **Status: [Phase 2](docs/roadmap.md) is complete.** You can travel between the Sun, the planets, Pluto and 19 moons, which attract each other from their real positions on 1 January 2026. Between Mars and Jupiter there are 10,000 real asteroids, which you can search for and visit. The black hole is a prototype. Creating bodies, collisions with fragments and the gravitational field come in the next phases.
 
 In general relativity, a *geodesic* is the path that light and free-falling bodies follow through curved spacetime. This project is about making those paths visible.
 

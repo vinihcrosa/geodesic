@@ -114,7 +114,7 @@ try {
   await page.waitForTimeout(1500);
   expect('time advances', (await date.innerText()) !== before, before.replace('\n', ' '));
 
-  const scenes = ['black-hole', 'asteroids', 'solar-system', 'scales', 'calibration'];
+  const scenes = ['black-hole', 'solar-system', 'scales', 'calibration'];
   for (const scene of scenes) {
     await page.goto(`${url}?scene=${scene}`);
     await ready();

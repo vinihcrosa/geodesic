@@ -48,6 +48,9 @@ const CLOSE_VIEW = 4.4;
 /** Height of the view of the whole system over the planets, and its shortest distance in AU. */
 const OVERVIEW_ELEVATION = 20 * DEGREE;
 const OVERVIEW_DISTANCE = 7;
+/** View of the whole belt. */
+const BELT_ELEVATION = 24 * DEGREE;
+const BELT_DISTANCE = 7.4;
 /** Angle between the light and the camera when it arrives at a body: some of the night is seen. */
 const ARRIVAL_PHASE = 48 * DEGREE;
 const ARRIVAL_ELEVATION = 11 * DEGREE;
@@ -108,6 +111,8 @@ export class World {
   readonly beltRadii: Float64Array;
   scale: Scale;
   simulation: SimulationClient;
+  /** In real mode, points show where the asteroids of the belt are. */
+  marked = false;
   /** Newest state of the simulation. */
   state: TimedState | null = null;
   /** Positions of the visited asteroids and of the belt, in the order of the simulation. */
@@ -221,12 +226,33 @@ export class World {
           ? ringElevation(body.rotation.pole, [x, y, z], light + phase)
           : ARRIVAL_ELEVATION),
       distance:
-        (this.radii[index] ?? 0) * (distance ?? (body?.id === 'saturn' ? RINGS_VIEW : CLOSE_VIEW)),
+        (this.radii[index] ?? 0) *
+        (distance ?? (body?.id === 'saturn' ? RINGS_VIEW : CLOSE_VIEW * this.fitting(index))),
     };
+  }
+
+  /** How much farther a long body has to be than a ball with the same volume. */
+  fitting(index: number): number {
+    return (this.reach[index] ?? 1) ** 0.8;
   }
 
   visit(index: number): void {
     this.navigator.travelTo(index, () => this.viewOf(index));
+  }
+
+  /** A view of the whole belt, from above. */
+  beltView(): Viewpoint {
+    const wide = Math.min(1, this.spread[0] / 0.65);
+    return {
+      azimuth: this.navigator.viewpoint.azimuth,
+      elevation: BELT_ELEVATION,
+      distance: BELT_DISTANCE / wide,
+    };
+  }
+
+  visitBelt(slowness = 1): void {
+    const view = this.beltView();
+    this.navigator.travelTo(0, () => view, slowness);
   }
 
   /** Shows all the planets. */
@@ -285,7 +311,7 @@ export class World {
     this.simulation.dispose();
     this.simulation = simulation;
     this.clock.attach(simulation);
-    const { focus, viewpoint } = this.navigator;
+    const { focus, viewpoint, arrival } = this.navigator;
     const growth = (scale.radii[focus] ?? 1) / (this.radii[focus] ?? 1);
     this.scale = scale;
     this.radii.set(scale.radii);
@@ -293,6 +319,11 @@ export class World {
     this.positions.set(this.bodies.flatMap(({ position }) => position));
     if (this.state) this.placeGuests();
     scale.place(this.positions, this.places);
+    if (arrival) {
+      // A journey ends at once, because its distances are the ones of the other sizes.
+      this.navigator.jump(focus, arrival());
+      return;
+    }
     // A view of the whole system is not a view of the Sun.
     const wide = focus === 0 && viewpoint.distance > 1;
     this.navigator.jump(focus, {
@@ -317,6 +348,10 @@ export class World {
   follow(asteroid: number, name: string): number {
     const known = this.guests.indexOf(asteroid);
     if (known >= 0) return FIRST_GUEST + known;
+    // Between two of them, both places are in use until the journey stops.
+    if (this.navigator.uses(FIRST_GUEST) && this.navigator.uses(FIRST_GUEST + 1)) {
+      this.navigator.interrupt();
+    }
     // The camera may be leaving the other one.
     const guest = this.navigator.uses(FIRST_GUEST) ? 1 : 0;
     const index = FIRST_GUEST + guest;

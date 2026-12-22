@@ -58,6 +58,11 @@ export class AsteroidPoints {
    * belt can be seen from far away. Zero gives the real light.
    */
   readonly boost = uniform(0);
+  /**
+   * Radius in pixels of the page that every asteroid has at least, with full light, to show where
+   * they are when their real size is invisible. Zero shows only what the eye would see.
+   */
+  readonly marker = uniform(0);
   /** 1 when the meshes are ready to take the place of large points. */
   readonly handover = uniform(0);
   private readonly buffer: InstancedBufferAttribute;
@@ -84,7 +89,7 @@ export class AsteroidPoints {
     /** Radius of the asteroid in pixels of the image. */
     const size = place.w.div(distance).div(screen.pixelAngle).toVar();
     // Until the meshes arrive, a close asteroid is only a small point.
-    const radius = size.min(MESH_ONLY);
+    const radius = size.min(MESH_ONLY).max(this.marker.mul(screen.ratio));
     /** Square of the width of the point. */
     const width = radius
       .mul(radius)

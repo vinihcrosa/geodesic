@@ -199,6 +199,8 @@ The craters, stones and dust of #32 cost the most when an asteroid covers the pa
 
 ### Asteroid prototype
 
+This scene of Phase 0 was replaced by the belt in #33. Its measurements stay for comparison.
+
 The Sun, eight planets, Pluto and 10,000 asteroids at 4 days per second.
 
 | Mode | FPS | Frame p99 | GPU median | Main thread | Physics median / p99 |

@@ -21,6 +21,7 @@ The visual scale belongs to the renderer, in `web/src/universe/scale.ts`. Masses
 | Planets | 0.018 AU × (radius / radius of the Earth)^0.67: the Earth is 422 times larger, and Jupiter 192 | Published radius |
 | Sun | 24 times larger | Published radius |
 | Moons | Radius of the planet × (real ratio)^0.85 | Published radius |
+| Asteroids | 0.0115 AU × (radius / radius of Ceres)^0.42: Ceres is 3,700 times larger, and one of 12 km about 46,000 | Published or estimated radius |
 | Distance from a moon to its planet, in radii of the planet | The same up to 3, then 3 × (distance / 3)^0.4 | Real |
 
 The exponents keep the order of the sizes and make small bodies visible. The rings of Saturn end at 2.3 radii, inside the part that is not compressed. A moon keeps its direction from the planet, so it passes in front of the planet at the right moment, but for longer. The compression also changes the visible shape of eccentric orbits a little.
@@ -132,7 +133,7 @@ Approximations: the cells are about 30 times larger than the real ones, which wo
 - Meshes outside the view are not drawn. Points are cheap: all of them are one draw of the same buffer.
 - Before a level of detail takes the place of another one, its vertices have moved to the triangles of the next one, so nothing jumps.
 - A long asteroid seen from its end has less light than a ball. The point follows the outline of the shape when it is close to become a mesh.
-- In cinematic mode, asteroids with less than 0.85 pixels of the page are brighter than in reality, or the belt would be invisible from far away. In real mode they are not.
+- In cinematic mode, asteroids with less than 1.15 pixels of the page are brighter than in reality, or the belt would be invisible from far away. In real mode they are not, so the belt looks almost empty, as the real one. An option marks each asteroid with a point of 0.75 pixels: it shows where they are, not their size or light.
 - Every buffer has its final size from the start. `npm run check:belt` counts the reservations of memory of the graphics card during a flight, which must be zero, and measures the light of an asteroid during a slow approach.
 - Asteroids turn with their real period, or with one between 5 and 20 hours when it is unknown. The axes are invented. No turn is faster than 1.6 radians per second on screen.
 - They do not cast shadows on each other. In reality they are too far apart.
@@ -192,12 +193,6 @@ It takes about three minutes. Blender 5.3.0 always gives the same files, byte by
 - **Maps**: 512 × 512 pixels with the normal, calculated from two million triangles, and the visible part of the sky; 128 × 128 pixels with the height of the horizon in eight directions, for the shadows that a body casts on itself. The square has a border where the image continues, which hides its edges.
 
 The complete library has 15 MB, and is downloaded after the first image.
-
-The Phase 0 prototype already uses instancing, four levels of detail and shapes calculated from a seed, without Blender. Its approximations:
-
-- Rocks smaller than 0.8 pixels keep that radius and become darker in proportion, so that they do not flicker.
-- Rocks reflect light with the Lommel-Seeliger law, which suits dusty surfaces without atmosphere. They do not cast shadows on each other.
-- Sizes are cinematic: visible radii between 0.003 and 0.034 AU, thousands of times larger than in reality.
 
 ## Technical view
 

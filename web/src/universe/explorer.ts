@@ -1,12 +1,58 @@
+import type { AsteroidData } from '../sim/belt';
 import { GRAVITY } from '../sim/core';
+import { ORBIT_VALUES } from '../sim/messages';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
+import { meanSpacing, planTour } from './belt-tour';
 import type { World } from './world';
 
 /** Farther than this from the Sun, the camera sees the whole system and not the Sun, in AU. */
 const SYSTEM_VIEW = 1;
+const DEGREE = Math.PI / 180;
 /** Turn of the camera before the user takes control, in radians per second. */
 const DRIFT = 0.012;
+
+/** Focus of the camera without a body: the whole system, and the whole asteroid belt. */
+export const SYSTEM = -1;
+export const BELT = -2;
+
+/** How much slower than the other journeys the guided path is. */
+const TOUR_SLOWNESS = 2;
+/** Seconds next to each asteroid of the path, and turn around it, in radians per second. */
+const TOUR_STAY = 7;
+const TOUR_TURN = 0.05;
+/** Views of the path: angle to the light and elevation, in degrees, and distance in radii. */
+const TOUR_VIEWS = [
+  [52, 10, 3.6],
+  [-68, -14, 3.4],
+  [80, 18, 3.8],
+  [-45, 6, 3.2],
+  [96, -10, 3.8],
+  [-60, 24, 3.4],
+] as const;
+/** Results of a search in the names of the belt. */
+const MOST_FOUND = 40;
+
+/** An asteroid of the belt in a list. */
+export interface AsteroidEntry {
+  /** Its place in the belt. */
+  readonly asteroid: number;
+  readonly number: string;
+  readonly name: string;
+}
+
+/** Data of an asteroid of the belt. Lengths are in AU and angles in radians. */
+export interface AsteroidDetails extends AsteroidData {
+  readonly axis: number;
+  readonly eccentricity: number;
+  readonly inclination: number;
+}
+
+/** The guided path through the belt: asteroid `step` of `steps`, from 1. */
+export interface TourState {
+  readonly step: number;
+  readonly steps: number;
+}
 
 /** Place of the body on the page behind the title, from the center to the right and up. */
 const TITLE_SHIFT = [0.13, 0.07] as const;
@@ -29,7 +75,11 @@ export class Explorer {
   private framing = 0;
   private readonly world: World;
   /** Destination of the current journey, with -1 for the whole system. */
-  private destination = -1;
+  private destination = SYSTEM;
+  private path: { stops: readonly AsteroidEntry[]; at: number; stayed: number } | null = null;
+  /** See `Navigator.commands`, when the last step of the path started. */
+  private commands = 0;
+  private spacing: number | null = null;
 
   constructor(world: World) {
     this.world = world;
@@ -60,25 +110,31 @@ export class Explorer {
     return this.world.bodies;
   }
 
-  /** Index of the body in the center, or -1 when the camera sees the whole system. */
+  /** Index of the body in the center, or `SYSTEM` or `BELT` for a view of all of it. */
   get focus(): number {
     const { navigator } = this.world;
     if (navigator.travelling) return this.destination;
-    return navigator.focus === 0 && navigator.distance > SYSTEM_VIEW ? -1 : navigator.focus;
+    if (navigator.focus !== 0 || navigator.distance <= SYSTEM_VIEW) return navigator.focus;
+    return this.destination === BELT ? BELT : SYSTEM;
   }
 
   visit(index: number): void {
-    if (index < 0) {
-      this.visitSystem();
-      return;
-    }
+    this.path = null;
     this.destination = index;
-    this.world.visit(index);
+    if (index === BELT) this.world.visitBelt();
+    else if (index === SYSTEM) this.world.visitSystem();
+    else this.world.visit(index);
   }
 
-  visitSystem(): void {
-    this.destination = -1;
-    this.world.visitSystem();
+  /** Starts with the belt, without a journey. */
+  jumpToBelt(): void {
+    this.destination = BELT;
+    this.world.navigator.jump(0, this.world.beltView());
+  }
+
+  /** Travels to an asteroid of the belt. */
+  visitAsteroid({ asteroid, number, name }: AsteroidEntry): void {
+    this.visit(this.world.follow(asteroid, `${number} ${name}`));
   }
 
   update(seconds: number): void {
@@ -86,6 +142,123 @@ export class Explorer {
     const still = navigator.reducedMotion();
     if (this.presenting && !still) navigator.turn(DRIFT * seconds);
     if (!this.presenting) this.framing = still ? 0 : Math.max(this.framing - seconds / 1.6, 0);
+    this.followPath(seconds, still);
+  }
+
+  /** Asteroids of the belt in the simulation. */
+  get asteroidCount(): number {
+    return this.world.belt.count;
+  }
+
+  /** The asteroid of the belt at a place of `bodies`, or null for the other bodies. */
+  asteroid(index: number): AsteroidDetails | null {
+    const { belt } = this.world;
+    const asteroid = this.world.beltIndex(index);
+    if (asteroid < 0) return null;
+    const [axis = 0, eccentricity = 0, inclination = 0] = belt.orbits.subarray(
+      ORBIT_VALUES * asteroid,
+      ORBIT_VALUES * asteroid + 3,
+    );
+    return { ...belt.data(asteroid), axis, eccentricity, inclination };
+  }
+
+  /** The asteroid with this place in the belt. */
+  async findAsteroid(asteroid: number): Promise<AsteroidEntry | null> {
+    return describeName((await this.world.asteroidNames())[asteroid] ?? '', asteroid);
+  }
+
+  /** Asteroids with some numbers, in the same order. */
+  async listAsteroids(numbers: readonly number[]): Promise<readonly AsteroidEntry[]> {
+    const names = await this.world.asteroidNames();
+    return numbers.flatMap((number) => {
+      const asteroid = names.findIndex((name) => name.startsWith(`${number} `));
+      return describeName(names[asteroid] ?? '', asteroid) ?? [];
+    });
+  }
+
+  /** Asteroids whose number or name starts with a text. The exact ones and the largest come first. */
+  async searchAsteroids(text: string): Promise<readonly AsteroidEntry[]> {
+    return searchNames(await this.world.asteroidNames(), text);
+  }
+
+  /** Mean distance between an asteroid and the closest one, in AU, calculated once. */
+  get asteroidSpacing(): number {
+    if (!this.world.state) return NaN;
+    this.spacing ??= meanSpacing(this.world.beltPositions);
+    return this.spacing;
+  }
+
+  /** In real mode, shows where the asteroids are with points that do not have their size. */
+  get marked(): boolean {
+    return this.world.marked;
+  }
+
+  mark(marked: boolean): void {
+    this.world.marked = marked;
+  }
+
+  /** The guided path, or null when it is not active. */
+  get tour(): TourState | null {
+    const { path } = this;
+    return path && { step: Math.min(path.at + 1, path.stops.length), steps: path.stops.length };
+  }
+
+  /**
+   * Flies between some asteroids that are close to each other now, and ends with a view of the
+   * belt. Any movement of the user stops it.
+   */
+  async startTour(): Promise<void> {
+    const { world } = this;
+    const names = await world.asteroidNames();
+    const stops = planTour(world.beltPositions, (i) => world.belt.data(i)).flatMap(
+      (asteroid) => describeName(names[asteroid] ?? '', asteroid) ?? [],
+    );
+    if (stops.length === 0) return;
+    this.path = { stops, at: 0, stayed: 0 };
+    this.travelPath();
+  }
+
+  stopTour(): void {
+    this.path = null;
+  }
+
+  private travelPath(): void {
+    const { path, world } = this;
+    if (!path) return;
+    const stop = path.stops[path.at];
+    path.stayed = 0;
+    if (stop) {
+      const index = world.follow(stop.asteroid, `${stop.number} ${stop.name}`);
+      const [phase, elevation, distance] = TOUR_VIEWS[path.at % TOUR_VIEWS.length] ?? [50, 10, 4];
+      this.destination = index;
+      world.navigator.travelTo(
+        index,
+        () =>
+          world.viewOf(index, distance * world.fitting(index), phase * DEGREE, elevation * DEGREE),
+        TOUR_SLOWNESS,
+      );
+    } else {
+      this.path = null;
+      this.destination = BELT;
+      world.visitBelt(TOUR_SLOWNESS);
+    }
+    this.commands = world.navigator.commands;
+  }
+
+  private followPath(seconds: number, still: boolean): void {
+    const { path } = this;
+    const { navigator } = this.world;
+    if (!path) return;
+    if (navigator.commands !== this.commands) {
+      this.path = null; // The user has the camera now.
+      return;
+    }
+    if (navigator.travelling) return;
+    if (!still) navigator.turn(TOUR_TURN * seconds);
+    path.stayed += seconds;
+    if (path.stayed < TOUR_STAY) return;
+    path.at += 1;
+    this.travelPath();
   }
 
   /** How many times larger than the real size a body is on screen. */
@@ -121,4 +294,29 @@ export class Explorer {
 export function surfaceGravity(body: KnownBody, earth: KnownBody): number {
   const pull = ({ mass, radius }: KnownBody) => (GRAVITY * mass) / radius ** 2;
   return pull(body) / pull(earth);
+}
+
+/** Reads a name of the files, such as "4 Vesta". Some asteroids only have a number. */
+function describeName(text: string, asteroid: number): AsteroidEntry | null {
+  const [, number, name] = /^(\d+)(?: (.+))?$/.exec(text) ?? [];
+  return number ? { asteroid, number, name: name ?? number } : null;
+}
+
+/** See `Explorer.searchAsteroids`. The names are in order of brightness. */
+export function searchNames(names: readonly string[], text: string): readonly AsteroidEntry[] {
+  const wanted = text.trim().toLowerCase();
+  if (!wanted) return [];
+  const [exact, others]: [AsteroidEntry[], AsteroidEntry[]] = [[], []];
+  names.forEach((full, asteroid) => {
+    const lower = full.toLowerCase();
+    if (!lower.includes(wanted)) return;
+    const entry = describeName(full, asteroid);
+    if (!entry) return;
+    const name = entry.name.toLowerCase();
+    if (entry.number === wanted || name === wanted || lower === wanted) exact.push(entry);
+    else if (lower.startsWith(wanted) || name.split(' ').some((word) => word.startsWith(wanted))) {
+      others.push(entry);
+    }
+  });
+  return [...exact, ...others].slice(0, MOST_FOUND);
 }

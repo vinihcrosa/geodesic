@@ -2,6 +2,7 @@
 //
 //   - with the keyboard only: start, find a world, travel to it, change time, hide everything;
 //   - with the mouse only: the same journey;
+//   - the asteroid belt: search, data, real sizes with and without marks, and the guided path;
 //   - every control can receive the focus, in a visible way;
 //   - a browser without WebGPU and WebGL 2 gets an explanation;
 //   - the panels, which change all the time, do not slow the scene down.
@@ -102,6 +103,80 @@ async function checkKeyboard() {
   }
 }
 
+/** The belt with the keyboard and the mouse: search, data, scales and the guided path. */
+async function checkBelt() {
+  const { browser, page } = await open();
+  try {
+    await ready(page);
+    const { keyboard } = page;
+    const details = page.locator('.details');
+    await page.getByRole('button', { name: 'Explore' }).click();
+    for (const [text, name] of [
+      ['psyc', 'Psyche'],
+      ['243', 'Ida'],
+      ['gaspra', 'Gaspra'],
+    ]) {
+      await keyboard.press('/');
+      await keyboard.type(text);
+      await keyboard.press('Enter');
+      await arrived(page, name);
+      expect(`the search for "${text}" travels to ${name}`, (await title(page)) === name);
+    }
+    expect('the address keeps it', page.url().includes('focus=asteroid-951'), page.url());
+    const data = await details.innerText();
+    expect(
+      'the panel tells measured values from estimates, and their origin',
+      ['measured', 'estimated', 'JPL Small-Body Database'].every((word) => data.includes(word)),
+    );
+
+    await page.getByRole('button', { name: 'Asteroid belt' }).click();
+    await arrived(page, 'Asteroid belt');
+    await page.waitForFunction(() => !document.querySelector('.details').innerText.includes('NaN'));
+    await page.getByRole('radio', { name: 'Real' }).click();
+    await page.getByText('Why does it look empty?').waitFor({ timeout: 5000 });
+    const text = await details.innerText();
+    const [, spacing] = /is (\d+) million km away/.exec(text) ?? [];
+    expect('real mode explains the empty belt', Number(spacing) > 3, `${spacing} million km`);
+
+    // The marks add light around the Sun, where the belt is.
+    const light = async () => {
+      const image = await page.screenshot({ clip: { x: 260, y: 480, width: 800, height: 180 } });
+      return page.evaluate(
+        async (data) => {
+          const bitmap = await createImageBitmap(await (await fetch(data)).blob());
+          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+          context.drawImage(bitmap, 0, 0);
+          const { data: pixels } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+          return pixels.reduce((sum, v, i) => (i % 4 === 3 ? sum : sum + v), 0);
+        },
+        `data:image/png;base64,${image.toString('base64')}`,
+      );
+    };
+    await page.waitForTimeout(1500);
+    const before = await light();
+    await page.getByRole('checkbox', { name: 'Mark each asteroid' }).check();
+    await page.waitForTimeout(300);
+    const after = await light();
+    expect(
+      'the points show where they are',
+      after > 1.5 * before,
+      `${(after / before).toFixed(1)} times`,
+    );
+
+    await page.getByRole('radio', { name: 'Cinematic' }).click();
+    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: 'Fly through the belt' }).click();
+    await page.getByText('Through the belt, 2 of').waitFor({ timeout: 30_000 });
+    expect('the guided path goes from one asteroid to another', (await title(page)) !== 'Vesta');
+    await page.mouse.move(720, 450);
+    await page.mouse.wheel(0, 40);
+    await page.waitForFunction(() => !document.querySelector('.tour'), null, { timeout: 3000 });
+    expect('a movement of the user stops it', true);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function checkMouse() {
   const { browser, page } = await open();
   try {
@@ -193,7 +268,7 @@ async function checkCost() {
 }
 
 try {
-  await Promise.all([checkKeyboard(), checkMouse(), checkUnsupported()]);
+  await Promise.all([checkKeyboard(), checkMouse(), checkBelt(), checkUnsupported()]);
   // Alone, because it measures time.
   await checkCost();
 } finally {

@@ -75,6 +75,8 @@ export class Navigator {
   readonly forward: [number, number, number] = [1, 0, 0];
   /** Distance from the camera to the closest surface or air, in AU. */
   nearest = 1;
+  /** Movements that the user asked for. */
+  commands = 0;
   /** People who prefer less movement go directly to the end of each journey. */
   reducedMotion: () => boolean = () => false;
   private readonly bodies: Surroundings;
@@ -116,6 +118,11 @@ export class Navigator {
     return this.travel !== null;
   }
 
+  /** Calculates the view at the end of the journey, if there is one. */
+  get arrival(): (() => Viewpoint) | null {
+    return this.travel?.arrive ?? null;
+  }
+
   get viewpoint(): Viewpoint {
     return this.view;
   }
@@ -140,8 +147,11 @@ export class Navigator {
     this.view = this.goal = { ...viewpoint, distance: this.limit(viewpoint.distance) };
   }
 
-  /** Starts a journey from the current view, also in the middle of another one. */
-  travelTo(body: number, arrive: () => Viewpoint): void {
+  /**
+   * Starts a journey from the current view, also in the middle of another one. `slowness` makes it
+   * longer than the ones that the user asks for.
+   */
+  travelTo(body: number, arrive: () => Viewpoint, slowness = 1): void {
     const viewpoint = arrive();
     if (this.reducedMotion()) {
       this.jump(body, viewpoint);
@@ -160,7 +170,7 @@ export class Navigator {
       start,
       arrive,
       path,
-      duration: clamp(path.length * PACE, SHORTEST_JOURNEY, LONGEST_JOURNEY),
+      duration: slowness * clamp(path.length * PACE, SHORTEST_JOURNEY, LONGEST_JOURNEY),
       time: 0,
     };
   }
@@ -170,6 +180,7 @@ export class Navigator {
    * and obeys the user from the same moment.
    */
   interrupt(): void {
+    this.commands += 1;
     const { travel } = this;
     if (!travel) return;
     const moment = 1e-3;
