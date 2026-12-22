@@ -96,6 +96,7 @@ test('a circular orbit in a system of two bodies has an eccentricity below 0.01'
       kind,
       body: { position: [0, 1.7, 0], velocity: [-speed, 0, 0], mass, radius: 1e-5 },
       traits: { seenScale: 0, seenPower: 0, center: 0, origin: 'added' },
+      matter: { material: 'rock', spin: [0, 0, 0] },
       reference: 0,
       horizon: 850,
     });

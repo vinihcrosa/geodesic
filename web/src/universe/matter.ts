@@ -15,6 +15,7 @@ export const densityOf = ({ mass, radius }: Pick<KnownBody, 'mass' | 'radius'>):
 /** What a body is made of, from its kind, mass and density. */
 export function materialOf(body: Pick<KnownBody, 'kind' | 'mass' | 'radius'>): Material {
   if (body.kind === 'star') return 'plasma';
+  if (body.kind === 'black-hole') return 'hole';
   const density = densityOf(body);
   if (body.kind === 'asteroid') return density > 4.5 ? 'metal' : density < 1.6 ? 'carbon' : 'rock';
   if (density >= 2.4 && body.mass < 50 * EARTH_MASS) return 'rock';
@@ -37,9 +38,11 @@ const SAME_ROTATION = 1e-4;
  * on the side where it was, so that a world can start to turn backwards.
  */
 export function rotationAfter(
-  { rotation }: KnownBody,
+  { kind, rotation }: KnownBody,
   { mass, radius, spin }: Pick<KnownBody, 'mass' | 'radius'> & { readonly spin: Triple },
 ): KnownBody['rotation'] {
+  // The model has no rotation. The core only keeps what the hole received.
+  if (kind === 'black-hole') return rotation;
   const size = Math.hypot(...spin);
   const inertia = INERTIA * mass * radius ** 2;
   if (!(inertia > 0)) return rotation;

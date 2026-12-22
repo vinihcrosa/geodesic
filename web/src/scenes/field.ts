@@ -24,6 +24,8 @@ import { describeSystem } from '../sim/systems';
 import { BODY_TYPES, createBody } from '../universe/body-types';
 import { Deformation } from '../universe/deformation';
 import { GravityField } from '../universe/gravity';
+import { matterOf } from '../universe/matter';
+import { NOBODY } from '../universe/roster';
 import type { ScaleMode } from '../universe/scale';
 import { fall } from '../universe/line-check';
 import { World } from '../universe/world';
@@ -125,7 +127,9 @@ async function createReference() {
       mass: world.bodies[slot]?.mass ?? 0,
       radius: world.scale.real[slot] ?? 0,
     }));
-    const simulation = buildSystem(core, memory, describeSystem(bodies));
+    const matter = slots.map((slot) => matterOf(world.bodies[slot] ?? NOBODY));
+    const system = describeSystem(bodies, undefined, undefined, matter);
+    const simulation = buildSystem(core, memory, system);
     const result = new Float64Array(4 * points.length);
     memory.withBytes(7 * 8 * points.length, (address) => {
       memory.write(address, points.flat());
@@ -356,6 +360,11 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     checks.push(await inSystem('After it is moved'));
     await settle(world.remove(slot));
     checks.push(await inSystem('After it is removed'));
+    const hole = BODY_TYPES.find(({ kind }) => kind === 'black-hole');
+    if (!hole) throw new Error('There is no type of black hole');
+    const dark = createBody(hole, world.createId(), new Set());
+    await settle(world.add({ ...dark, position: [9, 9, 9], velocity: [0, 0, 0] }));
+    checks.push(await aroundBodies('With a black hole, 1 to 1,000 radii', 1000, 'core'));
     return { checks, lines, grid };
   };
 

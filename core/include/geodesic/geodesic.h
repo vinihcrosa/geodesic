@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 12
+#define GEO_INTERFACE_VERSION 13
 
 /* ---------------------------------------------------- units and constants */
 
@@ -130,9 +130,15 @@ typedef enum {
     GEO_ICE = 3,
     GEO_GAS = 4,
     GEO_PLASMA = 5, /* stars */
+    /*
+     * A black hole that does not rotate. Only massive bodies can be one. Its radius is always the
+     * one of its horizon, from its mass, and it is never flattened. Other bodies move around it
+     * with the force of Tejeda and Rosswog, see "Black hole" in docs/physics.md.
+     */
+    GEO_BLACK_HOLE = 6,
 } geo_material;
 
-#define GEO_MATERIAL_COUNT 6
+#define GEO_MATERIAL_COUNT 7
 
 /* What matters in an impact, besides mass and radius. It does not change the trajectories. */
 typedef struct {
@@ -276,7 +282,10 @@ GEO_API double geo_time(const geo_simulation *simulation);
  */
 GEO_API geo_status geo_advance(geo_simulation *simulation, double time, int32_t max_work);
 
-/* Shortest step allowed for massive bodies, in days. The default is 1e-9, about 0.1 ms. */
+/*
+ * Shortest step allowed for massive bodies, in days. The default is 1e-9, about 0.1 ms. With a
+ * small black hole the limit is lower, as its orbits need.
+ */
 GEO_API geo_status geo_set_minimum_step(geo_simulation *simulation, double days);
 
 /*
@@ -409,10 +418,36 @@ GEO_API geo_status geo_set_traits(geo_simulation *simulation, int32_t first_id, 
                                   const geo_traits *traits);
 GEO_API geo_status geo_get_traits(const geo_simulation *simulation, int32_t id, geo_traits *traits);
 
-/* The same for the matter. New bodies are made of rock and do not rotate. */
+/*
+ * The same for the matter. New bodies are made of rock and do not rotate. When it turns a body into
+ * a black hole, its radius and shape change. A black hole keeps the radius of its horizon when it
+ * becomes something else.
+ */
 GEO_API geo_status geo_set_matter(geo_simulation *simulation, int32_t first_id, int32_t count,
                                   const geo_matter *matter);
 GEO_API geo_status geo_get_matter(const geo_simulation *simulation, int32_t id, geo_matter *matter);
+
+/* Radius of the horizon of a black hole with this mass: 2 G M / c^2. */
+GEO_API double geo_horizon_radius(double mass);
+
+/*
+ * The model of a black hole is exact for one hole and bodies that are light next to it. These are
+ * the reasons why the current state is outside of that, as the sum of some of the values.
+ */
+typedef enum {
+    /* Two black holes, where the lighter one has more than a hundredth of the mass. */
+    GEO_COMPARABLE_HOLES = 1,
+    /* Another body with more than a hundredth of the mass, closer than 1,000 horizon radii. */
+    GEO_HEAVY_COMPANION = 2,
+    /*
+     * A massive body so fast that its motion before the encounter is not the one of the model: its
+     * energy is more than a tenth of its mass times c^2.
+     */
+    GEO_TOO_FAST = 4,
+} geo_warning;
+
+/* The warnings of the current state, or an error. */
+GEO_API int32_t geo_check_validity(geo_simulation *simulation);
 
 /* Every value of a kind, in the order of geo_field and valid for the same time as geo_ids. */
 GEO_API const geo_traits *geo_all_traits(const geo_simulation *simulation, geo_kind kind);
@@ -439,7 +474,9 @@ GEO_API uint32_t geo_revision(const geo_simulation *simulation);
  * Totals of the bodies of one kind. The potential energy of the massive bodies is that of each
  * pair, counted once. That of small bodies is their energy in the field of the massive ones.
  * Without external forces, every total of the massive bodies is constant, with one exception: a
- * flattened body exchanges angular momentum with its own rotation, which is not included.
+ * flattened body exchanges angular momentum with its own rotation, which is not included. Around a
+ * black hole, energy and angular momentum have the terms of its model, and are constant for bodies
+ * that are light next to it.
  */
 GEO_API geo_status geo_calculate_totals(geo_simulation *simulation, geo_kind kind,
                                         geo_totals *totals);
@@ -448,6 +485,8 @@ GEO_API geo_status geo_calculate_totals(geo_simulation *simulation, geo_kind kin
  * Gravity of the massive bodies at any place, for drawing and for comparisons. `points` has x, y
  * and z of each of the `count` places. `values` receives four numbers for each one: the three
  * components of the acceleration of a small body there, and the potential, which is negative.
+ * Around a black hole it is the one of a body at rest, which falls to zero at the horizon for a
+ * distant observer.
  * Inside the radius of a body both are the ones of a sphere of uniform density, so they have a
  * limit. Flattening is not included, as for small bodies. The simulation does not change.
  */

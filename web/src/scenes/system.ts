@@ -19,6 +19,7 @@ import { loadStars } from '../render/star-catalog';
 import { Stage } from '../render/stage';
 import { GravityPointer } from '../render/gravity/pointer';
 import { GravityViews } from '../render/gravity/views';
+import { HoleMarks } from '../render/technical/hole-marks';
 import { Labels } from '../render/technical/labels';
 import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
@@ -152,6 +153,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const spheres = new Spheres(bodies.length, sun);
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
   const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen);
+  const holeMarks = new HoleMarks(screen);
   const sunTemperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
   /** The Sun keeps the one that was measured until it receives a large mass. */
   const heatOf = (body: KnownBody) =>
@@ -165,7 +167,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   let sunAge = 0;
   /** See Star.place. Negative before the first frame. */
   let glare = -1;
-  stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh);
+  stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh, holeMarks.mesh);
   const createStar = (slot: number, body: KnownBody): Star => {
     const model = new Star(noise, heatOf(body), slot);
     starModels.set(slot, model);
@@ -179,7 +181,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   });
   /** The look of a planet or moon. The others are drawn in another way. */
   const lookOf = ({ id, kind, look }: KnownBody) =>
-    id === '' || kind === 'star' || kind === 'asteroid' ? null : (look ?? id);
+    id === '' || kind === 'star' || kind === 'black-hole' || kind === 'asteroid'
+      ? null
+      : (look ?? id);
   // Uploads happen in the frame loop, which has not started yet.
   const uploads = setInterval(() => store.upload(), 4);
   const globes = await Globes.load(bodies.map(lookOf), store, stage, noise, quality.segments);
@@ -467,7 +471,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         star.visible = readyStars.has(slot);
         star.setTemperature(temperature);
       } else {
-        colors[slot] = bodyColor(body.look ?? body.id);
+        colors[slot] = bodyColor(
+          body.kind === 'black-hole' ? 'black-hole' : (body.look ?? body.id),
+        );
         if (star) star.visible = false;
       }
       const planet = body.kind === 'moon' ? (world.scale.planets[slot] ?? -1) : slot;
@@ -547,6 +553,13 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (globe) globe.mesh.visible = mark.size > 0.4;
       // In cinematic mode, the asteroids of the belt are always visible as points.
       if (world.beltIndex(i) >= 0 && world.scale.mode === 'cinematic') return;
+      if (body.kind === 'black-hole') {
+        // A dark sphere, or a point when it would be too small.
+        const seen = mark.size > SMALLEST_RADIUS;
+        const radius = seen ? (radii[i] ?? 0) : SMALLEST_RADIUS * stage.pixelAngle * mark.distance;
+        spheres.add(...place(i), radius, seen ? [0, 0, 0] : (colors[i] ?? [1, 1, 1]), 1);
+        return;
+      }
       const smallest = SMALLEST_RADIUS * mark.visibility * stage.pixelAngle * mark.distance;
       // A point of light where the real size is too small to be seen, or its surface is not ready.
       const drawn = body.kind === 'star' ? readyStars.has(i) : body.kind === 'asteroid' || !!globe;
@@ -754,6 +767,22 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     });
   };
 
+  const [rightward, upward] = [new Vector3(), new Vector3()];
+  /** The edge of each black hole, and the distances that matter around it. */
+  const drawHoles = () => {
+    holeMarks.begin();
+    rightward.setFromMatrixColumn(stage.eye.matrixWorld, 0);
+    upward.setFromMatrixColumn(stage.eye.matrixWorld, 1);
+    const axes = [rightward.toArray(), upward.toArray()] as const;
+    bodies.forEach((body, i) => {
+      const mark = marks[i];
+      if (body.kind !== 'black-hole' || !mark?.inFront || mark.size <= SMALLEST_RADIUS) return;
+      const { pole: normal } = body.rotation;
+      holeMarks.add(place(i), radii[i] ?? 0, mark.size, normal, axes, !explorer.clean);
+    });
+    holeMarks.finish();
+  };
+
   const drawOrbits = () => {
     orbits.begin();
     orbits.mesh.visible = !explorer.clean;
@@ -924,6 +953,13 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       }
     }
     drawBalance();
+    for (const { text, place: at, opacity } of holeMarks.notes) {
+      spot.set(...at).applyMatrix4(stage.eye.matrixWorldInverse);
+      if (opacity < 0.5 || spot.z >= 0) continue;
+      spot.applyMatrix4(stage.eye.projectionMatrix);
+      const x = (spot.x * 0.5 + 0.5) * stage.width + 6;
+      notes.push({ text, x, y: (0.5 - spot.y * 0.5) * stage.height });
+    }
     launchLines.finish();
   };
 
@@ -1084,6 +1120,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     noise.dispose();
     orbits.dispose();
     launchLines.dispose();
+    holeMarks.dispose();
     globes.dispose();
     for (const rock of rocks) rock?.dispose();
     belt.dispose();
@@ -1148,6 +1185,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       measureBodies();
       store.upload();
       drawBodies(frame.delta);
+      drawHoles();
       drawRocks();
       drawBelt(frame.delta);
       drawOrbits();

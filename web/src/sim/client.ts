@@ -249,6 +249,7 @@ export class SimulationClient {
       duration: message.duration,
       physicsTime: message.physicsTime,
       energy: message.energy,
+      warnings: message.warnings,
       momentum: message.momentum,
       angularMomentum: message.angularMomentum,
       collisions: message.collisions,

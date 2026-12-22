@@ -13,10 +13,31 @@ import { FieldPlane } from './plane';
 
 const DEGREE = Math.PI / 180;
 /** Lines of a star, of a planet and of a moon, with the first density. */
-const LINES = { star: 84, planet: 34, 'dwarf-planet': 20, moon: 14, asteroid: 14 } as const;
+const LINES = {
+  star: 84,
+  'black-hole': 84,
+  planet: 34,
+  'dwarf-planet': 20,
+  moon: 14,
+  asteroid: 14,
+} as const;
 /** Length of the lines, in visible radii. In real scale, planets are much smaller than their field. */
-const REACH = { star: 420, planet: 34, 'dwarf-planet': 26, moon: 9, asteroid: 9 } as const;
-const REAL_REACH = { star: 9000, planet: 160, 'dwarf-planet': 80, moon: 24, asteroid: 24 } as const;
+const REACH = {
+  star: 420,
+  'black-hole': 420,
+  planet: 34,
+  'dwarf-planet': 26,
+  moon: 9,
+  asteroid: 9,
+} as const;
+const REAL_REACH = {
+  star: 9000,
+  'black-hole': 2000,
+  planet: 160,
+  'dwarf-planet': 80,
+  moon: 24,
+  asteroid: 24,
+} as const;
 /** Turns of the light along the lines in each second. */
 const FLOW = 0.16;
 

@@ -10,6 +10,7 @@
 #define GEODESIC_SRC_IAS15_H
 
 #include "geodesic/geodesic.h"
+#include "hole.h"
 
 #include <stdbool.h>
 
@@ -49,6 +50,8 @@ typedef struct {
     double *mass;
     flattened_body *flattened;
     int32_t flattened_count;
+    hole_body *holes;
+    int32_t hole_count;
     double *x, *x_low; /* the low parts hold what does not fit in the high ones */
     double *v, *v_low;
     double *a;
@@ -87,10 +90,10 @@ void ias15_copy(ias15 *target, const ias15 *source);
 
 /*
  * Starts again from the given state, which must fit in the reserved room. There is one shape for
- * each body, with radius zero for spheres.
+ * each body, with radius zero for spheres, and the matter tells which ones are black holes.
  */
 void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT],
-                 const geo_shape *shapes);
+                 const geo_shape *shapes, const geo_matter *matter);
 
 /* The constants of a shape for a body of the given mass. The length of its pole must be one. */
 flattened_body describe_flattening(const geo_shape *shape, double mass, int32_t index);

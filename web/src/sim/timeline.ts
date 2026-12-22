@@ -14,6 +14,8 @@ export interface TimedState {
   readonly energy: number;
   readonly momentum: Triple;
   readonly angularMomentum: Triple;
+  /** Bits of `WARNINGS`. */
+  readonly warnings: number;
   readonly collisions: readonly Collision[];
   readonly buffer: ArrayBuffer;
   /** Positions and velocities, see `StateMessage.buffer`. */

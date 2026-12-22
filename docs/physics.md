@@ -88,6 +88,7 @@ Approximations:
 
 - outside of a body, the attraction is `G M / r²` towards its center, and the potential is `-G M / r`;
 - inside, both are the ones of a sphere of uniform density. Therefore they have a limit, and no value is infinite;
+- around a black hole, the attraction is the one of [its model](#black-hole) for a body at rest, and falls to zero at the horizon;
 - the flattening of planets is not included. On the surface of Saturn, the most flattened one, it would change the attraction by some percent.
 
 The views of gravity show these values, see [Rendering](rendering.md#gravity). They are Newtonian: they are not a calculation of curved spacetime.
@@ -132,6 +133,14 @@ The black hole does not rotate. Motion around it uses the generalized Newtonian 
 - the pericenter advance of elliptical-like orbits;
 - the innermost stable, marginally bound and photon circular orbits.
 
+The acceleration of a body at `x` with velocity `v`, both relative to the hole, is
+
+```
+a = -GM x / r³ (1 - rs/r)² + rs (x·v) / (r² (r - rs)) v - 3/2 rs |x × v|² / r⁵ x
+```
+
+It depends on the velocity. The first term alone is Newton's attraction, weaker close to the horizon. `core/src/hole.h` has only the difference with Newton, written so that it keeps its digits far away, where it is a small number. The code was written from the paper.
+
 Orbital frequencies have errors below 6%, according to the paper.
 
 | Reference value, with `rs = 2GM/c²` | Radius |
@@ -140,6 +149,26 @@ Orbital frequencies have errors below 6%, according to the paper.
 | Photon orbit | `1.5 rs` |
 | Marginally bound orbit | `2 rs` |
 | Innermost stable circular orbit | `3 rs` |
+
+### How it takes part
+
+A black hole is a massive body with the material `GEO_BLACK_HOLE`. Its radius always follows its mass.
+
+- **Every body feels it at any distance.** There is no border where the force changes: far away, the difference with Newton disappears by itself. At 10,000 `rs` it is 2 parts in 10,000 for a body at rest, and half of 1 part in 10,000 in a circular orbit.
+- **The hole receives the opposite force**, so the total momentum never changes, also with a star of similar mass. Between two holes, the lighter one is the body that moves around the other one.
+- **Energy and angular momentum** have the terms of the model. For a body with mass `m`, position `r` and radial and transverse speeds `u` and `w`, the energy is `m/2 (u² / (1 - rs/r)² + w² / (1 - rs/r)) - GMm/r`, and the angular momentum is `m r w / (1 - rs/r)`. Both are constant for bodies that are light next to the hole.
+- All other attractions are Newtonian and are added to it.
+- The gravity of the views is the one of a body at rest: `GM/r² (1 - rs/r)²`, with the potential `-GM/r`.
+
+### Where it is not exact
+
+The model belongs to one black hole and to bodies that are light next to it. `geo_check_validity` looks at the current state, and the page shows a warning while one of these is true:
+
+| Warning | When |
+|---|---|
+| Two black holes of similar mass | The lighter one has more than 1% of the mass of the other one, at any distance. Real ones would also lose energy with gravitational waves |
+| Something heavy close to a black hole | More than 1% of its mass, closer than 1,000 `rs`. The momentum is still conserved. The energy and the orbits are only similar to the real ones |
+| Something massive and too fast | A kinetic energy at a large distance over 10% of `mc²`. The model is exact for the shape of the path at any energy, and its time is not |
 
 In this description, time belongs to a distant observer, so a falling body slows down as it approaches the horizon. The simulation captures it slightly outside the horizon and adds its mass and momentum to the black hole.
 

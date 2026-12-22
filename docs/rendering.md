@@ -302,7 +302,13 @@ Between two bodies whose masses differ less than 20 times, a mark shows the plac
 
 ### Black hole
 
-For Phase 6, the law of the attraction is in two functions only: `attract` in the first file and `attraction` in the second one.
+`attract` and `attraction` know a black hole by its radius, because no other body is as small as its own horizon. Its well has a limit of 40 radii (`wellWidth`): the potential of the horizon is the same for every mass and would give 236 radii, wider than the whole inner system. So the wells of two black holes can only be compared by the size of their horizons, and the page still says that the grid is not real space.
+
+## Black hole, until its final image
+
+A dark sphere with the size of the horizon and a line on its edge, and three circles on the plane of its axis: the photon sphere (1.5 `rs`), the capture radius of what falls from far away (2 `rs`) and the last stable orbit (3 `rs`). `web/src/render/technical/hole-marks.ts` draws them. Phase 7 replaces this with the bent light.
+
+In cinematic scale, a black hole with less than 4.3 million solar masses is enlarged: its visible radius grows with the mass to the power of 0.08, from 0.027 AU for 2.5 Suns to 0.085 AU. From there, it has its real size in both scales.
 
 ## Technical view
 

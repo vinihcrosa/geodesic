@@ -18,6 +18,7 @@ function createState(bodies: BodyList, time: number, values: Float64Array): Time
     duration: 1,
     physicsTime: 0,
     energy: 0,
+    warnings: 0,
     momentum: [0, 0, 0],
     angularMomentum: [0, 0, 0],
     collisions: [],

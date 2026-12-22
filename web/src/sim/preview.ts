@@ -8,7 +8,7 @@ import {
   type CoreExports,
 } from './core';
 import type { PathImpact, PathMessage, PathQuery, Triple } from './messages';
-import { buildSystem, setTraits, takeCollisions, toArray } from './runner';
+import { buildSystem, setMatter, setTraits, takeCollisions, toArray } from './runner';
 import { check } from './snapshot';
 
 /** Values of each point of a path: time in days, and place relative to the reference in AU. */
@@ -43,7 +43,7 @@ export class PathFinder {
     this.query = query;
     this.memory = new CoreMemory(core);
     const { memory } = this;
-    const { system, body, kind, traits } = query;
+    const { system, body, kind, traits, matter } = query;
     this.simulation = buildSystem(core, memory, { ...system, collisions: false });
     this.id = memory.withBodies(1, (address) => {
       memory.write(address, toArray(body));
@@ -51,6 +51,7 @@ export class PathFinder {
       return check(core.geo_add_many(this.simulation, type, 1, address));
     });
     setTraits(core, memory, this.simulation, this.id, [traits]);
+    setMatter(core, memory, this.simulation, this.id, [matter]);
     // The first impact ends the path, so nobody has to calculate its result.
     check(core.geo_set_collisions(this.simulation, REPORT_COLLISIONS));
     this.record();

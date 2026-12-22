@@ -37,7 +37,7 @@ async function checkValues(backend) {
       { timeout: 60_000 },
     );
     const checks = JSON.parse(await handle.jsonValue());
-    expect(`${backend}: the comparison ran`, checks.length === 8);
+    expect(`${backend}: the comparison ran`, checks.length === 9);
     for (const { name, places, exact, attraction, potential } of checks) {
       const percent = (value) => `${(100 * value).toFixed(4)}%`;
       const detail = `${places} places, attraction ${percent(attraction)}, potential ${percent(potential)}`;

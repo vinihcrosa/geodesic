@@ -1,5 +1,6 @@
 #include "simulation.h"
 
+#include "hole.h"
 #include "memory.h"
 
 #include <math.h>
@@ -75,14 +76,15 @@ static double seen_radius(const geo_traits *traits, double radius) {
     return traits->seen_scale > 0.0 ? traits->seen_scale * pow(radius, traits->seen_power) : radius;
 }
 
-/* Writes the values of a body. Its traits must be there already. */
+/* Writes the values of a body. Its traits and matter must be there already. */
 static void write_body(body_set *set, int32_t index, const geo_body *b) {
-    const double values[GEO_FIELD_COUNT] = {b->x,  b->y,  b->z,    b->vx,
-                                            b->vy, b->vz, b->mass, b->radius};
+    const double radius =
+        set->matter[index].material == GEO_BLACK_HOLE ? horizon_radius(b->mass) : b->radius;
+    const double values[GEO_FIELD_COUNT] = {b->x, b->y, b->z, b->vx, b->vy, b->vz, b->mass, radius};
     for (int32_t f = 0; f < GEO_FIELD_COUNT; ++f) {
         set->fields[f][index] = values[f];
     }
-    set->contact[index] = seen_radius(&set->traits[index], b->radius);
+    set->contact[index] = seen_radius(&set->traits[index], radius);
 }
 
 static geo_body read_body(const body_set *set, int32_t index) {
@@ -454,6 +456,9 @@ geo_status geo_set_kind(geo_simulation *s, int32_t id, geo_kind kind) {
     }
     const body_set *from = &s->sets[old];
     body_set *to = &s->sets[kind];
+    if (from->matter[index].material == GEO_BLACK_HOLE) {
+        return GEO_ERROR_INVALID_ARGUMENT; /* it always attracts */
+    }
     if (to->count == MAX_COUNT[kind]) {
         return GEO_ERROR_TOO_MANY_BODIES;
     }
@@ -503,6 +508,9 @@ geo_status geo_set_shape(geo_simulation *s, int32_t id, const geo_shape *shape) 
         return GEO_ERROR_NOT_FOUND;
     }
     if (kind != GEO_MASSIVE) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    if (shape && s->sets[kind].matter[index].material == GEO_BLACK_HOLE) {
         return GEO_ERROR_INVALID_ARGUMENT;
     }
     update_all_fields(s);
@@ -583,13 +591,25 @@ geo_status geo_set_matter(geo_simulation *s, int32_t first_id, int32_t count,
         const double *spin = matter[i].spin;
         const int32_t material = (int32_t)matter[i].material;
         if (!in_range(spin[0]) || !in_range(spin[1]) || !in_range(spin[2]) || material < 0 ||
-            material >= GEO_MATERIAL_COUNT) {
+            material >= GEO_MATERIAL_COUNT || (material == GEO_BLACK_HOLE && kind != GEO_MASSIVE)) {
             return GEO_ERROR_INVALID_ARGUMENT;
         }
     }
     for (int32_t i = 0; i < count; ++i) {
         (void)locate_body(s, first_id + i, &kind, &index);
-        s->sets[kind].matter[index] = matter[i];
+        body_set *set = &s->sets[kind];
+        const bool was_hole = set->matter[index].material == GEO_BLACK_HOLE;
+        const bool is_hole = matter[i].material == GEO_BLACK_HOLE;
+        if (was_hole != is_hole) { /* its attraction changes */
+            update_all_fields(s);
+            mark_edited(s, kind);
+        }
+        set->matter[index] = matter[i];
+        if (is_hole && !was_hole) {
+            const geo_body body = read_body(set, index);
+            write_body(set, index, &body);
+            s->shapes[index] = (geo_shape){0};
+        }
     }
     ++s->revision;
     return GEO_OK;
@@ -632,7 +652,84 @@ const int32_t *geo_ids(const geo_simulation *s, geo_kind kind) {
     return s && is_kind(kind) ? s->sets[kind].ids : NULL;
 }
 
+/* ------------------------------------------------------------ black holes */
+
+double geo_horizon_radius(double mass) { return horizon_radius(mass); }
+
+static bool is_hole(const body_set *set, int32_t index) {
+    return set->matter[index].material == GEO_BLACK_HOLE && set->fields[GEO_MASS][index] > 0.0;
+}
+
+/* True if the body `j` moves around the hole `h` in the model, and not the opposite. */
+static bool moves_around(const body_set *massive, int32_t h, int32_t j) {
+    const double *mass = massive->fields[GEO_MASS];
+    return j != h && (!is_hole(massive, j) || mass[j] < mass[h] || (mass[j] == mass[h] && h < j));
+}
+
+/* From the first body to the second one. */
+static void relative(const geo_body *from, const geo_body *to, double x[3], double v[3]) {
+    x[0] = to->x - from->x;
+    x[1] = to->y - from->y;
+    x[2] = to->z - from->z;
+    v[0] = to->vx - from->vx;
+    v[1] = to->vy - from->vy;
+    v[2] = to->vz - from->vz;
+}
+
+#define HEAVY 0.01       /* compared with the hole */
+#define NEAR_HOLE 1000.0 /* in horizon radii */
+#define FAST 0.1         /* energy, compared with the mass times c^2 */
+
+int32_t geo_check_validity(geo_simulation *s) {
+    if (!s) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    update_fields(s, GEO_MASSIVE);
+    const body_set *massive = &s->sets[GEO_MASSIVE];
+    int32_t warnings = 0;
+    for (int32_t h = 0; h < massive->count; ++h) {
+        if (!is_hole(massive, h)) {
+            continue;
+        }
+        const geo_body hole = read_body(massive, h);
+        for (int32_t j = 0; j < massive->count; ++j) {
+            if (!moves_around(massive, h, j)) {
+                continue;
+            }
+            const geo_body b = read_body(massive, j);
+            double x[3];
+            double v[3];
+            relative(&hole, &b, x, v);
+            const double r = sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
+            const bool heavy = b.mass > HEAVY * hole.mass;
+            if (heavy && is_hole(massive, j)) {
+                warnings |= GEO_COMPARABLE_HOLES;
+            } else if (heavy && r < NEAR_HOLE * hole.radius) {
+                warnings |= GEO_HEAVY_COMPANION;
+            }
+            const double energy = 0.5 * (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) +
+                                  hole_energy(hole.radius, x, v) - GEO_G * hole.mass / r;
+            if (energy > FAST * GEO_SPEED_OF_LIGHT * GEO_SPEED_OF_LIGHT) {
+                warnings |= GEO_TOO_FAST;
+            }
+        }
+    }
+    return warnings;
+}
+
 /* ----------------------------------------------------------------- totals */
+
+/* Adds the terms of the model of a black hole, for a body that moves around it. */
+static void add_hole_terms(const geo_body *hole, const geo_body *b, geo_totals *t) {
+    double x[3];
+    double v[3];
+    relative(hole, b, x, v);
+    t->kinetic_energy += b->mass * hole_energy(hole->radius, x, v);
+    const double extra = b->mass * hole_momentum_factor(hole->radius, x);
+    t->angular_momentum[0] += extra * (x[1] * v[2] - x[2] * v[1]);
+    t->angular_momentum[1] += extra * (x[2] * v[0] - x[0] * v[2]);
+    t->angular_momentum[2] += extra * (x[0] * v[1] - x[1] * v[0]);
+}
 
 /* Potential of the massive bodies from index `first` at the position of b. */
 static double potential_at(const body_set *massive, int32_t first, const geo_body *b) {
@@ -689,6 +786,13 @@ geo_status geo_calculate_totals(geo_simulation *s, geo_kind kind, geo_totals *to
         if (kind == GEO_MASSIVE && s->shapes[i].radius > 0.0) {
             t.potential_energy += flattening_energy(s, i);
         }
+        const body_set *massive = &s->sets[GEO_MASSIVE];
+        for (int32_t h = 0; h < massive->count; ++h) {
+            if (is_hole(massive, h) && (kind == GEO_SMALL || moves_around(massive, h, i))) {
+                const geo_body hole = read_body(massive, h);
+                add_hole_terms(&hole, &b, &t);
+            }
+        }
     }
     *totals = t;
     return GEO_OK;
@@ -717,11 +821,14 @@ geo_status geo_calculate_field(geo_simulation *s, int32_t count, const double *p
             const double r = sqrt(dx * dx + dy * dy + dz * dz);
             const double gm = GEO_G * m.mass;
             if (r > m.radius) {
-                const double f = gm / (r * r * r);
+                const double gap = is_hole(massive, j) ? 1.0 - m.radius / r : 1.0;
+                const double f = gm / (r * r * r) * gap * gap;
                 sum[0] += f * dx;
                 sum[1] += f * dy;
                 sum[2] += f * dz;
                 sum[3] -= gm / r;
+            } else if (is_hole(massive, j)) {
+                sum[3] -= gm / m.radius;
             } else if (m.radius > 0.0) {
                 const double f = gm / (m.radius * m.radius * m.radius);
                 sum[0] += f * dx;

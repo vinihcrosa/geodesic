@@ -172,7 +172,9 @@ export function measureImpact({ collision, seen }: Impact) {
   const hot = smooth(1.5, 9, speed / KILOMETER_PER_SECOND);
   /** From an impact that changes a region to one that changes the world. */
   const violence = hot * smooth(-4.5, -1.7, Math.log10(Math.max(share, 1e-30)));
-  const fluid = materials.map((material) => material === 'gas' || material === 'plasma');
+  const fluid = materials.map(
+    (material) => material === 'gas' || material === 'plasma' || material === 'hole',
+  );
   const angles = ([0, 1] as const).map((i) => {
     const other = i === 0 ? 1 : 0;
     const own = radii[i];

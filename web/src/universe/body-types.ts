@@ -1,4 +1,4 @@
-import { GRAVITY } from '../sim/core';
+import { GRAVITY, horizonRadius } from '../sim/core';
 import type { KnownBody } from '../sim/systems';
 
 const KILOGRAM = 1 / 1.988_41e30;
@@ -11,16 +11,16 @@ const HOUR = 1 / 24;
 export interface BodyType {
   readonly id: string;
   readonly name: string;
-  readonly group: 'Asteroids' | 'Planets' | 'Stars';
+  readonly group: 'Asteroids' | 'Planets' | 'Stars' | 'Black holes';
   /** What the user has to know to choose it. */
   readonly summary: string;
-  readonly kind: 'asteroid' | 'planet' | 'star';
+  readonly kind: 'asteroid' | 'planet' | 'star' | 'black-hole';
   /** The body whose surface it has. */
   readonly look?: string;
   /** In solar masses and AU. */
   readonly mass: number;
   readonly radius: number;
-  /** Duration of a turn, in days. */
+  /** Duration of a turn, in days. Infinite when it does not rotate. */
   readonly day: number;
   /** Names for the first ones, from bodies that people imagined or looked for. */
   readonly names: readonly string[];
@@ -153,6 +153,28 @@ export const BODY_TYPES: readonly BodyType[] = [
     day: 4,
     names: ['Achernar', 'Spica', 'Mintaka'],
   },
+  {
+    id: 'small-hole',
+    name: 'Small black hole',
+    group: 'Black holes',
+    summary: 'What a large star leaves: 10 Suns, 60 km',
+    kind: 'black-hole',
+    mass: 10,
+    radius: horizonRadius(10),
+    day: Infinity,
+    names: ['Erebus', 'Nyx', 'Tartarus'],
+  },
+  {
+    id: 'giant-hole',
+    name: 'Giant black hole',
+    group: 'Black holes',
+    summary: 'As in our galaxy, 4.3 million Suns',
+    kind: 'black-hole',
+    mass: 4.3e6,
+    radius: horizonRadius(4.3e6),
+    day: Infinity,
+    names: ['Chaos', 'Abzu', 'Ginnungagap'],
+  },
 ];
 
 /** A body of some type without a place yet. `taken` has the names that already exist. */
@@ -181,6 +203,13 @@ export function createBody(type: BodyType, id: string, taken: ReadonlySet<string
       speed: (2 * Math.PI) / day,
     },
   };
+}
+
+/** Speed of a circular orbit around a black hole, in the model of the core. In AU per day. */
+export function holeOrbitSpeed(distance: number, mass: number): number {
+  const u = horizonRadius(mass) / distance;
+  // Closer than 1.5 radii there is none.
+  return (circularSpeed(distance, mass) * (1 - u)) / Math.sqrt(Math.max(1 - 1.5 * u, 0.01));
 }
 
 /** Speed of a circular orbit, in AU per day. */

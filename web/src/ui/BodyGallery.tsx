@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { BODY_TYPES, type BodyType } from '../universe/body-types';
 import { swatch } from './swatch';
 
-const GROUPS = ['Planets', 'Stars', 'Asteroids'] as const;
+const GROUPS = ['Planets', 'Stars', 'Black holes', 'Asteroids'] as const;
 
 /** The types of bodies that the user can add, in place of the details. */
 export function BodyGallery({

@@ -3,6 +3,7 @@ import { airHeight } from '../render/bodies/air';
 import measured from '../data/measured-asteroids.json';
 import { SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
+import { horizonRadius } from '../sim/core';
 import { Belt, LARGEST_BELT, loadBelt, loadNames, type AsteroidData } from '../sim/belt';
 import { findParent, readAny, type BodyReading } from '../sim/diagnostics';
 import { interpolatePositions } from '../sim/interpolate';
@@ -99,6 +100,9 @@ const ARRIVAL_ELEVATION = 11 * DEGREE;
 /** The rings of Saturn are the main thing to see there: how open they are on arrival, and from where. */
 const RINGS_OPEN = Math.sin(17 * DEGREE);
 const RINGS_VIEW = 6.4;
+/** The marks around a black hole reach three radii, and are seen from above. */
+const HOLE_VIEW = 13;
+const HOLE_ELEVATION = 24 * DEGREE;
 
 /**
  * Elevation of the camera, at some azimuth, that shows the side of the rings that has light, open by
@@ -657,16 +661,24 @@ export class World {
         elevation ??
         (body?.id === 'saturn'
           ? ringElevation(body.rotation.pole, [x, y, z], light + phase)
-          : ARRIVAL_ELEVATION),
-      distance:
-        (this.radii[index] ?? 0) *
-        (distance ?? (body?.id === 'saturn' ? RINGS_VIEW : CLOSE_VIEW * this.fitting(index))),
+          : body?.kind === 'black-hole'
+            ? HOLE_ELEVATION
+            : ARRIVAL_ELEVATION),
+      distance: (this.radii[index] ?? 0) * (distance ?? this.closeView(index)),
     };
+  }
+
+  /** Distance of the camera when it arrives at a body, in radii. */
+  private closeView(index: number): number {
+    const body = this.bodies[index];
+    if (body?.kind === 'black-hole') return HOLE_VIEW;
+    return body?.id === 'saturn' ? RINGS_VIEW : CLOSE_VIEW * this.fitting(index);
   }
 
   /** The star that gives most of the light to a body, or the body itself when it has its own. */
   private lampOf(index: number): number {
-    if (this.bodies[index]?.kind === 'star') return index;
+    const kind = this.bodies[index]?.kind;
+    if (kind === 'star' || kind === 'black-hole') return index;
     const distance = (slot: number) =>
       [0, 1, 2].reduce(
         (sum, k) =>
@@ -708,7 +720,8 @@ export class World {
   /** True when the camera is so far from the star in the center that it sees the whole system. */
   get wide(): boolean {
     const { focus, distance } = this.navigator;
-    return focus === this.heart && distance > Math.max(SYSTEM_VIEW, 9 * (this.radii[focus] ?? 0));
+    const own = this.bodies[focus]?.kind === 'black-hole' ? 2 * HOLE_VIEW : 9;
+    return focus === this.heart && distance > Math.max(SYSTEM_VIEW, own * (this.radii[focus] ?? 0));
   }
 
   /** Shows all the planets. */
@@ -1009,7 +1022,8 @@ export class World {
         'added',
       ),
     );
-    return { slots: kept, system: describeSystem(massive, new Float64Array(0), traits) };
+    const matter = kept.map((slot) => matterOf(roster.bodies[slot] ?? NOBODY));
+    return { slots: kept, system: describeSystem(massive, new Float64Array(0), traits, matter) };
   }
 
   /** With which radius a new body collides. `center` is an identifier of its simulation. */
@@ -1025,7 +1039,10 @@ export class World {
       const old = roster.bodies[slot];
       if (!old || !state || id === 0) throw new Error('This body does not exist anymore');
       const reading = this.read(state, slot);
-      const growth = (values.radius ?? old.radius) / old.radius;
+      const mass = values.mass ?? old.mass;
+      const hole = old.kind === 'black-hole';
+      const radius = hole ? horizonRadius(mass) : (values.radius ?? old.radius);
+      const growth = radius / old.radius;
       const [a, b, c] = old.axes;
       let body: KnownBody = {
         ...old,
@@ -1033,6 +1050,7 @@ export class World {
         velocity: reading.velocity,
         axes: [a * growth, b * growth, c * growth],
         ...values,
+        radius,
       };
       const law = roster.laws[slot] ?? ASTEROID_LAW;
       const rock = roster.rocks[slot] ?? -1;
@@ -1202,7 +1220,15 @@ const value = <T>(v: T) => ({ value: v, measured: false });
 /** A new fragment is angular, also when it is so large that gravity will make it round. */
 const LARGEST_ANGULAR = 100;
 /** Ice is much brighter than rock. */
-const FRAGMENT_ALBEDO = { rock: 0.18, carbon: 0.06, metal: 0.16, ice: 0.5, gas: 0.3, plasma: 0.5 };
+const FRAGMENT_ALBEDO = {
+  rock: 0.18,
+  carbon: 0.06,
+  metal: 0.16,
+  ice: 0.5,
+  gas: 0.3,
+  plasma: 0.5,
+  hole: 0,
+};
 
 /** Data of a fragment, in the form of the ones of the belt. */
 function describeFragment({ radius, material }: Fragment): AsteroidData {

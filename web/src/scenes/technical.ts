@@ -48,7 +48,14 @@ import { formatDistance } from '../ui/format';
 type LinearColor = readonly [number, number, number];
 
 /** Smallest radius of each kind of body on the page, in pixels. */
-const MARKER_RADIUS = { star: 9, planet: 5, 'dwarf-planet': 3.5, moon: 3, asteroid: 3 } as const;
+const MARKER_RADIUS = {
+  star: 9,
+  'black-hole': 7,
+  planet: 5,
+  'dwarf-planet': 3.5,
+  moon: 3,
+  asteroid: 3,
+} as const;
 /** An orbit appears when its radius on the page is between these values, in pixels. */
 const HIDDEN_ORBIT = 9;
 const VISIBLE_ORBIT = 22;

@@ -1,8 +1,14 @@
 /** Interface version this application was written for. Must match geodesic.h. */
-const INTERFACE_VERSION = 12;
+const INTERFACE_VERSION = 13;
 
 /** Gravitational constant in AU, days and solar masses. Must match GEO_G. */
 export const GRAVITY = 2.9591220828559115e-4;
+
+/** Speed of light in AU per day. Must match GEO_SPEED_OF_LIGHT. */
+export const LIGHT_SPEED = 173.1446326742403;
+
+/** Radius of the horizon of a black hole with this mass, in AU, as `geo_horizon_radius`. */
+export const horizonRadius = (mass: number): number => (2 * GRAVITY * mass) / LIGHT_SPEED ** 2;
 
 /** Kinds of bodies, as in geo_kind. */
 export const MASSIVE = 0;
@@ -95,6 +101,7 @@ export interface CoreExports {
   readonly geo_field: (simulation: number, kind: Kind, field: number) => number;
   readonly geo_ids: (simulation: number, kind: Kind) => number;
   readonly geo_calculate_totals: (simulation: number, kind: Kind, totals: number) => number;
+  readonly geo_check_validity: (simulation: number) => number;
   readonly geo_calculate_field: (
     simulation: number,
     count: number,

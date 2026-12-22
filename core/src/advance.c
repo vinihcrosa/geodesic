@@ -56,7 +56,8 @@ static void apply_edits(geo_simulation *s) {
     /* Changing only small bodies does not touch the massive ones, whose trajectory stays exactly
      * the same. */
     if (massive->edited) {
-        ias15_start(&s->massive, s->time, massive->count, massive->fields, s->shapes);
+        ias15_start(&s->massive, s->time, massive->count, massive->fields, s->shapes,
+                    massive->matter);
     }
     const attractors attracting = attractors_of(s);
     leapfrog_start(&s->small, s->time, small->count, small->fields, &attracting);

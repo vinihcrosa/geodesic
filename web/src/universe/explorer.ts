@@ -1,6 +1,6 @@
 import type { AsteroidData } from '../sim/belt';
 import { GRAVITY } from '../sim/core';
-import { ORBIT_VALUES } from '../sim/messages';
+import { ORBIT_VALUES, WARNINGS, type Warning } from '../sim/messages';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import { meanSpacing, planTour } from './belt-tour';
@@ -149,6 +149,12 @@ export class Explorer {
   }
 
   /** Index of the heaviest body, in the center of the system. */
+  /** Why the motion around a black hole is not exact now. */
+  get warnings(): readonly Warning[] {
+    const bits = this.world.state?.warnings ?? 0;
+    return WARNINGS.filter((_, i) => (bits >> i) & 1);
+  }
+
   get heart(): number {
     return this.world.heart;
   }

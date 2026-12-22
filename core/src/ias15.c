@@ -68,7 +68,8 @@ bool ias15_reserve(ias15 *s, int32_t bodies) {
     if (!storage) {
         return false;
     }
-    if (!resize_array((void **)&s->flattened, (size_t)capacity, sizeof(flattened_body))) {
+    if (!resize_array((void **)&s->flattened, (size_t)capacity, sizeof(flattened_body)) ||
+        !resize_array((void **)&s->holes, (size_t)capacity, sizeof(hole_body))) {
         free(storage);
         return false;
     }
@@ -82,6 +83,7 @@ bool ias15_reserve(ias15 *s, int32_t bodies) {
 void ias15_free(ias15 *s) {
     free(s->storage);
     free(s->flattened);
+    free(s->holes);
 }
 
 static double *segment_values(const ias15 *s, int32_t slot) {
@@ -95,6 +97,7 @@ void ias15_copy(ias15 *target, const ias15 *source) {
 
     target->count = source->count;
     target->flattened_count = source->flattened_count;
+    target->hole_count = source->hole_count;
     target->minimum_step = source->minimum_step;
     target->force = source->force;
     target->force_context = source->force_context;
@@ -111,6 +114,7 @@ void ias15_copy(ias15 *target, const ias15 *source) {
     memcpy(target->mass, source->mass, n * sizeof(double));
     memcpy(target->flattened, source->flattened,
            (size_t)source->flattened_count * sizeof(flattened_body));
+    memcpy(target->holes, source->holes, (size_t)source->hole_count * sizeof(hole_body));
     memcpy(target->strength, source->strength, n * sizeof(double));
     for (size_t i = 0; i < sizeof targets / sizeof *targets; ++i) {
         memcpy(targets[i], sources[i], 3 * n * sizeof(double));
@@ -247,10 +251,14 @@ static void accelerate(const ias15 *s, double time, const double *x, const doubl
     for (int32_t k = 0; k < s->flattened_count; ++k) {
         attract_flattened(&s->flattened[k], s->count, s->mass, x, s->pull, a);
     }
+    attract_to_holes(s->hole_count, s->holes, s->count, s->mass, x, v, a);
     if (s->force) {
         s->force(s->force_context, time, s->count, s->mass, x, v, a);
     }
 }
+
+/* True if the velocities change the acceleration. */
+static bool needs_velocity(const ias15 *s) { return s->force || s->hole_count > 0; }
 
 /*
  * Acceleration at the end of a step, with two measures used to choose the next one: how strongly
@@ -285,8 +293,8 @@ static void accelerate_and_measure(const ias15 *s, double time, const double *x,
             }
         }
     }
-    if (s->force) {
-        /* External forces are only known through the total. */
+    if (needs_velocity(s)) {
+        /* These forces are only known through the total. */
         for (int32_t i = 0; i < n; ++i) {
             const double total =
                 sqrt(a[i] * a[i] + a[n + i] * a[n + i] + a[2 * n + i] * a[2 * n + i]);
@@ -398,7 +406,7 @@ static bool solve_series(ias15 *s, double dt) {
                 s->trial_x[i] =
                     s->x[i] + (s->x_low[i] + displacement(s->trial_b, i, s->v[i], s->a[i], h, dt));
             }
-            if (s->force) {
+            if (needs_velocity(s)) {
                 for (int32_t i = 0; i < 3 * s->count; ++i) {
                     s->trial_v[i] =
                         s->v[i] + (s->v_low[i] + velocity_change(s->trial_b, i, s->a[i], h, dt));
@@ -509,12 +517,27 @@ static bool try_step(ias15 *s, double dt, double *next_step, double *closest_rat
     return true;
 }
 
+/*
+ * Next to a black hole, light crosses its horizon in 2 G M / c^3: 10 microseconds for each solar
+ * mass. The shortest step has to allow a fast orbit there.
+ */
+#define HOLE_STEP 1e-4
+
+static double shortest_step(const ias15 *s) {
+    double shortest = s->minimum_step;
+    for (int32_t h = 0; h < s->hole_count; ++h) {
+        shortest = fmin(shortest, HOLE_STEP * s->holes[h].horizon / GEO_SPEED_OF_LIGHT);
+    }
+    return shortest;
+}
+
 geo_status ias15_step(ias15 *s) {
+    const double shortest = shortest_step(s);
     double dt = s->next_step;
     double next_step = dt;
     double closest_rate = 0.0;
     for (;;) {
-        if (!(dt >= s->minimum_step) || s->time.high + dt == s->time.high) {
+        if (!(dt >= shortest) || s->time.high + dt == s->time.high) {
             return GEO_ERROR_STEP_TOO_SMALL;
         }
         if (try_step(s, dt, &next_step, &closest_rate)) {
@@ -544,9 +567,10 @@ geo_status ias15_step(ias15 *s) {
 }
 
 void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT],
-                 const geo_shape *shapes) {
+                 const geo_shape *shapes, const geo_matter *matter) {
     s->count = count;
     s->flattened_count = 0;
+    s->hole_count = 0;
     s->time = (split_time){time, 0.0};
     s->segment_count = 0;
     s->last_step = 0.0;
@@ -563,6 +587,10 @@ void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_
     for (int32_t i = 0; i < count; ++i) {
         if (shapes[i].radius > 0.0 && s->mass[i] > 0.0) {
             s->flattened[s->flattened_count++] = describe_flattening(&shapes[i], s->mass[i], i);
+        }
+        if (matter[i].material == GEO_BLACK_HOLE && s->mass[i] > 0.0) {
+            s->holes[s->hole_count++] =
+                (hole_body){i, GEO_G * s->mass[i], horizon_radius(s->mass[i])};
         }
     }
     memset(s->x_low, 0, 3 * bytes);

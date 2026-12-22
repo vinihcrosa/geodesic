@@ -16,6 +16,7 @@ export function swatch({
   mass,
   radius,
 }: Pick<KnownBody, 'look' | 'kind' | 'mass' | 'radius'> & { id?: string }): string {
+  if (kind === 'black-hole') return toScreen(bodyColor(kind));
   if (kind === 'star' && id !== 'sun') return toScreen(starTint(temperatureOf({ mass, radius })));
   return toScreen(bodyColor(look ?? (kind === 'asteroid' && !id ? 'asteroid' : id)));
 }
