@@ -22,7 +22,8 @@
     "lint": "eslint . && prettier --check . && npm run lint:c",
     "lint:c": "node tools/lint-c.mjs",
     "format": "prettier --write . && node tools/lint-c.mjs --fix",
-    "screenshot": "node tools/screenshot.mjs"
+    "screenshot": "node tools/screenshot.mjs",
+    "benchmark": "node tools/benchmark.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

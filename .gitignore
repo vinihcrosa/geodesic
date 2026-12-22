@@ -24,3 +24,6 @@ test-results/
 
 # Generated from the C core by "npm run core"
 web/src/sim/generated/
+
+# Benchmark reports
+bench-results/

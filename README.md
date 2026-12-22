@@ -84,6 +84,7 @@ Open the address that Vite prints, usually <http://localhost:5173>.
 | `npm run lint` | Format, ESLint and the Clang static analyzer |
 | `npm run typecheck` | TypeScript |
 | `npm run format` | Formats C and TypeScript |
+| `npm run benchmark` | Measures a scene in Chrome, see [Performance](docs/performance.md) |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 
 ## Documentation
@@ -92,6 +93,7 @@ Open the address that Vite prints, usually <http://localhost:5173>.
 - [Architecture](docs/architecture.md): components, data flow and repository layout
 - [Physics](docs/physics.md): models, integrators, units and limits
 - [Rendering](docs/rendering.md): scale, materials, asteroids and the black hole
+- [Performance](docs/performance.md): how to measure and compare results
 - [Decisions](docs/decisions.md): what was chosen and why
 - [Contributing](CONTRIBUTING.md): how work is organized
 
