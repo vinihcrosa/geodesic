@@ -263,6 +263,18 @@ The version of #42, "High", 3024×1964, three capped runs of each case. The valu
 - An impact does not change the cost of the rest: the journey and the Earth are as fast as in Phase 3.
 - The first scene downloads 21.0 MB with its complete textures. The limit is 25 MB.
 
+### Views of gravity
+
+"High" quality, 3024×1964, capped, one run of 5 s for each case of #44. GPU times are medians and 95%, in ms.
+
+| Case | WebGL 2, no views | WebGL 2, lines and map | WebGPU, lines and map |
+|---|---|---|---|
+| The Earth, close | 10.9 / 12.0 | 12.2 / 14.1 | 10.8 / 12.9 |
+| A star passes by | | 9.2 / 10.0 | 7.7 / 8.3 |
+| Giant impact | | 10.8 / 11.5 | 8.3 / 8.7 |
+
+Every case ran at 59.8–60.0 FPS. The most lines at the same time follow the quality: 240 in "Low", 420 in "Medium" and 640 in the others.
+
 ### Asteroid prototype
 
 This scene of Phase 0 was replaced by the belt in #33. Its measurements stay for comparison.

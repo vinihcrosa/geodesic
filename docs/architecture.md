@@ -110,7 +110,7 @@ The camera is in `web/src/universe/navigator.ts`, in double precision and withou
 | `U` | Hide or show the interface, for clean images |
 | `Esc` | Stop the journey |
 
-The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real`, `temperature` (of the star, in kelvin), `encounter` (a ready-made scene, such as `giant-impact`) and `count` (asteroids of `encounter=rain`, up to 1,500).
+The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real`, `temperature` (of the star, in kelvin), `encounter` (a ready-made scene, such as `giant-impact`), `count` (asteroids of `encounter=rain`, up to 1,500), `field` (views of gravity, such as `lines,map`) and `lesson` (a small world that shows one idea about gravity, such as `two`).
 
 ## Interface
 

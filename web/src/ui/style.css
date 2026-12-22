@@ -1228,6 +1228,149 @@ button[aria-pressed='true'] {
   background: rgb(255 255 255 / 12%);
 }
 
+/* -------------------------------------------------------------- gravity */
+
+.gravity-bar {
+  position: absolute;
+  top: var(--edge);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.35rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  translate: -50% 0;
+}
+
+/* The path through the belt is under it. */
+.gravity-bar ~ .tour {
+  top: calc(var(--edge) + 4rem);
+}
+
+.gravity-views {
+  display: flex;
+  gap: 0.15rem;
+}
+
+.gravity-views button {
+  color: var(--muted);
+}
+
+.gravity-views button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+.gravity-legend {
+  position: relative;
+  width: 17rem;
+  height: 2rem;
+  margin: 0 1.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+
+.gravity-legend i {
+  position: absolute;
+  inset: 0.35rem 0 auto;
+  height: 0.4rem;
+  border-radius: 999px;
+}
+
+.gravity-legend span {
+  position: absolute;
+  bottom: 0;
+  translate: -50% 0;
+}
+
+.gravity-settings {
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: grid;
+  gap: 0.6rem;
+  width: 18rem;
+  border-radius: var(--radius);
+}
+
+.gravity-settings label {
+  display: grid;
+  grid-template-columns: 1fr 9rem;
+  align-items: center;
+}
+
+.gravity-settings input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.gravity-settings button {
+  justify-self: end;
+  background: rgb(255 255 255 / 12%);
+}
+
+.gravity-settings button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* The legend stays when the rest of the interface is hidden. */
+.gravity-corner {
+  position: absolute;
+  bottom: var(--edge);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.gravity-pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.gravity-pointer svg {
+  position: absolute;
+  top: -60px;
+  left: -60px;
+  width: 120px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.75;
+  filter: drop-shadow(0 0 3px #000);
+}
+
+.gravity-pointer p {
+  position: absolute;
+  top: 1.6rem;
+  left: 1.6rem;
+  width: max-content;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--panel);
+  color: #d5daea;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gravity-pointer.left p {
+  right: 1.6rem;
+  left: auto;
+}
+
+.gravity-pointer strong {
+  color: #fff;
+  font-weight: 600;
+}
+
+.gravity-pointer small {
+  display: block;
+  color: var(--muted);
+}
+
 .details small {
   display: block;
   color: var(--muted);
@@ -1253,6 +1396,11 @@ button[aria-pressed='true'] {
   border-radius: 50%;
   background: var(--panel);
   color: var(--muted);
+}
+
+.explorer > footer .round.panel[aria-pressed='true'] {
+  background: #2a2f3c;
+  color: #fff;
 }
 
 .explorer > footer .round.panel:hover,
@@ -1310,6 +1458,22 @@ button[aria-pressed='true'] {
 
   .explorer > header {
     max-height: calc(100% - 7rem);
+  }
+
+  .gravity-bar {
+    top: auto;
+    bottom: 5.25rem;
+    left: var(--edge);
+    translate: 0;
+  }
+
+  .gravity-bar ~ .tour {
+    top: var(--edge);
+  }
+
+  .gravity-settings {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
   }
 }
 

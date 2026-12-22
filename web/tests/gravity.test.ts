@@ -226,3 +226,46 @@ describe('the scale of strengths', () => {
     expect([0, 1e-30, 1e30, Infinity].map(strengthLevel)).toEqual([0, 0, 1, 1]);
   });
 });
+
+describe('the potential of the image', () => {
+  it.each(['cinematic', 'real'] as const)(
+    'has the drawn attraction as its slope, in %s',
+    async (mode) => {
+      const { world, run } = await openWorld(1);
+      world.setMode(mode);
+      run(10);
+      const field = new GravityField(world);
+      field.update();
+      let worst = 0;
+      for (let i = 0; i < field.count; i += 1) {
+        const radius = defined(field.radii[i]);
+        const [x, y, z] = [0, 1, 2].map((k) => defined(field.places[4 * i + k])) as [
+          number,
+          number,
+          number,
+        ];
+        // Next to a star it has the scale of the space around it.
+        const star = world.bodies[defined(field.slots[i])]?.kind === 'star';
+        for (const radii of star ? [3, 10] : [1.3, 2.4, 3.6, 6, 10]) {
+          const place: Triple = [
+            x + 0.6 * radii * radius,
+            y - 0.64 * radii * radius,
+            z + 0.48 * radii * radius,
+          ];
+          const step = 1e-3 * radius;
+          const slope = [0, 1, 2].map((k) => {
+            const at = (move: number) =>
+              field.drawnPotential(
+                ...(place.map((v, axis) => v + (axis === k ? move : 0)) as unknown as Triple),
+              );
+            return (at(-step) - at(step)) / (2 * step);
+          });
+          const pull = field.sample(...place);
+          const error = Math.hypot(...slope.map((v, k) => v - defined(pull[k]))) / sizeOf(pull);
+          worst = Math.max(worst, error);
+        }
+      }
+      expect(worst).toBeLessThan(0.06);
+    },
+  );
+});

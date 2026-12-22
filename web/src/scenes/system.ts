@@ -17,6 +17,8 @@ import type { SceneContext, SceneDefinition, SceneInstance } from '../render/sce
 import { loadMilkyWay, milkyWay, stars } from '../render/sky';
 import { loadStars } from '../render/star-catalog';
 import { Stage } from '../render/stage';
+import { GravityPointer } from '../render/gravity/pointer';
+import { GravityViews } from '../render/gravity/views';
 import { Labels } from '../render/technical/labels';
 import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
@@ -26,8 +28,10 @@ import { describeGroup, traceOrbit } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import type { Blast } from '../universe/aftermath';
 import { ENCOUNTERS, arrange } from '../universe/encounters';
+import { GravityControls } from '../universe/gravity-controls';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
+import { LESSONS } from '../universe/lessons';
 import { lampsAt, temperatureOf } from '../universe/stars';
 import type { Triple } from '../sim/messages';
 import { formatDuration } from '../ui/format';
@@ -91,13 +95,20 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const { renderer, options, previous, showProblem, replace } = context;
   const { parameters } = options;
   const quality = SETTINGS[options.quality];
+  /** A small world of the address, instead of the solar system. */
+  const lesson = LESSONS.find(({ id }) => id === parameters.get('lesson'));
   const choices = {
-    speed: numberParameter(parameters, 'speed', HOUR, 1e-6, 1e5),
+    speed: numberParameter(parameters, 'speed', lesson?.speed ?? HOUR, 1e-6, 1e5),
     mode: parameters.get('mode') === 'real' ? 'real' : 'cinematic',
-    asteroids: Math.round(numberParameter(parameters, 'bodies', ASTEROIDS, 0, LARGEST_BELT)),
+    asteroids: lesson
+      ? 0
+      : Math.round(numberParameter(parameters, 'bodies', ASTEROIDS, 0, LARGEST_BELT)),
+    bodies: lesson?.bodies,
     onProblem: showProblem,
   } as const;
   const world = previous instanceof World ? previous : await World.start(choices);
+  if (previous === null)
+    world.gravity = new GravityControls(parameters.get('field') ?? lesson?.views);
   const { bodies, navigator, places, radii } = world;
   /** Place of each body in the lists, which stays the same while the body exists. */
   const slots = bodies.map((_, i) => i);
@@ -105,6 +116,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   // The world on screen continues until the other one is complete.
   explorer.replace = async (saved) => {
     const next = await World.start({ ...choices, saved });
+    next.gravity = world.gravity;
     try {
       await replace(next);
     } catch (error) {
@@ -206,11 +218,19 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     noise,
   });
   stage.scene.add(impactScene.mesh);
+  /** The views of gravity, from the first time that one of them is visible. */
+  let gravity: GravityViews | null = null;
+  const openGravity = () => {
+    gravity = new GravityViews(world, stage, renderer, world.gravity, quality.fieldLines);
+    return gravity.prepare();
+  };
   await stage.prepare();
+  if (world.gravity.active) await openGravity();
 
   const layer = document.createElement('div');
   layer.className = 'technical-layer';
   const labels = new Labels(layer);
+  const gravityPointer = new GravityPointer(layer);
   const colors: Triple[] = slots.map(() => [1, 1, 1]);
 
   // ------------------------------------------------------------------ input
@@ -274,6 +294,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** The pointer while the user places a new body, and where the drag started, in pixels. */
   let pointer: readonly [number, number] | null = null;
   let grip: readonly [number, number] = [0, 0];
+  /** The pointer over the image, for the strength of gravity. */
+  let hover: readonly [number, number] | null = null;
+  const onLeave = () => (hover = null);
+  canvas.addEventListener('pointerleave', onLeave);
   const input = new CameraInput(canvas, navigator, {
     onClick(x, y) {
       const index = pick(x, y);
@@ -301,6 +325,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     },
     onAbandon: () => launcher.release(),
     onMove(x, y) {
+      hover = [x, y];
       if (launcher.active) {
         pointer = grip = [x, y];
         canvas.style.cursor = 'crosshair';
@@ -310,19 +335,24 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     },
   });
   const sight = new Vector3();
+  /** Writes in `sight` the direction from the camera to a point of the page. */
+  const look = (x: number, y: number) => {
+    const { width, height, eye } = stage;
+    const high = Math.tan((eye.fov * DEGREE) / 2);
+    return sight
+      .set(((2 * x) / width - 1) * high * eye.aspect, (1 - (2 * y) / height) * high, -1)
+      .applyQuaternion(eye.quaternion)
+      .normalize();
+  };
   /** Moves the new body to the place under the pointer, or shows it next to the center. */
   const aim = () => {
     if (!launcher.active) {
       pointer = null;
       return;
     }
-    const { width, height, eye } = stage;
+    const { width, height } = stage;
     const [x, y] = pointer ?? [0.6 * width, 0.62 * height];
-    const high = Math.tan((eye.fov * DEGREE) / 2);
-    sight
-      .set(((2 * x) / width - 1) * high * eye.aspect, (1 - (2 * y) / height) * high, -1)
-      .applyQuaternion(eye.quaternion)
-      .normalize();
+    look(x, y);
     const drag = pointer ? Math.hypot(x - grip[0], y - grip[1]) : 0;
     launcher.aim(stage.camera, [sight.x, sight.y, sight.z], drag);
   };
@@ -602,6 +632,61 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     anyHeat = now.size > 0;
   };
 
+  const drawGravity = (seconds: number) => {
+    if (!gravity) {
+      if (!world.gravity.active) return;
+      openGravity().catch((error: unknown) => showProblem(String(error)));
+    }
+    gravity?.update({
+      seconds,
+      focus: navigator.focus,
+      sizeOf: (slot) => marks[slot]?.size ?? 0,
+      still: motion.matches,
+    });
+    drawGravityPointer();
+  };
+
+  const pull = new Vector3();
+  /** The real gravity at the place of the plane that is under the pointer, or on a body. */
+  const drawGravityPointer = () => {
+    gravityPointer.hide();
+    if (!gravity || !hover || !world.gravity.active || !world.state) return;
+    if (explorer.clean || launcher.active || navigator.travelling) return;
+    const [x, y] = hover;
+    look(x, y);
+    const body = marks.findIndex(
+      (mark) => mark.inFront && mark.size > 3 && Math.hypot(mark.x - x, mark.y - y) < mark.size,
+    );
+    const { center, normal } = gravity.surface;
+    let distance: number;
+    if (body >= 0) {
+      // Where the line of sight meets the visible sphere.
+      const along = sight.dot(pull.set(...place(body)));
+      const aside = pull.lengthSq() - along * along;
+      distance = along - Math.sqrt(Math.max((radii[body] ?? 0) ** 2 - aside, 0));
+    } else {
+      const facing = sight.x * normal[0] + sight.y * normal[1] + sight.z * normal[2];
+      const height = normal.reduce(
+        (sum, v, k) => sum + v * ((center[k] ?? 0) - (stage.camera[k] ?? 0)),
+        0,
+      );
+      distance = height / facing;
+      const limit = 4 * navigator.viewpoint.distance;
+      if (!(distance > 0) || distance > limit) return;
+    }
+    const [cx, cy, cz] = stage.camera;
+    const reading = gravity.field.read([
+      cx + sight.x * distance,
+      cy + sight.y * distance,
+      cz + sight.z * distance,
+    ]);
+    if (reading.strength === 0) return;
+    pull.set(...reading.direction).transformDirection(stage.eye.matrixWorldInverse);
+    const name = bodies[reading.main]?.name ?? '';
+    const across = [pull.x, pull.y] as const;
+    gravityPointer.show(x, y, reading, name === 'Sun' ? 'the Sun' : name, across, stage.width);
+  };
+
   const [before, after, pole] = [new Vector3(), new Vector3(), new Vector3()];
   /** Axis and angle that take a direction to the one where the same place of the ground is now. */
   const groundTurn = (slot: number, normal: Triple, ground: Triple) => {
@@ -718,6 +803,33 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const notes: { text: string; x: number; y: number }[] = [];
   const [right, up, spot] = [new Vector3(), new Vector3(), new Vector3()];
 
+  /** Shows where the pulls of two similar bodies cancel out. */
+  const drawBalance = () => {
+    if (!gravity || !world.gravity.active || !world.state || explorer.clean) return;
+    const point = gravity.field.balance();
+    if (!point) return;
+    const [x, y, z] = point.map((v, k) => v - (stage.camera[k] ?? 0)) as [number, number, number];
+    const size = 5 * stage.pixelAngle * Math.hypot(x, y, z);
+    right.setFromMatrixColumn(stage.eye.matrixWorld, 0).multiplyScalar(size);
+    up.setFromMatrixColumn(stage.eye.matrixWorld, 1).multiplyScalar(size);
+    let last: Triple | null = null;
+    for (let i = 0; i <= 24; i += 1) {
+      const [c, s] = [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)];
+      const next: Triple = [
+        x + right.x * c + up.x * s,
+        y + right.y * c + up.y * s,
+        z + right.z * c + up.z * s,
+      ];
+      if (last) launchLines.add(...last, 0.95, ...next, 0.95, ARROW_COLOR);
+      last = next;
+    }
+    spot.set(x, y, z).applyMatrix4(stage.eye.matrixWorldInverse);
+    if (spot.z >= 0) return;
+    spot.applyMatrix4(stage.eye.projectionMatrix);
+    const left = (spot.x * 0.5 + 0.5) * stage.width + 11;
+    notes.push({ text: 'Balance point', x: left, y: (0.5 - spot.y * 0.5) * stage.height });
+  };
+
   /** The path of the body that the user launches, with the impact or the closest pass. */
   const drawLaunch = () => {
     launchLines.begin();
@@ -809,6 +921,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         launchLines.add(...to, 0.95, ...wing, 0.95, ARROW_COLOR);
       }
     }
+    drawBalance();
     launchLines.finish();
   };
 
@@ -936,6 +1049,13 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     const spread = ((encounter.spread ?? 0) * count) / encounter.count;
     encounter = { ...encounter, count, spread };
   }
+  if (lesson && previous === null) {
+    const { azimuth, elevation, distance } = lesson;
+    const center = bodies.findIndex(({ id }) => id === lesson.bodies[lesson.focus]?.id);
+    const angles = { azimuth: azimuth * DEGREE, elevation: elevation * DEGREE };
+    navigator.jump(center, { ...angles, distance });
+    started = true;
+  }
   if (encounter && chosen < 0) {
     const target = bodies.findIndex(({ id }) => id === encounter?.target);
     navigator.jump(
@@ -966,6 +1086,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     for (const rock of rocks) rock?.dispose();
     belt.dispose();
     impactScene.dispose();
+    gravity?.dispose();
+    gravityPointer.dispose();
+    canvas.removeEventListener('pointerleave', onLeave);
     store.dispose();
     milkyWayMap.dispose();
     stage.dispose();
@@ -1027,6 +1150,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       drawBelt(frame.delta);
       drawOrbits();
       drawLaunch();
+      drawGravity(frame.delta);
       drawLabels();
       stage.render();
       impactScene.finish();

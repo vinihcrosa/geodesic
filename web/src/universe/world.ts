@@ -46,6 +46,7 @@ import {
   type ScaleMode,
   type SizeLaw,
 } from './scale';
+import { GravityControls } from './gravity-controls';
 import { Navigator, type Viewpoint } from './navigator';
 
 /** Frames between two searches of the body that each one orbits. */
@@ -77,6 +78,8 @@ const HEAVY_MOON = 1e-3;
 export const MASS_LIMIT = 1e-9;
 /** A planet with more changes than this in its mass or radius does not keep its measured shape. */
 const SAME_SHAPE = 0.01;
+/** How every world treats its bodies, besides the ones that it starts with. */
+const RULES = { collisions: true, massLimit: MASS_LIMIT, fragments: FRAGMENTS };
 /** Seconds that a body needs to go to its place on screen, when an impact moves it at once. */
 const SETTLING = 0.35;
 const DEGREE = Math.PI / 180;
@@ -118,6 +121,8 @@ export interface WorldOptions {
   readonly onProblem: (message: string) => void;
   /** Continues this scene, with its own mode, speed and belt. */
   readonly saved?: SavedScene | undefined;
+  /** Starts with these bodies instead of the solar system. */
+  readonly bodies?: readonly KnownBody[] | undefined;
 }
 
 /** The values of a body that the user can change. Lengths in AU, time in days, solar masses. */
@@ -142,6 +147,8 @@ export class World {
   readonly roster: Roster;
   readonly clock: SimulationClock;
   readonly navigator: Navigator;
+  /** Which views of gravity are visible. They only read the world. */
+  gravity = new GravityControls();
   /** Places of the bodies on screen, as x, y and z in AU. */
   readonly places: Float64Array;
   /** Visible radius of each body, in AU. */
@@ -209,9 +216,14 @@ export class World {
 
   private static async simulate(
     belt: Belt,
-    { speed, mode, onProblem, saved }: WorldOptions,
+    { speed, mode, onProblem, saved, bodies }: WorldOptions,
   ): Promise<SimulationClient> {
-    const system = saved ? saved.snapshot : World.describeStart(belt, mode);
+    const system = saved
+      ? saved.snapshot
+      : {
+          ...(bodies ? World.describeBodies(bodies, mode) : World.describeStart(belt, mode)),
+          ...RULES,
+        };
     const simulation = await SimulationClient.start({ system, speed });
     simulation.onStop = (message) => onProblem(`The simulation stopped. ${message}.`);
     simulation.onError = (error) => onProblem(`The physics failed. ${error.message}.`);
@@ -228,12 +240,12 @@ export class World {
       ...NATIVES.map(matterOf),
       ...Array.from({ length: belt.count }, (_, i) => asteroidMatter(belt.data(i))),
     ];
-    return {
-      ...describeSystem(solarSystem, orbits, nativeTraits(solarSystem, count, mode), matter),
-      collisions: true,
-      massLimit: MASS_LIMIT,
-      fragments: FRAGMENTS,
-    };
+    return describeSystem(solarSystem, orbits, nativeTraits(solarSystem, count, mode), matter);
+  }
+
+  private static describeBodies(bodies: readonly KnownBody[], mode: ScaleMode): SystemDescription {
+    const traits = nativeTraits(bodies, bodies.length, mode);
+    return describeSystem(bodies, undefined, traits, bodies.map(matterOf));
   }
 
   private readonly options: WorldOptions;
@@ -245,10 +257,12 @@ export class World {
     this.options = options;
     this.belt = belt;
     const { saved } = options;
-    const laws = sizeLaws(NATIVES);
-    const natives = NATIVES.map((body, slot): [number, Member] => [
-      slot + 1,
-      { body, law: laws[slot] ?? ASTEROID_LAW, slot, rock: -1 },
+    const start = options.bodies ?? NATIVES;
+    const firstSlot = options.bodies ? FIRST_GUEST + GUESTS : 0;
+    const laws = sizeLaws(start);
+    const natives = start.map((body, i): [number, Member] => [
+      i + 1,
+      { body, law: laws[i] ?? ASTEROID_LAW, slot: firstSlot + i, rock: -1 },
     ]);
     const members = saved ? saved.members : natives;
     const roster = (this.roster = new Roster(belt, new Map(members), {
@@ -275,7 +289,8 @@ export class World {
     this.rotation = new Rotation(roster.bodies, this.scale.planets);
     if (saved) this.restore(saved);
     else {
-      NATIVES.forEach(({ position, parent }, slot) => {
+      start.forEach(({ position, parent }, i) => {
+        const slot = firstSlot + i;
         this.positions.set(position, 3 * slot);
         this.parents[slot] = roster.slotOf(parent);
       });
