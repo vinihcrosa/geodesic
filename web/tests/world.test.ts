@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { solarSystem } from '../src/sim/systems';
 import { BELT, Explorer, searchNames } from '../src/universe/explorer';
 import type { ScaleMode } from '../src/universe/scale';
@@ -32,7 +32,14 @@ describe('view of the rings of Saturn on arrival', () => {
 });
 
 describe('the belt in the world', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => {
+    // On a slow computer the simulation slows time down. Here every step is free.
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   async function start(mode: ScaleMode) {
     const worker = new ManualWorker(await loadCoreFile());

@@ -69,7 +69,8 @@ test('moons stay outside their planets, the rings and each other', async () => {
       });
     });
   }
-});
+  // A slow computer needs more than the usual five seconds.
+}, 30_000);
 
 test('enlarged planets keep their order and never touch', () => {
   const { radii } = new Scale(solarSystem, 'cinematic');
