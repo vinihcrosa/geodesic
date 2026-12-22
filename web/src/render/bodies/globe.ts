@@ -6,6 +6,7 @@ import {
   SphereGeometry,
   Vector3,
   Vector4,
+  type Data3DTexture,
   type Texture,
 } from 'three/webgpu';
 import {
@@ -75,6 +76,8 @@ class Spheres {
 /** Light that reaches the bodies. Positions are relative to the camera. */
 export interface Illumination {
   readonly star: Vector3;
+  /** Color of its light, where the one of the Sun is white. */
+  readonly color: Triple;
   /** Real angular radius of the star seen from the body, in radians. */
   readonly starSize: number;
   /** Center and radius of the bodies that can hide the star. */
@@ -110,6 +113,7 @@ export class Globe {
   /** Direction of the star from the body, along its own axes. */
   private readonly starInside = uniform(new Vector3(1, 0, 0));
   private readonly inverse = new Matrix4();
+  private readonly starColor = uniform(new Vector3(1, 1, 1));
   private readonly starSize = uniform(0.005);
   private readonly shadows = Array.from({ length: MAX_SHADOWS }, () => new Vector4());
   private readonly shadowCount = uniform(0, 'int');
@@ -118,7 +122,13 @@ export class Globe {
   private unused = 0;
   private size = 0;
 
-  constructor(id: string, far: FarMaps, spheres: Spheres, store: TextureStore) {
+  constructor(
+    id: string,
+    far: FarMaps,
+    spheres: Spheres,
+    store: TextureStore,
+    noise: Data3DTexture,
+  ) {
     this.id = id;
     this.spheres = spheres;
     this.store = store;
@@ -140,9 +150,11 @@ export class Globe {
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
     const small = spheres.for(0);
-    this.atmosphere = this.air && new Atmosphere(this.air, small, LIGHT);
+    this.atmosphere = this.air && new Atmosphere(this.air, small, LIGHT, this.starColor);
     this.clouds =
-      this.air && this.cover && new Clouds(this.cover, this.air, small, LIGHT, this.starInside);
+      this.air &&
+      this.cover &&
+      new Clouds(this.cover, noise, this.air, small, LIGHT, this.starInside, this.starColor);
     for (const layer of [this.clouds, this.atmosphere]) if (layer) this.mesh.add(layer.mesh);
   }
 
@@ -163,8 +175,9 @@ export class Globe {
     this.size = size;
   }
 
-  illuminate({ star, starSize, shadows }: Illumination): void {
+  illuminate({ star, color, starSize, shadows }: Illumination): void {
     this.star.value.copy(star);
+    this.starColor.value.set(...color);
     this.inverse.copy(this.matrix).invert();
     this.starInside.value.copy(star).applyMatrix4(this.inverse).normalize();
     const geometry = (this.mesh.geometry = this.spheres.for(this.size));
@@ -261,12 +274,14 @@ export class Globe {
         spheres,
         this.shadowCount,
       );
-      const light = vec3(
-        reflected
-          .mul(edge)
-          .mul(visible)
-          .mul(LIGHT * look.brightness),
-      ).toVar();
+      const light = this.starColor
+        .mul(
+          reflected
+            .mul(edge)
+            .mul(visible)
+            .mul(LIGHT * look.brightness),
+        )
+        .toVar();
       if (!air) return albedo.mul(light.add(NIGHT));
 
       // Under the air, the light is redder at sunset, and part of it comes from the whole sky.
@@ -277,6 +292,7 @@ export class Globe {
         .add(vec3(...air.dust).mul(0.3))
         .mul(smoothstep(-0.12, 0.35, height))
         .mul(visible)
+        .mul(this.starColor)
         .mul(LIGHT);
       if (cover) {
         // The cloud that is between this point and the star.
@@ -325,7 +341,12 @@ export class Globes {
   private readonly spheres: Spheres;
 
   /** `ids` has the bodies in order. The ones that are not planets or moons are null. */
-  static async load(ids: readonly (string | null)[], store: TextureStore, stage: Stage) {
+  static async load(
+    ids: readonly (string | null)[],
+    store: TextureStore,
+    stage: Stage,
+    noise: Data3DTexture,
+  ) {
     const textures = await Promise.all(
       ids.map(async (id): Promise<FarMaps | null> => {
         if (id === null) return null;
@@ -341,7 +362,7 @@ export class Globes {
         return { color, clouds, lights };
       }),
     );
-    return new Globes(ids, textures, store, stage);
+    return new Globes(ids, textures, store, stage, noise);
   }
 
   private constructor(
@@ -349,11 +370,12 @@ export class Globes {
     textures: readonly (FarMaps | null)[],
     store: TextureStore,
     stage: Stage,
+    noise: Data3DTexture,
   ) {
     this.spheres = new Spheres();
     this.all = ids.map((id, i) => {
       const map = textures[i];
-      return id && map ? new Globe(id, map, this.spheres, store) : null;
+      return id && map ? new Globe(id, map, this.spheres, store, noise) : null;
     });
     for (const globe of this.all) if (globe) stage.scene.add(globe.mesh);
   }

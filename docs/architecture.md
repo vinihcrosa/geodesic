@@ -105,7 +105,7 @@ The camera is in `web/src/universe/navigator.ts`, in double precision and withou
 | `H` | See the whole system |
 | `Esc` | Stop the journey |
 
-The page address accepts `focus`, `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1` and `mode=real`.
+The page address accepts `focus`, `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real` and `temperature` (of the star, in kelvin).
 
 ## Technical view
 

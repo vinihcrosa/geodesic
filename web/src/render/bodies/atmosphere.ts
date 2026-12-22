@@ -78,15 +78,15 @@ export class Atmosphere {
   private readonly inverse = new Matrix4();
   private readonly outer = new Matrix4();
 
-  /** `light` is the brightness of a white surface under the star. */
-  constructor(air: Air, geometry: SphereGeometry, light: number) {
+  /** `light` is the brightness of a white surface under the star, and `color` the one of its light. */
+  constructor(air: Air, geometry: SphereGeometry, light: number, color: Node<'vec3'>) {
     this.radius = 1 + TOP * air.scale;
     this.material.transparent = true;
     this.material.depthWrite = false;
     this.material.blending = CustomBlending;
     this.material.blendSrc = OneFactor;
     this.material.blendDst = OneMinusSrcAlphaFactor;
-    const result = this.scatter(air, light * Math.PI).toVar();
+    const result = this.scatter(air, color.mul(light * Math.PI)).toVar();
     this.material.colorNode = result.rgb;
     this.material.opacityNode = result.a;
     this.mesh = new Mesh(geometry, this.material);
@@ -111,7 +111,7 @@ export class Atmosphere {
   }
 
   /** Light added in rgb, and part of the background that disappears in alpha. */
-  private scatter(air: Air, light: number) {
+  private scatter(air: Air, light: Node<'vec3'>) {
     return Fn(() => {
       // In units of the body, where the ground is a sphere of radius 1 even for flattened bodies.
       const start = varying(positionGeometry).normalize().mul(this.radius).toVar();

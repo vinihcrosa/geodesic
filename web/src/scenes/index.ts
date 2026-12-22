@@ -40,6 +40,12 @@ export const scenes: readonly SceneEntry[] = [
     load: async () => (await import('./asteroids')).asteroids,
   },
   {
+    id: 'stars',
+    title: 'Stars',
+    summary: 'Six stars from 3,000 to 28,000 K, to compare their colors',
+    load: async () => (await import('./stars')).starsScene,
+  },
+  {
     id: 'scales',
     title: 'Scales',
     summary: 'Bodies from 50 to 70,000 km, seen from 100 km, to check the precision of the image',

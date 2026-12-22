@@ -3,6 +3,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicNodeMaterial,
+  type Data3DTexture,
   type SphereGeometry,
   type Vector3,
 } from 'three/webgpu';
@@ -12,7 +13,6 @@ import {
   dot,
   float,
   mix,
-  mx_fractal_noise_float,
   positionGeometry,
   smoothstep,
   varying,
@@ -20,6 +20,7 @@ import {
   vec4,
 } from 'three/tsl';
 import type { Air } from './air';
+import { readWaves } from '../noise-cube';
 import { starThroughAir } from './atmosphere';
 import { locateOnMap, type MapNode } from './sphere-map';
 
@@ -34,10 +35,12 @@ export class Clouds {
   /** `star` is the direction of the star along the axes of the body. */
   constructor(
     cover: MapNode,
+    patterns: Data3DTexture,
     air: Air,
     geometry: SphereGeometry,
     light: number,
     star: Node<'vec3'> & { value: Vector3 },
+    starColor: Node<'vec3'>,
   ) {
     this.material.transparent = true;
     this.material.depthWrite = false;
@@ -52,7 +55,9 @@ export class Clouds {
       const near = smoothstep(0.9, 0.2, texels).toVar();
       const thick = map.toVar();
       If(near.greaterThan(0).and(map.greaterThan(0.02)), () => {
-        const noise = mx_fractal_noise_float(direction.mul(520), 3, 2.3, 0.5);
+        const noise = readWaves(patterns, direction, 520)
+          .x.add(readWaves(patterns, direction, 3700).y.mul(0.35))
+          .mul(0.8);
         thick.assign(map.add(noise.mul(near).mul(map).mul(map.oneMinus()).mul(1.5)).clamp(0, 1));
       });
       const height = dot(direction, star).toVar();
@@ -74,7 +79,7 @@ export class Clouds {
         .mul(0.5)
         .mul(smoothstep(-0.15, 0.3, height));
       const white = mix(vec3(0.6), vec3(0.88), thick);
-      const color = white.mul(direct.add(sky)).mul(light).add(0.0012);
+      const color = white.mul(direct.add(sky)).mul(light).mul(starColor).add(0.0012);
       return vec4(color, smoothstep(0.12, 0.8, thick).mul(0.96));
     })().toVar();
     this.material.colorNode = result.rgb;

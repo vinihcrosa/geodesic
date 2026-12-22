@@ -39,7 +39,7 @@ If the browser loses the graphics card, the engine creates the renderer again an
 |---|---|
 | Planets and moons | Sphere, scientific maps and their own light, see below |
 | Earth | Day, night, clouds, ocean reflection and atmosphere |
-| Sun | Procedural shader for surface, edge darkening and corona |
+| Stars | Calculated surface, edge darkening and corona, for any temperature, see below |
 | Asteroids | Blender base shapes and seed-based variation |
 | Stars | Map based on real star catalogs |
 
@@ -70,6 +70,17 @@ Approximations:
 - Moons look exactly at their planet. The real ones oscillate, the Moon by up to 8 degrees.
 - A body never turns faster than 1.6 radians per second on the page. When time is faster than that, the visible rotation is slower than the real one, and later returns to it.
 - Clouds do not move by themselves on Venus and the giant planets, and winds are not represented.
+
+## Stars
+
+`web/src/render/bodies/star.ts` draws the Sun, or a star of any temperature: its color is the one of a black body. `?scene=stars` shows six of them side by side, and `temperature=` changes the star of the solar system and the color of its light on the planets.
+
+- **Surface**: cells of rising gas in two sizes, large waves of heat, dark spots in two bands next to the equator and bright threads around them. Everything is made of noise in space, so there is no seam and no pole. The patterns change without sliding over the surface.
+- **Noise**: a worker fills a cube of 96×96×96 points when the scene opens, in about half a second, and the shader reads it. Calculating the same noise in each pixel took 26 ms per frame, and reading it takes 2.7 ms. The cube repeats, but it is cut at an angle that never lines up with the surface. The clouds of the Earth use it too.
+- **Corona**: light and streamers around the star, calculated from the distance between each line of sight and its center.
+- **Brightness**: 26 times white from far away, where the star is a glare, and about 1 when it covers the page, as an eye that adapts. This keeps the other bodies visible.
+
+Approximations: the cells are about 30 times larger than the real ones, which would be invisible. A white balance of 10,500 K and stronger colors make the difference between temperatures clear; with the one of the eye, the Sun is white. Spots are invented and do not follow the solar cycle.
 
 ## Asteroids
 
