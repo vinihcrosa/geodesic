@@ -4,9 +4,14 @@ const INTERFACE_VERSION = 1;
 /** Functions exported by the C core. See core/include/geodesic/geodesic.h. */
 export interface CoreExports {
   readonly memory: WebAssembly.Memory;
-  _initialize(): void;
-  geo_interface_version(): number;
-  geo_orbital_period(semiMajorAxis: number, mass: number): number;
+  readonly _initialize: () => void;
+  readonly geo_interface_version: () => number;
+  readonly geo_orbital_period: (semiMajorAxis: number, mass: number) => number;
+  readonly geo_belt_create: (smallCount: number, seed: number) => number;
+  readonly geo_belt_destroy: (belt: number) => void;
+  readonly geo_belt_step: (belt: number, dt: number, steps: number) => number;
+  readonly geo_belt_time: (belt: number) => number;
+  readonly geo_belt_positions: (belt: number) => number;
 }
 
 /** Instantiates the physics core from its compiled bytes. */

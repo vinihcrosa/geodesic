@@ -69,6 +69,17 @@ Each collision creates a limited number of fragments. Smaller pieces become visu
 | Pericenter advance around a black hole | Within 0.1% of theory |
 | Innermost stable orbit | Within 0.1% of `3 rs` |
 
+## Phase 0 prototype
+
+The asteroid scene uses a temporary simulation, `core/src/belt.c`, which Phase 1 replaces:
+
+- both groups of bodies use leapfrog with a fixed step, without IAS15 or close-encounter handling;
+- a softening length of about 150 km avoids divisions by zero;
+- planets start from approximate orbital elements, and asteroids are random between 2.1 and 3.3 AU, without the main resonance gaps;
+- there are no collisions.
+
+With a step of half a day, the relative energy error of the Sun and planets stays below 1e-6 over 100 years.
+
 ## Known limits
 
 - Outside the black hole model, gravity is Newtonian and acts instantly.

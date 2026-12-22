@@ -10,6 +10,12 @@ export interface SceneEntry {
 
 export const scenes: readonly SceneEntry[] = [
   {
+    id: 'asteroids',
+    title: 'Asteroid belt',
+    summary: '10,000 asteroids attracted by the Sun, eight planets and Ceres',
+    load: async () => (await import('./asteroids')).asteroids,
+  },
+  {
     id: 'calibration',
     title: 'Calibration',
     summary: 'A constant load that checks the performance measurements',

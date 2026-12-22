@@ -30,7 +30,7 @@ flowchart LR
 5. The client keeps the two latest snapshots and interpolates between them for each frame.
 6. The renderer subtracts the camera position in double precision, then sends single-precision values to the GPU.
 
-Transferable buffers return to the worker for reuse, which avoids allocating memory for each snapshot. This design does not need `SharedArrayBuffer`, so the application can be hosted as static files without special headers.
+Transferable buffers return to the worker for reuse, which avoids allocating memory for each snapshot. Five buffers circulate: two are on screen and three are being filled or waiting. Returning a buffer is also the request for the next snapshot, so the worker never gets ahead without limit. `web/src/sim/timeline.ts` implements this. This design does not need `SharedArrayBuffer`, so the application can be hosted as static files without special headers.
 
 ## Core interface
 
@@ -41,7 +41,7 @@ Transferable buffers return to the worker for reuse, which avoids allocating mem
 - Body identifiers are stable and never reused during a session.
 - The same source builds natively for tests and to WebAssembly for the application.
 
-The core is compiled as a standalone WebAssembly module, without the JavaScript that Emscripten can generate. `web/src/sim/core.ts` declares and loads its exports.
+The core is compiled as a standalone WebAssembly module, without the JavaScript that Emscripten can generate. `web/src/sim/core.ts` declares and loads its exports. The same source is built twice: `geodesic.wasm` uses SIMD and `geodesic-scalar.wasm` does not. Both give exactly the same results, bit by bit.
 
 WebAssembly memory can move when it grows. JavaScript therefore recreates its views after any call that may allocate memory.
 

@@ -4,7 +4,19 @@ Every third-party asset, dataset or piece of code that enters the repository is 
 
 ## Included in the repository
 
-None yet.
+| Item | Source and author | License or terms | Changes |
+|---|---|---|---|
+| `web/public/textures/milky-way.webp` | [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), file `milkyway_2020_4k.exr`. NASA/Goddard Space Flight Center Scientific Visualization Studio, visualization by Ernie Wright. Gaia DR2: ESA/Gaia/DPAC | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) | Values limited to 0.5, stored as square roots in 8 bits and compressed as WebP by `tools/assets/milky_way.py` |
+
+Data and formulas, without copied code or files:
+
+| Item | Source |
+|---|---|
+| Approximate orbits of the planets, in `core/src/belt.c` | [JPL, Approximate Positions of the Planets](https://ssd.jpl.nasa.gov/planets/approx_pos.html) |
+| Color of black bodies, in `web/src/render/blackbody.ts` | Fit of the CIE 1931 functions by Wyman, Sloan and Shirley (2013) |
+| Random numbers | SplitMix64 (Vigna), PCG (O'Neill) and mulberry32 (Ettinger) algorithms |
+
+Libraries installed by npm, such as Three.js and React, keep their licenses in their packages.
 
 ## Planned sources
 
@@ -12,7 +24,6 @@ None yet.
 |---|---|---|
 | [Black hole shader](https://github.com/ebruneton/black_hole_shader) by Eric Bruneton | Basis for black hole rendering | BSD-3-Clause |
 | [Solar System Scope textures](https://www.solarsystemscope.com/textures/) | Planet and moon textures | CC BY 4.0 |
-| [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), NASA SVS | Star background | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) |
 | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) | Initial positions and velocities | Source to be credited |
 | [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) | Asteroid orbits | Source to be credited |
 | [USGS small bodies](https://fdp.astrogeology.usgs.gov/fdp/smallbodies/) | Shapes of real asteroids | Confirmed per model before inclusion |

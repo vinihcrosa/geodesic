@@ -1,25 +1,27 @@
 import { useEffect, useState } from 'react';
 import { scenes } from '../scenes';
-import type { WorkerMessage } from '../sim/messages';
+import { CoreConnection } from '../sim/client';
 import { SceneView } from './SceneView';
 
-type CoreState = { status: 'loading' } | WorkerMessage;
+type CoreState = 'loading' | { yearLength: number } | { error: string };
 
 function useCore(): CoreState {
-  const [state, setState] = useState<CoreState>({ status: 'loading' });
+  const [state, setState] = useState<CoreState>('loading');
   useEffect(() => {
-    const worker = new Worker(new URL('../sim/worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (event: MessageEvent<WorkerMessage>) => setState(event.data);
-    worker.onerror = (event) => setState({ type: 'error', message: event.message });
-    return () => worker.terminate();
+    const core = new CoreConnection();
+    core
+      .request({ type: 'load', simd: true }, 'ready')
+      .then(({ yearLength }) => setState({ yearLength }))
+      .catch((error: unknown) => setState({ error: String(error) }));
+    return () => core.dispose();
   }, []);
   return state;
 }
 
 function CoreStatus() {
   const state = useCore();
-  if ('status' in state) return <p className="muted">Starting the physics core…</p>;
-  if (state.type === 'error') return <p role="alert">Physics core failed: {state.message}</p>;
+  if (state === 'loading') return <p className="muted">Starting the physics core…</p>;
+  if ('error' in state) return <p role="alert">Physics core failed: {state.error}</p>;
   return (
     <p>
       <span className="value">{state.yearLength.toFixed(6)}</span> days
