@@ -30,7 +30,8 @@
     "check:scales": "node tools/check-scales.mjs",
     "check:camera": "node tools/check-camera.mjs",
     "check:interface": "node tools/check-interface.mjs",
-    "check:quality": "node tools/check-quality.mjs"
+    "check:quality": "node tools/check-quality.mjs",
+    "check:site": "node tools/check-site.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

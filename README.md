@@ -4,11 +4,19 @@
 
 A gravity simulator for the browser: a living solar system, thousands of asteroids, collisions, and a black hole that really bends light.
 
-> **Status: [Phase 1](docs/roadmap.md) is complete.** The physics core moves the Sun, the planets, Pluto, 19 moons and 10,000 asteroids at 60 FPS, with time control, and agrees with NASA data and with REBOUND. The current views are technical. Phase 2 builds the final solar system on top of them.
+**[Open the simulator](https://vinihcrosa.github.io/geodesic/)**: nothing to install. It needs a computer with a recent browser.
 
-![The black hole prototype, seen almost from the side of its disk](https://raw.githubusercontent.com/vinihcrosa/geodesic/4af505f90dc4edd7858e36bc9b6728f080e4e0c3/pr-70/edge.png)
+![Saturn in the opening view](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/opening.jpg)
 
-![Jupiter and its four largest moons in the technical view](https://raw.githubusercontent.com/vinihcrosa/geodesic/9c0b5fd947d9499aef986b4d5a612133d3112012/pr-81/jupiter.png)
+| | |
+|---|---|
+| ![The Earth, with the interface](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/earth.jpg) | ![Jupiter with the shadow of a moon](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/jupiter.jpg) |
+| ![Saturn against the light, with the Sun behind the rings](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/saturn-backlight.jpg) | ![The Moon, with low light over its craters](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/moon.jpg) |
+| ![The surface and the corona of the Sun](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/sun.jpg) | ![The black hole prototype](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/black-hole.jpg) |
+
+Every image comes from the application.
+
+> **Status: [Phase 2](docs/roadmap.md) is almost complete.** You can travel between the Sun, the planets, Pluto and 19 moons, which attract each other from their real positions on 1 January 2026. The asteroid belt and the black hole are prototypes. Creating bodies, collisions with fragments and the gravitational field come in the next phases.
 
 In general relativity, a *geodesic* is the path that light and free-falling bodies follow through curved spacetime. This project is about making those paths visible.
 
@@ -94,6 +102,7 @@ Open the address that Vite prints, usually <http://localhost:5173>. Choose a wor
 | `npm run check:simulation` | Checks in Chrome the time control, the selection of bodies, and that slow or failed physics never freezes the page |
 | `npm run check:scales` | Checks in Chrome that images stay still and in order at any distance, and that the scene survives the loss of the graphics card |
 | `npm run check:camera` | Checks in Chrome that journeys between planets are smooth and can be interrupted, and that a followed body stays in place |
+| `npm run check:site` | Checks in Chrome that the site works from the path of the project, with every file and within the download budget. With `--url`, checks the published one |
 | `npm run check:quality` | Checks in Chrome the quality levels, and that the resolution adapts to a slow graphics card and then stays constant |
 | `npm run check:interface` | Checks in Chrome that the interface works with only the keyboard or only the mouse, and that it does not slow the scene down |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
