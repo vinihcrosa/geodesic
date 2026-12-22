@@ -1,0 +1,39 @@
+{
+  "name": "geodesic",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run core && npm run dev -w web --",
+    "build": "npm run core && npm run build -w web",
+    "preview": "npm run preview -w web --",
+    "core": "node tools/core.mjs wasm",
+    "test": "npm run test:core && npm run core && npm run test -w web",
+    "test:core": "node tools/core.mjs test native",
+    "test:sanitize": "node tools/core.mjs test sanitize",
+    "typecheck": "npm run typecheck -w web",
+    "lint": "eslint . && prettier --check . && npm run lint:c",
+    "lint:c": "node tools/lint-c.mjs",
+    "format": "prettier --write . && node tools/lint-c.mjs --fix",
+    "screenshot": "node tools/screenshot.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "@wasm-fmt/clang-format": "23.1.7",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

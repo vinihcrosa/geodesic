@@ -2,7 +2,7 @@
 
 A gravity simulator for the browser: a living solar system, thousands of asteroids, collisions, and a black hole that really bends light.
 
-> **Status: planning.** There is no runnable code yet. Work starts with [Phase 0](docs/roadmap.md).
+> **Status: [Phase 0](docs/roadmap.md), risk prototypes.** The application is not useful yet: this phase tests the riskiest parts before the real product is built.
 
 In general relativity, a *geodesic* is the path that light and free-falling bodies follow through curved spacetime. This project is about making those paths visible.
 
@@ -38,6 +38,51 @@ In general relativity, a *geodesic* is the path that light and free-falling bodi
 | Rendering | Three.js `WebGPURenderer` and TSL, with its WebGL 2 fallback |
 | Interface | React, TypeScript and Vite |
 | Assets | Blender for asteroid shapes, public scientific data for orbits |
+
+## Run it
+
+### Installation
+
+| Tool | Version | macOS | Linux |
+|---|---|---|---|
+| [Node.js](https://nodejs.org) | 22.12 or later (tested with the version in `.node-version`) | `brew install node@22` | [nodejs.org](https://nodejs.org) |
+| [CMake](https://cmake.org) | 3.25 or later | `brew install cmake` | `apt install cmake` |
+| Clang | any version with C11 | `xcode-select --install` | `apt install clang` |
+| [Emscripten](https://emscripten.org/docs/getting_started/downloads.html) | the version in `.emscripten-version` | `brew install emscripten` or emsdk | emsdk |
+
+To install the exact Emscripten version with emsdk:
+
+```sh
+git clone https://github.com/emscripten-core/emsdk
+cd emsdk
+./emsdk install 6.0.1
+./emsdk activate 6.0.1
+source ./emsdk_env.sh
+```
+
+Then, in this repository:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the address that Vite prints, usually <http://localhost:5173>.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Builds the C core and starts the development server |
+| `npm run core` | Rebuilds the C core. Run it after changing C code: an open page reloads by itself |
+| `npm run build` | Production build in `web/dist` |
+| `npm run preview` | Serves the production build |
+| `npm test` | Native C tests, then the web tests. No browser needed |
+| `npm run test:sanitize` | Native C tests with memory and undefined-behavior checks |
+| `npm run lint` | Format, ESLint and the Clang static analyzer |
+| `npm run typecheck` | TypeScript |
+| `npm run format` | Formats C and TypeScript |
+| `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 
 ## Documentation
 

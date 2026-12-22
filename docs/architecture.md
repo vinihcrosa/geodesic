@@ -41,6 +41,8 @@ Transferable buffers return to the worker for reuse, which avoids allocating mem
 - Body identifiers are stable and never reused during a session.
 - The same source builds natively for tests and to WebAssembly for the application.
 
+The core is compiled as a standalone WebAssembly module, without the JavaScript that Emscripten can generate. `web/src/sim/core.ts` declares and loads its exports.
+
 WebAssembly memory can move when it grows. JavaScript therefore recreates its views after any call that may allocate memory.
 
 ## When the computer cannot keep up
@@ -65,5 +67,6 @@ tools/
   assets/        Blender scripts
   data/          scientific data import
   reference/     comparisons with external simulators
+  *.mjs          build, lint and browser scripts
 docs/            documentation
 ```
