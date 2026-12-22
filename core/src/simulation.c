@@ -693,3 +693,46 @@ geo_status geo_calculate_totals(geo_simulation *s, geo_kind kind, geo_totals *to
     *totals = t;
     return GEO_OK;
 }
+
+geo_status geo_calculate_field(geo_simulation *s, int32_t count, const double *points,
+                               double *values) {
+    if (!s || count < 0 || (count > 0 && (!points || !values))) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    for (int32_t i = 0; i < 3 * count; ++i) {
+        if (!isfinite(points[i])) {
+            return GEO_ERROR_INVALID_ARGUMENT;
+        }
+    }
+    update_fields(s, GEO_MASSIVE);
+    const body_set *massive = &s->sets[GEO_MASSIVE];
+    for (int32_t i = 0; i < count; ++i) {
+        const double *p = points + 3 * i;
+        double sum[4] = {0.0};
+        for (int32_t j = 0; j < massive->count; ++j) {
+            const geo_body m = read_body(massive, j);
+            const double dx = m.x - p[0];
+            const double dy = m.y - p[1];
+            const double dz = m.z - p[2];
+            const double r = sqrt(dx * dx + dy * dy + dz * dz);
+            const double gm = GEO_G * m.mass;
+            if (r > m.radius) {
+                const double f = gm / (r * r * r);
+                sum[0] += f * dx;
+                sum[1] += f * dy;
+                sum[2] += f * dz;
+                sum[3] -= gm / r;
+            } else if (m.radius > 0.0) {
+                const double f = gm / (m.radius * m.radius * m.radius);
+                sum[0] += f * dx;
+                sum[1] += f * dy;
+                sum[2] += f * dz;
+                sum[3] -= 0.5 * f * (3.0 * m.radius * m.radius - r * r);
+            }
+        }
+        for (int32_t k = 0; k < 4; ++k) {
+            values[4 * i + k] = sum[k];
+        }
+    }
+    return GEO_OK;
+}

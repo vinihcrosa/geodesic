@@ -51,6 +51,13 @@ export const scenes: readonly SceneEntry[] = [
     load: async () => (await import('./scales')).scales,
   },
   {
+    id: 'field',
+    technical: true,
+    title: 'Gravity check',
+    summary: 'Compares the gravity that the graphics card draws with the one of the physics',
+    load: async () => (await import('./field')).fieldScene,
+  },
+  {
     id: 'calibration',
     technical: true,
     title: 'Calibration',

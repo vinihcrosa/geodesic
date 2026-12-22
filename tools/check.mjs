@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { build } from './browser.mjs';
 
-const TOGETHER = ['black-hole', 'scales', 'site'];
+const TOGETHER = ['black-hole', 'scales', 'site', 'field'];
 const ALONE = [
   'belt',
   'camera',
