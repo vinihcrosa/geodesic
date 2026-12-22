@@ -1,4 +1,4 @@
-// Checks the interface of the solar system in Chrome, as a new user finds it:
+// Checks the interface of the solar system in Chromium, as a new user finds it:
 //
 //   - with the keyboard only: start, find a world, travel to it, change time, hide everything;
 //   - with the mouse only: the same journey;

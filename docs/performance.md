@@ -26,7 +26,7 @@ The benchmark uses a constant resolution, without adaptation. It follows a fixed
 npm run benchmark -- --scene=calibration
 ```
 
-The command makes a production build, opens it three times in the installed Google Chrome with a temporary profile, prints the results and saves them as JSON in `bench-results/`. It stops with an error if Chrome uses software rendering or a graphics interface different from the requested one.
+The command makes a production build, opens it three times in the Chromium of Playwright (`npm run browser` installs it) with a temporary profile, prints the results and saves them as JSON in `bench-results/`. It stops with an error if the browser uses software rendering or a graphics interface different from the requested one.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -60,8 +60,8 @@ Both modes are needed because they answer different questions.
 ### Precision
 
 - Browsers round `performance.now()` to 0.1 ms on pages without special isolation, so main-thread and physics times have that resolution.
-- WebGPU timestamps are rounded to 0.1 ms by Chrome.
-- Chrome without a window delivers 60 frames per second. With `--headed`, frames follow the refresh rate of the screen.
+- WebGPU timestamps are rounded to 0.1 ms by Chromium.
+- Chromium without a window delivers 60 frames per second. With `--headed`, frames follow the refresh rate of the screen.
 
 ## Problems of the physics
 
@@ -69,7 +69,7 @@ Both modes are needed because they answer different questions.
 
 ## Reference results
 
-Apple M3 Pro with 14 GPU cores, Chrome 159, 3024×1964 rendered, "High" quality. Times are the median of each run in milliseconds.
+Apple M3 Pro with 14 GPU cores, 3024×1964 rendered, "High" quality. Times are the median of each run in milliseconds. The results until Phase 5 are from the installed Chrome 159, and the later ones from the Chromium of Playwright, see [the change of browser](#change-of-browser).
 
 | Scene | Mode | Frame | GPU | Main thread | Largest difference between medians |
 |---|---|---|---|---|---|
@@ -292,6 +292,21 @@ What each view adds next to the Earth on WebGL 2, the most expensive place, in t
 - The physics of the passing star has its 95% at 9 ms, over its 8 ms, with the views and without them. It has its own thread, so frames do not wait for it.
 - The most lines at the same time follow the quality: 240 in "Low", 420 in "Medium" and 640 in the others.
 - Nothing is downloaded for the views.
+
+### Change of browser
+
+The checks and benchmarks now open the Chromium of Playwright, version 161, and not the installed Chrome. It uses the same graphics card: at 3024×1964, WebGL 2 says "ANGLE Metal Renderer: Apple M3 Pro", and the adapter of WebGPU is "apple, metal-3" and not a fallback.
+
+The Earth, close, with all the views, three capped runs of 5 s, as in Phase 5:
+
+| Graphics interface | | FPS | GPU, median | GPU, 95% | Main thread, median |
+|---|---|---|---|---|---|
+| WebGPU | Chrome 159, Phase 5 | 59.4–60.0 | 9.0–10.2 | 10.9–11.9 | 2.4–2.6 |
+| WebGPU | Chromium 161 | 60.0 | 11.3–11.5 | 14.1–14.6 | 1.9–2.0 |
+| WebGL 2 | Chrome 159, Phase 5 | 60.0 | 11.2–11.3 | 13.7–13.9 | 2.0–2.2 |
+| WebGL 2 | Chromium 161 | 59.2 | 21.6–26.8 | 34.9–35.1 | 2.3–2.5 |
+
+**The two rows of each interface cannot be compared yet.** Right after the runs with Chromium, and without any benchmark, other applications of the computer used from 49% to 62% of the graphics card. The GPU time includes the wait for them. The difference between the browsers has to be measured again with a free card.
 
 ### Asteroid prototype
 

@@ -1,4 +1,4 @@
-// Checks the rendering base in Chrome, on the real GPU, with both graphics interfaces:
+// Checks the rendering base in Chromium, on the real GPU, with both graphics interfaces:
 //
 //   - the image is the same at the center of the solar system and 30 AU away from it, also while
 //     everything moves, so nothing trembles;
@@ -102,7 +102,7 @@ async function checkBackend(backend) {
     const [r2, g2] = await colorAt([5.8396e8, 1.2e7, 9.4e7]);
     expect('the closer giant covers the other one', g2 > 0.7 * r2, `red ${r2}, green ${g2}`);
 
-    // Chrome restarts its graphics process, as it does after a failure of the driver.
+    // The browser restarts its graphics process, as it does after a failure of the driver.
     await capture('offset=30');
     const restarted = page.waitForEvent('console', {
       predicate: (message) => message.text().includes('was lost'),

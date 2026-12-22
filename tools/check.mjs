@@ -1,4 +1,4 @@
-// Runs every check of the application in Chrome, with a single build.
+// Runs every check of the application in Chromium, with a single build.
 // The ones that measure the time of frames run alone, one after the other.
 //
 //   npm run check [-- camera quality ...]

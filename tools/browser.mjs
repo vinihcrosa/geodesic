@@ -1,4 +1,5 @@
-// Shared helpers that open the application in the installed Google Chrome, on the real GPU.
+// Shared helpers that open the application in the test browser of Playwright, on the real GPU. It is
+// another application than the Chrome of the user, so that the checks never touch it.
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -34,8 +35,9 @@ export async function serveBuild() {
 }
 
 /**
- * Opens a page in a separate, temporary Chrome profile.
- * Headless Chrome still uses the real graphics card on macOS; `describeGpu` confirms it.
+ * Opens a page in a separate, temporary profile of Chromium.
+ * The complete browser, and not its small version for tests without a window, is the one that has the
+ * graphics card, also without a window. `describeGpu` confirms it.
  */
 export async function openPage({
   width = 1920,
@@ -45,7 +47,7 @@ export async function openPage({
   args = [],
 }) {
   const browser = await chromium.launch({
-    channel: 'chrome',
+    channel: 'chromium',
     headless: !headed,
     args: ['--hide-scrollbars', ...args],
   });
@@ -63,7 +65,7 @@ export async function openPage({
   return { browser, page };
 }
 
-/** Fails when Chrome is drawing with the processor, which would make every measurement useless. */
+/** Fails when the browser is drawing with the processor, which would make every measurement useless. */
 export async function describeGpu(page) {
   const gpu = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -71,7 +73,7 @@ export async function describeGpu(page) {
     return gl && info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unavailable';
   });
   if (/swiftshader|llvmpipe|unavailable/i.test(gpu)) {
-    throw new Error(`Chrome is not using a real graphics card: ${gpu}`);
+    throw new Error(`The browser is not using a real graphics card: ${gpu}`);
   }
   return gpu;
 }

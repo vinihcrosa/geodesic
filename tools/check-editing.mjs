@@ -1,4 +1,4 @@
-// Checks in Chrome that the user can change the solar system:
+// Checks in Chromium that the user can change the solar system:
 //
 //   - add a body, change its values with explained mistakes, remove it, undo and redo;
 //   - launch a planet at the Earth with the pointer, while its path keeps up with the hand;

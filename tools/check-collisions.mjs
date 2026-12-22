@@ -1,4 +1,4 @@
-// Checks in Chrome, on both graphics interfaces, that impacts never stop the page:
+// Checks in Chromium, on both graphics interfaces, that impacts never stop the page:
 //
 //   - an impact as the one that made the Moon leaves fragments and a new moon in the list;
 //   - a planet that breaks fills the image with fragments, and undo removes them;

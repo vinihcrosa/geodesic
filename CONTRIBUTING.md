@@ -34,6 +34,8 @@
 
 The [CI workflow](.github/workflows/ci.yml) must pass before a merge. It runs the same commands listed in the README: native tests with and without sanitizers, the WebAssembly build, type checking, linting, tests and the production build. It does not measure performance, because shared machines have no stable graphics card.
 
+The checks in a browser run on your computer. They use the Chromium of Playwright and never the installed Chrome: run `npm run browser` once.
+
 ## Ground rules
 
 - The C core knows nothing about JavaScript, the browser or rendering.

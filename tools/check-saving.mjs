@@ -1,4 +1,4 @@
-// Checks in Chrome that experiments can be kept, with both graphics interfaces:
+// Checks in Chromium that experiments can be kept, with both graphics interfaces:
 //
 //   - a scene saved after a giant impact opens again with its debris, its new moon and its camera;
 //   - it continues exactly as the original one, bit by bit, with 10,000 asteroids;

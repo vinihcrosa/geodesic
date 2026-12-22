@@ -25,6 +25,7 @@
     "format": "prettier --write . && node tools/lint-c.mjs --fix",
     "screenshot": "node tools/screenshot.mjs",
     "benchmark": "node tools/benchmark.mjs",
+    "browser": "playwright-core install --no-shell chromium",
     "check": "node tools/check.mjs",
     "check:black-hole": "node tools/check-black-hole.mjs",
     "check:simulation": "node tools/check-simulation.mjs",
