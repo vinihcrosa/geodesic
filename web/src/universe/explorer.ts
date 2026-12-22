@@ -1,5 +1,4 @@
 import { GRAVITY } from '../sim/core';
-import { readAny } from '../sim/diagnostics';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import type { World } from './world';
@@ -99,13 +98,13 @@ export class Explorer {
     const { state, parents, positions } = this.world;
     const parent = parents[index] ?? -1;
     if (!state || parent < 0) return null;
-    const body = readAny(state, index);
-    const other = readAny(state, parent);
+    const body = this.world.read(state, index);
+    const other = this.world.read(state, parent);
     const apart = (i: number) =>
       Math.hypot(
         ...[0, 1, 2].map((k) => (positions[3 * index + k] ?? 0) - (positions[3 * i + k] ?? 0)),
       );
-    const orbit = describeGroup(state, parents, positions, index);
+    const orbit = describeGroup((i) => this.world.read(state, i), parents, positions, index);
     // Half of the longest axis, from the energy of the orbit.
     const axis =
       1 / (2 / Math.hypot(...orbit.position) - Math.hypot(...orbit.velocity) ** 2 / orbit.mu);

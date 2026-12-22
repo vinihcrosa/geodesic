@@ -83,21 +83,18 @@ export class Grid {
   }
 
   /**
-   * Level for a body with this radius in pixels, and how much of the way to the next one, from 0
+   * Level for a body with this radius and this edge of the triangles, both in pixels, and how much of the way to the next one, from 0
    * to 1. A level is completely turned into the next one before that one takes its place.
    */
-  detail(radius: number): { level: number; morph: number } {
+  detail(radius: number, edge: number): { level: number; morph: number } {
     // The equator has twice as many edges as the grid has cells on a side.
-    const wanted = Math.log2(((this.levels[0] ?? 1) * EDGE) / (Math.PI * Math.max(radius, 1e-9)));
+    const wanted = Math.log2(((this.levels[0] ?? 1) * edge) / (Math.PI * Math.max(radius, 1e-9)));
     const last = this.levels.length - 1;
     const level = Math.min(Math.max(Math.floor(wanted), 0), last);
     if (level === last || wanted <= 0) return { level, morph: 0 };
     return { level, morph: Math.min(Math.max((wanted - level - 0.3) / 0.65, 0), 1) };
   }
 }
-
-/** Shortest edge of the triangles on the image, on average, in pixels. */
-const EDGE = 5;
 
 /** True where the diagonal of a cell goes up to the right, as the fold of that quarter. */
 function parallel(i: number, j: number, cells: number): boolean {

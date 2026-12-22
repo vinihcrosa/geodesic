@@ -1,7 +1,8 @@
 import { airHeight } from '../render/bodies/air';
 import { SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
-import { findParent, readAny } from '../sim/diagnostics';
+import { Belt, loadBelt, loadNames } from '../sim/belt';
+import { findParent, readAny, type BodyReading } from '../sim/diagnostics';
 import { interpolatePositions } from '../sim/interpolate';
 import {
   SOLAR_SYSTEM_EPOCH,
@@ -11,15 +12,34 @@ import {
   visitedOrbits,
   type KnownBody,
 } from '../sim/systems';
-import type { Triple } from '../sim/messages';
+import { ORBIT_VALUES, type Triple } from '../sim/messages';
 import type { TimedState } from '../sim/timeline';
 import { Rotation } from './rotation';
-import { Scale, withVisibleRadii, type ScaleMode } from './scale';
+import { Scale, asteroidRadius, withVisibleRadii, type ScaleMode } from './scale';
 import { Navigator, type Viewpoint } from './navigator';
 
 /** Frames between two searches of the body that each one orbits. */
 const PARENT_REFRESH = 30;
-const BODIES: readonly KnownBody[] = [...solarSystem, ...visitedAsteroids];
+/** Asteroids of the belt that can be in the list of bodies: the one in the center, and the one before. */
+const GUESTS = 2;
+const NOBODY: KnownBody = {
+  id: '',
+  name: '',
+  kind: 'asteroid',
+  parent: null,
+  mass: 0,
+  radius: 0,
+  axes: [0, 0, 0],
+  position: [0, 0, 0],
+  velocity: [0, 0, 0],
+  rotation: { pole: [0, 0, 1], meridian: [1, 0, 0], speed: 0 },
+};
+const BODIES: readonly KnownBody[] = [
+  ...solarSystem,
+  ...visitedAsteroids,
+  ...Array.from({ length: GUESTS }, () => NOBODY),
+];
+const FIRST_GUEST = BODIES.length - GUESTS;
 const DEGREE = Math.PI / 180;
 /** Distance from which a body fills a good part of the view, in radii. */
 const CLOSE_VIEW = 4.4;
@@ -49,6 +69,8 @@ export interface WorldOptions {
   /** Simulated days for each second. */
   readonly speed: number;
   readonly mode: ScaleMode;
+  /** Asteroids of the main belt. */
+  readonly asteroids: number;
   readonly onProblem: (message: string) => void;
 }
 
@@ -57,7 +79,10 @@ export interface WorldOptions {
  * not depend on the graphics card, so it continues when the card is lost.
  */
 export class World {
-  /** The massive bodies, and then the asteroids that spacecraft visited. */
+  /**
+   * The massive bodies, the asteroids that spacecraft visited, and two places for asteroids of the
+   * belt, which have an empty name until `follow` uses them.
+   */
   readonly bodies: readonly KnownBody[];
   readonly clock: SimulationClock;
   readonly navigator: Navigator;
@@ -72,24 +97,38 @@ export class World {
   /** Tangents of half the angle of view, horizontal and vertical. */
   spread: readonly [number, number] = [0.65, 0.36];
   readonly rotation = new Rotation(BODIES);
+  readonly belt: Belt;
+  /** Positions of the asteroids of the belt, as x, y and z in AU. */
+  readonly beltPositions: Float64Array;
+  /** Visible radius of each one, in AU. */
+  readonly beltRadii: Float64Array;
   scale: Scale;
   simulation: SimulationClient;
   /** Newest state of the simulation. */
   state: TimedState | null = null;
+  /** Positions of the visited asteroids and of the belt, in the order of the simulation. */
   private readonly small: Float64Array;
+  /** Asteroid of the belt in each of the last places of `bodies`, or -1. */
+  private readonly guests = new Int32Array(GUESTS).fill(-1);
+  private names: Promise<readonly string[]> | null = null;
   private frames = 0;
 
   static async start(options: WorldOptions): Promise<World> {
     const scale = new Scale(BODIES, options.mode);
-    return new World(await World.simulate(scale, options), scale, options);
+    const belt = options.asteroids > 0 ? await loadBelt(options.asteroids) : new Belt([], 0);
+    return new World(await World.simulate(scale, belt, options), scale, belt, options);
   }
 
   private static async simulate(
     scale: Scale,
+    belt: Belt,
     { speed, onProblem }: WorldOptions,
   ): Promise<SimulationClient> {
     // The core receives the sizes on screen, which are the ones that collide.
-    const system = describeSystem(withVisibleRadii(solarSystem, scale.radii), visitedOrbits);
+    const orbits = new Float64Array(visitedOrbits.length + belt.orbits.length);
+    orbits.set(visitedOrbits);
+    orbits.set(belt.orbits, visitedOrbits.length);
+    const system = describeSystem(withVisibleRadii(solarSystem, scale.radii), orbits);
     const simulation = await SimulationClient.start({ system, speed });
     simulation.onStop = (message) => onProblem(`The simulation stopped. ${message}.`);
     simulation.onError = (error) => onProblem(`The physics failed. ${error.message}.`);
@@ -99,14 +138,23 @@ export class World {
   private readonly options: WorldOptions;
   private restarts = 0;
 
-  private constructor(simulation: SimulationClient, scale: Scale, options: WorldOptions) {
+  private constructor(
+    simulation: SimulationClient,
+    scale: Scale,
+    belt: Belt,
+    options: WorldOptions,
+  ) {
     this.simulation = simulation;
     this.scale = scale;
     this.options = options;
-    const bodies = (this.bodies = BODIES);
+    const bodies = (this.bodies = [...BODIES]);
     this.clock = new SimulationClock(simulation, SOLAR_SYSTEM_EPOCH);
     this.positions = new Float64Array(bodies.flatMap(({ position }) => position));
-    this.small = this.positions.subarray(3 * solarSystem.length);
+    this.belt = belt;
+    this.small = new Float64Array(3 * (visitedAsteroids.length + belt.count));
+    this.beltPositions = this.small.subarray(3 * visitedAsteroids.length);
+    this.beltRadii = new Float64Array(belt.count);
+    this.measureBelt();
     this.places = new Float64Array(this.positions.length);
     scale.place(this.positions, this.places);
     this.radii = scale.radii.slice();
@@ -133,6 +181,10 @@ export class World {
       this.state = view.to;
       interpolatePositions(view, 'massive', this.positions);
       interpolatePositions(view, 'small', this.small);
+      for (let k = 0; k < 3 * visitedAsteroids.length; k += 1) {
+        this.positions[3 * solarSystem.length + k] = this.small[k] ?? 0;
+      }
+      this.placeGuests();
       this.scale.place(this.positions, this.places);
       this.frames += 1;
       if (this.frames % PARENT_REFRESH === 1) this.updateParents(view.to);
@@ -214,7 +266,7 @@ export class World {
     this.restarts += 1;
     const { restarts } = this;
     const scale = new Scale(this.bodies, mode);
-    const simulation = await World.simulate(scale, {
+    const simulation = await World.simulate(scale, this.belt, {
       ...this.options,
       speed: this.simulation.speed,
     });
@@ -229,7 +281,9 @@ export class World {
     const growth = (scale.radii[focus] ?? 1) / (this.radii[focus] ?? 1);
     this.scale = scale;
     this.radii.set(scale.radii);
+    this.measureBelt();
     this.positions.set(this.bodies.flatMap(({ position }) => position));
+    if (this.state) this.placeGuests();
     scale.place(this.positions, this.places);
     // A view of the whole system is not a view of the Sun.
     const wide = focus === 0 && viewpoint.distance > 1;
@@ -239,14 +293,73 @@ export class World {
     });
   }
 
+  /** Number and name of each asteroid of the belt, such as "4 Vesta". Downloaded once. */
+  asteroidNames(): Promise<readonly string[]> {
+    this.names ??= loadNames(this.belt.count).catch((error: unknown) => {
+      this.names = null; // It tries again the next time.
+      throw error;
+    });
+    return this.names;
+  }
+
+  /**
+   * Gives an asteroid of the belt a place in `bodies`, so that the camera can go there, and returns
+   * the place. `name` is the one of `asteroidNames`.
+   */
+  follow(asteroid: number, name: string): number {
+    const known = this.guests.indexOf(asteroid);
+    if (known >= 0) return FIRST_GUEST + known;
+    // The camera may be leaving the other one.
+    const guest = this.navigator.uses(FIRST_GUEST) ? 1 : 0;
+    const index = FIRST_GUEST + guest;
+    const body = this.belt.describe(asteroid, name);
+    (this.bodies as KnownBody[])[index] = body;
+    this.guests[guest] = asteroid;
+    this.radii[index] = this.beltRadii[asteroid] ?? 0;
+    this.parents[index] = 0;
+    if (this.state) this.placeGuests();
+    else this.positions.set(body.position, 3 * index);
+    this.scale.place(this.positions, this.places);
+    return index;
+  }
+
+  /** Index in the belt of a body of the list, or -1. */
+  beltIndex(index: number): number {
+    return this.guests[index - FIRST_GUEST] ?? -1;
+  }
+
+  /** A body of the list in a state of the simulation. */
+  read(state: TimedState, index: number): BodyReading {
+    const asteroid = this.beltIndex(index);
+    return readAny(state, asteroid < 0 ? index : FIRST_GUEST + asteroid);
+  }
+
   dispose(): void {
     this.restarts += 1;
     this.simulation.dispose();
   }
 
+  private placeGuests(): void {
+    for (let guest = 0; guest < GUESTS; guest += 1) {
+      const asteroid = this.guests[guest] ?? -1;
+      if (asteroid < 0) continue;
+      for (let k = 0; k < 3; k += 1) {
+        this.positions[3 * (FIRST_GUEST + guest) + k] = this.beltPositions[3 * asteroid + k] ?? 0;
+      }
+    }
+  }
+
+  private measureBelt(): void {
+    for (let i = 0; i < this.belt.count; i += 1) {
+      const radius = this.belt.orbits[ORBIT_VALUES * i + 7] ?? 0;
+      this.beltRadii[i] = asteroidRadius(radius, this.scale.mode);
+    }
+  }
+
   private updateParents(state: TimedState): void {
     for (let i = 0; i < this.bodies.length; i += 1) {
-      this.parents[i] = findParent(state, readAny(state, i));
+      if (this.bodies[i]?.id === '') continue;
+      this.parents[i] = findParent(state, this.read(state, i));
     }
   }
 }

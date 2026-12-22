@@ -25,6 +25,7 @@ import {
   ConservationTracker,
   findParent,
   locateBody,
+  readAny,
   readBody,
   type BodyKind,
 } from '../sim/diagnostics';
@@ -470,7 +471,12 @@ async function create(
       const active = selected === massiveIds[i];
       if (show.orbits) {
         const opacity = track.visibility * (active ? 0.6 : 0.24);
-        drawOrbit(describeGroup(state, parents, positions, i), track.parent, color, opacity);
+        drawOrbit(
+          describeGroup((j) => readAny(state, j), parents, positions, i),
+          track.parent,
+          color,
+          opacity,
+        );
       }
       if (show.trails) {
         const target = [0, 1, 2].map((k) => relative[3 * i + k] ?? 0) as unknown as Triple;

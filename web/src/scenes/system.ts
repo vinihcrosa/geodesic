@@ -2,6 +2,7 @@ import { smooth } from '../smooth';
 import { Fn, cross, positionLocal, uniform, varying, vec3 } from 'three/tsl';
 import { Vector3, Vector4 } from 'three/webgpu';
 import measured from '../data/measured-asteroids.json';
+import { BeltScene } from '../render/asteroids/belt';
 import { AsteroidMeshes } from '../render/asteroids/meshes';
 import { quaternionFromAxes } from '../render/asteroids/turn';
 import { Globes } from '../render/bodies/globe';
@@ -18,6 +19,7 @@ import { Stage } from '../render/stage';
 import { Labels } from '../render/technical/labels';
 import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
+import { LARGEST_BELT } from '../sim/belt';
 import { describeGroup, traceOrbit } from '../sim/orbit-path';
 import { Explorer } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
@@ -25,6 +27,10 @@ import { World } from '../universe/world';
 
 const DEGREE = Math.PI / 180;
 const HOUR = 1 / 24;
+/** Asteroids of the main belt, unless the address of the page has another number. */
+const ASTEROIDS = 10_000;
+/** In cinematic mode, asteroids smaller than this radius on the page are brighter, in pixels. */
+const SMALLEST_ASTEROID = 0.85;
 /** Brightness of the sky next to the one of a planet. */
 const GALAXY = 0.5;
 const STARS = 0.6;
@@ -69,6 +75,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       : await World.start({
           speed: numberParameter(parameters, 'speed', HOUR, 1e-6, 1e5),
           mode: parameters.get('mode') === 'real' ? 'real' : 'cinematic',
+          asteroids: Math.round(numberParameter(parameters, 'bodies', ASTEROIDS, 0, LARGEST_BELT)),
           onProblem: showProblem,
         });
   const { bodies, navigator, places, radii } = world;
@@ -125,6 +132,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       levels: shape.levels,
       shapes: 1,
       capacity: 1,
+      edge: quality.asteroidEdge,
       store,
       star: sun,
       starColor,
@@ -133,6 +141,15 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     stage.scene.add(meshes.group);
     return meshes;
   });
+  const belt = new BeltScene(world.belt, {
+    edge: quality.asteroidEdge,
+    store,
+    star: sun,
+    starColor,
+    noise,
+    screen,
+  });
+  stage.scene.add(belt.group);
   await stage.prepare();
 
   const layer = document.createElement('div');
@@ -216,7 +233,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     stage.eye.up.set(0, 0, 1);
     stage.eye.lookAt(...forward);
     stage.eye.updateMatrixWorld();
-    stage.setNearest(navigator.nearest);
+    stage.setNearest(Math.min(navigator.nearest, belt.nearest));
   };
 
   const measureBodies = () => {
@@ -233,6 +250,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       mark.x = (projected.x * 0.5 + 0.5) * stage.width;
       mark.y = (0.5 - projected.y * 0.5) * stage.height;
       mark.size = (radii[i] ?? 0) / mark.distance / pixelAngle;
+      if (bodies[i]?.id === '') {
+        mark.inFront = false;
+        return;
+      }
       const parent = world.parents[i] ?? -1;
       if (parent < 0) return;
       let apart = 0;
@@ -269,8 +290,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     spheres.begin();
     marks.forEach((mark, i) => {
       shadows[i]?.set(...place(i), radii[i] ?? 0);
+      if (bodies[i]?.id === '') return;
       const globe = globes.all[i];
       if (globe) globe.mesh.visible = mark.size > 0.4;
+      // In cinematic mode, the belt already draws all its asteroids as points.
+      if (world.beltIndex(i) >= 0 && world.scale.mode === 'cinematic') return;
       const smallest = SMALLEST_RADIUS * mark.visibility * stage.pixelAngle * mark.distance;
       // A point of light where the real size is too small to be seen.
       const point = 1 - smooth(0.8, 1.6, mark.size / SMALLEST_RADIUS);
@@ -321,6 +345,20 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     });
   };
 
+  const drawBelt = (seconds: number) => {
+    if (!world.state) return;
+    belt.aim(stage.eye, renderer.coordinateSystem);
+    belt.points.boost.value = world.scale.mode === 'real' ? 0 : SMALLEST_ASTEROID;
+    belt.update({
+      positions: world.beltPositions,
+      radii: world.beltRadii,
+      camera: stage.camera,
+      pixelAngle: stage.screen.pixelAngle.value,
+      time: world.simulation.timeline.time,
+      seconds,
+    });
+  };
+
   const drawOrbits = () => {
     orbits.begin();
     orbits.mesh.visible = !explorer.clean;
@@ -338,19 +376,27 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       // The line ends where the body fills the view.
       const opacity = 0.4 * close * mark.visibility * (1 - smooth(40, 200, mark.size));
       if (opacity === 0) return;
-      let last: readonly [number, number, number, number] | null = null;
-      const orbit = describeGroup(state, parents, world.positions, i);
+      let drawing = false;
+      let [lastX, lastY, lastZ, lastOpacity] = [0, 0, 0, 0];
+      const orbit = describeGroup((j) => world.read(state, j), parents, world.positions, i);
       traceOrbit(
         orbit,
         ORBIT_SEGMENTS,
         (rx, ry, rz, turn) => {
-          const factor = world.scale.spread(i, Math.hypot(rx, ry, rz));
-          const [dx, dy, dz] = [rx * factor, ry * factor, rz * factor];
+          const factor = world.scale.spread(i, Math.sqrt(rx * rx + ry * ry + rz * rz));
           // Brighter behind the body, which shows the direction of the motion.
           const trail = turn > 0 ? 0.25 : 0.25 + 0.75 * (1 + turn / Math.PI) ** 2;
-          const next = [x + dx, y + dy, z + dz, opacity * trail] as const;
-          if (last) orbits.add(...last, ...next, color);
-          last = next;
+          const nextX = x + rx * factor;
+          const nextY = y + ry * factor;
+          const nextZ = z + rz * factor;
+          const next = opacity * trail;
+          if (drawing)
+            orbits.add(lastX, lastY, lastZ, lastOpacity, nextX, nextY, nextZ, next, color);
+          drawing = true;
+          lastX = nextX;
+          lastY = nextY;
+          lastZ = nextZ;
+          lastOpacity = next;
         },
         [-x, -y, -z],
       );
@@ -421,11 +467,22 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   // ------------------------------------------------------------- first view
   /** Path of the benchmark: the whole system, the Earth and Saturn, each one from far to close. */
   const TOUR = ['sun', 'earth', 'saturn'].map((id) => bodies.findIndex((body) => body.id === id));
-  const chosen = bodies.findIndex(({ id }) => id === parameters.get('focus'));
+  const wanted = parameters.get('focus') ?? '';
+  let chosen = wanted === '' ? -1 : bodies.findIndex(({ id }) => id === wanted);
+  const number = /^asteroid-(\d+)$/.exec(wanted)?.[1];
+  if (previous === null && chosen < 0 && number !== undefined) {
+    // Without its name, the page starts with the whole system.
+    const names = await world.asteroidNames().catch(() => []);
+    const asteroid = names.findIndex((name) => name.startsWith(`${number} `));
+    if (asteroid >= 0) chosen = world.follow(asteroid, names[asteroid] ?? '');
+  }
   const followTour = (progress: number) => {
     if (chosen >= 0) {
       // With a chosen body, only its close views, where it covers the page.
-      const view = world.viewOf(chosen, 2 - 0.92 * Math.sin(Math.PI * progress), 0.4 + progress);
+      const near = Math.sin(Math.PI * progress);
+      // In the belt, the others around it are also seen.
+      const distance = world.beltIndex(chosen) >= 0 ? 40 * (1.3 / 40) ** near : 2 - 0.92 * near;
+      const view = world.viewOf(chosen, distance, 0.4 + progress);
       navigator.jump(chosen, view);
       return;
     }
@@ -473,13 +530,14 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     orbits.dispose();
     globes.dispose();
     for (const rock of rocks) rock?.dispose();
+    belt.dispose();
     store.dispose();
     milkyWayMap.dispose();
     stage.dispose();
   };
 
   return {
-    bodyCount: bodies.length,
+    bodyCount: bodies.filter(({ id }) => id !== '').length + world.belt.count,
     clock: world.clock,
     explorer,
     get travelling() {
@@ -510,6 +568,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       store.upload();
       drawBodies(frame.delta);
       drawRocks();
+      drawBelt(frame.delta);
       drawOrbits();
       drawLabels();
       stage.render();

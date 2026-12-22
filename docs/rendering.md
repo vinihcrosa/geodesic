@@ -41,6 +41,7 @@ If the browser loses the graphics card, the engine creates the renderer again an
 | Samples per pixel at edges | 1 | 4 | 4 | 4 |
 | Segments around a large body | 128 | 256 | 384 | 384 |
 | Samples of a texture seen from the side | 2 | 4 | 8 | 16 |
+| Edges of the triangles of asteroids, in pixels | 9 | 6 | 5 | 4 |
 | Size of the textures, on each axis | Half | Full | Full | Full |
 
 The menu saves the choice in the browser. The default, "Auto", starts in High, or in Medium on a computer with at most four processor cores or 4 GB of memory, because browsers do not tell the speed of the graphics card. A change creates the renderer again with the function that recovers a lost graphics card, so the simulation and the camera continue.
@@ -115,8 +116,26 @@ Approximations: the cells are about 30 times larger than the real ones, which wo
 
 1. Blender creates 30 base shapes with several levels of detail.
 2. Each asteroid has a seed that selects its shape and changes proportions, rotation, color and surface.
-3. Instancing draws each group of shape and detail level together.
+3. Instancing draws all the asteroids with the same level of detail together, with any mixture of shapes.
 4. Distant asteroids become points with matching brightness.
+
+### The belt
+
+`web/src/render/asteroids/belt.ts` decides in each frame how to draw each asteroid, from its radius on the image:
+
+| Radius in pixels | Drawing |
+|---|---|
+| Less than 1.6 | A point with the light of a lit ball with the same size, color and phase |
+| From 1.6 to 2.8 | Both. The light of one goes down while the other one grows |
+| More than 2.8 | A mesh, with triangles whose edges have about 5 pixels. See the quality levels |
+
+- Meshes outside the view are not drawn. Points are cheap: all of them are one draw of the same buffer.
+- Before a level of detail takes the place of another one, its vertices have moved to the triangles of the next one, so nothing jumps.
+- A long asteroid seen from its end has less light than a ball. The point follows the outline of the shape when it is close to become a mesh.
+- In cinematic mode, asteroids with less than 0.85 pixels of the page are brighter than in reality, or the belt would be invisible from far away. In real mode they are not.
+- Every buffer has its final size from the start. `npm run check:belt` counts the reservations of memory of the graphics card during a flight, which must be zero, and measures the light of an asteroid during a slow approach.
+- Asteroids turn with their real period, or with one between 5 and 20 hours when it is unknown. The axes are invented. No turn is faster than 1.6 radians per second on screen.
+- They do not cast shadows on each other. In reality they are too far apart.
 
 ### Bennu and Eros
 

@@ -24,7 +24,10 @@ function describeKind(body: KnownBody, bodies: readonly KnownBody[]): string {
   if (body.kind === 'moon') {
     return `Moon of ${bodies.find(({ id }) => id === body.parent)?.name ?? ''}`;
   }
-  if (body.kind === 'asteroid') return `Asteroid ${body.number ?? ''}, near the Earth`;
+  if (body.kind === 'asteroid') {
+    const inBelt = body.id.startsWith('asteroid-');
+    return `Asteroid ${body.number ?? ''}, ${inBelt ? 'in the main belt' : 'near the Earth'}`;
+  }
   return KINDS[body.kind];
 }
 

@@ -126,10 +126,10 @@ test('a level of detail ends exactly on the triangles of the next one', () => {
 
 test('the detail changes without a jump', () => {
   const grid = new Grid([128, 64, 32, 16, 8]);
-  let previous = grid.detail(5000);
+  let previous = grid.detail(5000, 5);
   expect(previous).toEqual({ level: 0, morph: 0 });
   for (let radius = 4990; radius > 0.5; radius *= 0.999) {
-    const now = grid.detail(radius);
+    const now = grid.detail(radius, 5);
     if (now.level !== previous.level) {
       expect(now.level).toBe(previous.level + 1);
       expect(previous.morph).toBe(1);

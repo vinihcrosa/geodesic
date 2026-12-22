@@ -1,5 +1,8 @@
 import about from '../data/asteroids.json';
-import { ORBIT_VALUES } from './messages';
+import { GRAVITY } from './core';
+import { ORBIT_VALUES, type Triple } from './messages';
+import { stateOnOrbit, type OrbitElements } from './orbit';
+import { solarSystem, type KnownBody } from './systems';
 
 /** Asteroids in each file, and in all of them. */
 const PART = about.parts[0]?.count ?? 0;
@@ -72,6 +75,40 @@ export class Belt {
       albedo: { value: this.read(index, 9), measured: (flags & bits.albedo) !== 0 },
       surface: { value: SURFACES[flags & 3] ?? 'carbon', measured: (flags & bits.kind) !== 0 },
       period: period > 0 ? period : null,
+    };
+  }
+
+  /** An asteroid as a body of the solar system. `name` has its number and name, as in the files. */
+  describe(index: number, name: string): KnownBody {
+    const { diameter, mass, period } = this.data(index);
+    const radius = diameter.value / 2 / KILOMETERS_PER_AU;
+    const start = ORBIT_VALUES * index;
+    const orbit = Array.from(this.orbits.subarray(start, start + 6)) as unknown as OrbitElements;
+    const [sun] = solarSystem;
+    const { position, velocity } = stateOnOrbit(orbit, GRAVITY * (sun?.mass ?? 1));
+    const add = (a: Triple, b: Triple = [0, 0, 0]): Triple => [
+      a[0] + b[0],
+      a[1] + b[1],
+      a[2] + b[2],
+    ];
+    const [, number, title] = /^(\d+) (.*)$/.exec(name) ?? [];
+    return {
+      id: `asteroid-${number ?? name}`,
+      name: title ?? name,
+      number: number === undefined ? undefined : Number(number),
+      kind: 'asteroid',
+      parent: 'sun',
+      mass: mass.value,
+      radius,
+      axes: [radius, radius, radius],
+      position: add(position, sun?.position),
+      velocity: add(velocity, sun?.velocity),
+      // Its poles are not in the data.
+      rotation: {
+        pole: [0, 0, 1],
+        meridian: [1, 0, 0],
+        speed: period ? (48 * Math.PI) / period : 0,
+      },
     };
   }
 

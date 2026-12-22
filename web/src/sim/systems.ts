@@ -11,7 +11,7 @@ export interface KnownBody extends BodyValues {
   readonly kind: 'star' | 'planet' | 'dwarf-planet' | 'moon' | 'asteroid';
   readonly parent: string | null;
   /** Number of an asteroid in the official list. */
-  readonly number?: number;
+  readonly number?: number | undefined;
   /** Half the length of each axis in AU. The last one is the axis of rotation. */
   readonly axes: Triple;
   readonly rotation: {

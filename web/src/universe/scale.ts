@@ -26,6 +26,10 @@ const NEAR = 3;
 /** Compresses the distance of the moons beyond it, so that their orbits do not reach other planets. */
 const DISTANCE_POWER = 0.4;
 
+/** Visible radius of an asteroid, from the real one. Both are in AU. */
+export const asteroidRadius = (radius: number, mode: ScaleMode): number =>
+  mode === 'real' ? radius : CERES_SIZE * (radius / CERES_RADIUS) ** ASTEROID_POWER;
+
 /** Visible radius of each body in AU. Planets must come before their moons. */
 export function visibleRadii(bodies: readonly KnownBody[], mode: ScaleMode): Float64Array {
   const radii = new Float64Array(bodies.length);
@@ -38,7 +42,7 @@ export function visibleRadii(bodies: readonly KnownBody[], mode: ScaleMode): Flo
       const p = bodies.findIndex(({ id }) => id === parent);
       radii[i] = (radii[p] ?? 0) * (radius / (bodies[p]?.radius ?? 1)) ** MOON_POWER;
     } else if (kind === 'asteroid') {
-      radii[i] = CERES_SIZE * (radius / CERES_RADIUS) ** ASTEROID_POWER;
+      radii[i] = asteroidRadius(radius, mode);
     } else {
       radii[i] = EARTH_SIZE * (radius / EARTH_RADIUS) ** PLANET_POWER;
     }

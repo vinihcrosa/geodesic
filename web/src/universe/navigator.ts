@@ -104,6 +104,12 @@ export class Navigator {
     return !this.travel && this.anchor.offset.every((v) => v === 0);
   }
 
+  /** True when the view depends on the place of a body. */
+  uses(body: number): boolean {
+    const { travel, anchor } = this;
+    return travel ? travel.to === body || travel.from.body === body : anchor.body === body;
+  }
+
   get travelling(): boolean {
     return this.travel !== null;
   }
