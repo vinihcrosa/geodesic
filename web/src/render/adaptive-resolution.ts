@@ -32,6 +32,22 @@ const PAUSE = 400;
 /** With the lowest resolution, frames must take less than this part of the time to be useful. */
 const USEFUL = 0.85;
 
+/** What one measurement said and what was done, for the checks. Times are in milliseconds. */
+export interface ResolutionStep {
+  /** Time since the start, without pauses. */
+  readonly clock: number;
+  readonly frames: number;
+  /** Mean interval without the longest one, and the longest one. */
+  readonly mean: number;
+  readonly longest: number;
+  /** Typical time of the graphics card, or zero if it is unknown. */
+  readonly work: number;
+  readonly searching: boolean;
+  /** Resolution before and after. */
+  readonly from: number;
+  readonly to: number;
+}
+
 /**
  * Chooses the internal resolution from the interval between frames.
  *
@@ -46,8 +62,14 @@ const USEFUL = 0.85;
 export class AdaptiveResolution {
   /** True when even the lowest resolution is slow, and a lower quality level would help. */
   tooSlow = false;
+  /** Receives every measurement. Only the checks use it. */
+  onStep: ((step: ResolutionStep) => void) | null = null;
   private step = 0;
-  /** Time of a frame at the full resolution, from the last measurement that tells it, and when. */
+  /**
+   * Time of a frame at the full resolution, and when it was known. A card with time to spare lowers
+   * its clock, and then the same work seems up to twice as slow. The lowest estimate is therefore
+   * the closest one.
+   */
   private cost = 0;
   private costAt = -Infinity;
   private raised = false;
@@ -56,6 +78,10 @@ export class AdaptiveResolution {
   private clock = 0;
   private touched = 0;
   private ignoreUntil = SETTLE * 4;
+  /** The last measurement left too little margin, although no frame was late. */
+  private tight = false;
+  /** The highest resolution that did not fill the card, as an index of `STEPS`. */
+  private best = 0;
   private slowest = 0;
   private stopped = false;
   private lateInARow = 0;
@@ -77,12 +103,16 @@ export class AdaptiveResolution {
   touch(): void {
     this.touched = this.clock;
     this.corrected = false;
-    if (this.clock - this.costAt > MEMORY) this.cost = 0;
+    if (this.clock - this.costAt > MEMORY) this.cost = this.best = 0;
   }
 
   /** True while the time of the graphics card is useful. */
-  get searching(): boolean {
-    return !this.stopped && this.clock - this.touched <= SEARCH + 2 * WINDOW;
+  get measuring(): boolean {
+    return !this.stopped && (this.searching || this.lateInARow > 0);
+  }
+
+  private get searching(): boolean {
+    return this.clock - this.touched <= SEARCH + 2 * WINDOW;
   }
 
   /** Adds the time from the start of a frame until the graphics card completed it, in ms. */
@@ -108,7 +138,15 @@ export class AdaptiveResolution {
     // One missed refresh in each measurement is already less than 58 frames per second.
     const missed = this.longest < HITCH ? this.sum / this.count : mean;
     const work = this.typicalWork();
+    const { count: frames, longest, factor: from, searching } = this;
     this.restart();
+    const changed = this.decide(mean, missed, work);
+    const { clock, factor: to } = this;
+    this.onStep?.({ clock, frames, mean, longest, work, searching, from, to });
+    return changed;
+  }
+
+  private decide(mean: number, missed: number, work: number): boolean {
     const settled = !this.searching;
     const late = this.fresh ? LATE_AFTER_CHANGE : settled ? LATE_AFTER_SEARCH : LATE;
     this.fresh = false;
@@ -117,10 +155,17 @@ export class AdaptiveResolution {
     if (mean <= late) {
       this.lateInARow = 0;
       if (!settled && work > 0) {
-        this.learn(work);
-        if (work > TARGET * MARGIN && this.step < STEPS.length - 1) {
-          return this.change(this.step + 1);
+        const estimate = work / this.factor ** 2;
+        const tight = work > TARGET * MARGIN;
+        // A full card is so in every measurement. One with a low clock is only sometimes.
+        const full = work > TARGET || (tight && this.tight);
+        this.learn(full ? estimate : Math.min(estimate, this.cost || Infinity));
+        this.tight = tight;
+        if (full && this.step < STEPS.length - 1) {
+          this.best = this.step + 1;
+          return this.change(this.best);
         }
+        if (tight) return false;
       }
       if (this.slightlyLateInARow < LASTING_SMALL || this.corrected) return this.raise();
       // Not the lowest one: this slowness is hard to see, and may have another cause.
@@ -129,13 +174,15 @@ export class AdaptiveResolution {
       return this.change(this.step + 1);
     }
     this.lateInARow += 1;
+    // The card had time to spare: something else made the frames late, and not the pixels.
+    if (work > 0 && work <= TARGET * MARGIN) return false;
     if (settled && !this.raised && this.lateInARow < LASTING) return false;
     return this.lower(mean);
   }
 
   private lower(mean: number): boolean {
     const last = STEPS.length - 1;
-    this.learn(mean);
+    this.learn(mean / this.factor ** 2);
     if (this.raised) return this.change(this.step + 1);
     if (this.step === 0) this.slowest = mean;
     if (this.step === last) {
@@ -154,8 +201,8 @@ export class AdaptiveResolution {
   private raise(): boolean {
     this.raised = false;
     this.tooSlow = false;
-    const next = this.step - 1;
-    if (next < 0 || !this.fits(next) || this.clock - this.touched > SEARCH) return false;
+    const next = STEPS.findIndex((_, step) => step >= this.best && this.fits(step));
+    if (next < 0 || next >= this.step || this.clock - this.touched > SEARCH) return false;
     this.change(next);
     this.raised = true;
     return true;
@@ -169,9 +216,9 @@ export class AdaptiveResolution {
     return work[work.length >> 1] ?? 0;
   }
 
-  /** The cost is close to proportional to the number of pixels. */
-  private learn(milliseconds: number): void {
-    this.cost = milliseconds / this.factor ** 2;
+  /** At the same clock, the cost is close to proportional to the number of pixels. */
+  private learn(cost: number): void {
+    this.cost = cost;
     this.costAt = this.clock;
   }
 
@@ -184,6 +231,7 @@ export class AdaptiveResolution {
     this.step = step;
     this.raised = false;
     this.fresh = true;
+    this.tight = false;
     this.lateInARow = 0;
     this.slightlyLateInARow = 0;
     this.ignoreUntil = this.clock + SETTLE;

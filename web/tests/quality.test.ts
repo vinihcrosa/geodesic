@@ -95,6 +95,45 @@ describe('adaptive resolution', () => {
     }
   });
 
+  /**
+   * A card that lowers its clock when it has time to spare: its work seems to need between 9 and
+   * 14 ms, or more when that is what it needs at the highest clock.
+   */
+  function idleCard(resolution: AdaptiveResolution, cost: number, seconds: number, late = 0) {
+    let state = 7;
+    const widths: number[] = [];
+    for (let time = 0; time < seconds * 1000;) {
+      state = (state * 16807) % 2147483647;
+      const seems = 9 + (5 * state) / 2147483647;
+      const interval = time < late ? 2 * FRAME : FRAME;
+      resolution.addWork(Math.max(cost * resolution.factor ** 2, seems));
+      time += interval;
+      if (resolution.add(interval)) widths.push(resolution.factor);
+    }
+    return widths;
+  }
+
+  test('keeps the resolution when frames are late and the card has time to spare', () => {
+    expect(idleCard(new AdaptiveResolution(), 8, 8, 1200)).toEqual([]);
+    expect(idleCard(new AdaptiveResolution(), 8, 8, 8000)).toEqual([]);
+  });
+
+  test('does not go down because of one measurement with a low clock', () => {
+    const resolution = new AdaptiveResolution();
+    for (let second = 0; second < 4; second += 0.5) {
+      // One of every two measurements is over the limit of 15.3 ms.
+      for (let time = 0; time < 500; time += FRAME) {
+        resolution.addWork(second % 1 === 0 ? 15.6 : 12);
+        expect(resolution.add(FRAME)).toBe(false);
+      }
+    }
+  });
+
+  test('does not try again a resolution that filled the card', () => {
+    const resolution = new AdaptiveResolution();
+    expect(idleCard(resolution, 18, 5)).toEqual([0.86]);
+  });
+
   test('does not go down step by step when pixels are not the cause of a small slowness', () => {
     const resolution = new AdaptiveResolution();
     simulate(resolution, 1, 10);
