@@ -97,7 +97,7 @@ export class PathFinder {
     const start = this.time;
     this.time += step;
     this.record();
-    for (const { time, ids, position, velocity, masses, radii } of takeCollisions(
+    for (const { time, ids, position, velocity, masses, radii, materials } of takeCollisions(
       core,
       this.memory,
       this.simulation,
@@ -118,6 +118,7 @@ export class PathFinder {
         body: other,
         time,
         speed: findImpactSpeed(velocity, apart, masses, radii),
+        captured: materials.includes('hole'),
         position: relative(position),
         place: relative(center),
       };

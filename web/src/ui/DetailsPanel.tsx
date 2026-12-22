@@ -11,6 +11,7 @@ import {
   type Explorer,
 } from '../universe/explorer';
 import { holeOrbitSpeed } from '../universe/body-types';
+import type { Captured } from '../universe/captures';
 import type { ScaleMode } from '../universe/scale';
 import { BODY_NOTES } from './body-notes';
 import { formatDistance, formatDuration, formatLightTime, formatMass, formatSpeed } from './format';
@@ -332,7 +333,7 @@ function AsteroidPanel({
 }
 
 /** What describes a black hole: only its mass, because this one does not rotate. */
-function HoleData({ body }: { body: KnownBody }) {
+function HoleData({ body, captured }: { body: KnownBody; captured: Captured | null }) {
   const { mass, radius } = body;
   const last = 3 * radius;
   const period = (2 * Math.PI * last) / holeOrbitSpeed(last, mass);
@@ -356,6 +357,13 @@ function HoleData({ body }: { body: KnownBody }) {
           value={formatDistance(last)}
           extra={`one turn in ${formatDuration(period)}`}
         />
+        {captured && (
+          <Row
+            label="Captured"
+            value={`${captured.count.toLocaleString('en')} ${captured.count === 1 ? 'body' : 'bodies'}`}
+            extra={captured.last && `last: ${captured.last}`}
+          />
+        )}
       </dl>
     </>
   );
@@ -385,7 +393,7 @@ function BodyDetails({
       <p className="kind">{describeKind(body, explorer.bodies)}</p>
       <h1>{body.name}</h1>
       {BODY_NOTES[body.id] && <p>{BODY_NOTES[body.id]}</p>}
-      {body.kind === 'black-hole' && <HoleData body={body} />}
+      {body.kind === 'black-hole' && <HoleData body={body} captured={explorer.captured(index)} />}
       {body.kind !== 'black-hole' && (
         <dl>
           <Row

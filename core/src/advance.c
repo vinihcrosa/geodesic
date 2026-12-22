@@ -151,6 +151,10 @@ static geo_status work_once(geo_simulation *s) {
         ias15_forget(massive, s->time);
         return step_massive(s);
     }
+    if (massive->count > 0 && ias15_time(massive) < small->end) {
+        ias15_forget(massive, ias15_time(massive));
+        return step_massive(s);
+    }
     ias15_forget(massive, small->end);
     int32_t divisions = small->extra;
     double end = leapfrog_next_end(small, &divisions);
@@ -190,7 +194,11 @@ static geo_status work_once(geo_simulation *s) {
 
 /* Last moment for which the state of every body is known. */
 static double reached_time(const geo_simulation *s) {
-    return s->small.count > 0 ? s->small.end : ias15_time(&s->massive);
+    const double massive = ias15_time(&s->massive);
+    /* The massive bodies are behind after a capture. */
+    return s->small.count == 0                              ? massive
+           : s->massive.count > 0 && massive < s->small.end ? massive
+                                                            : s->small.end;
 }
 
 /* Time until which nothing is missing: the next impact changes everything after it. */
@@ -201,9 +209,48 @@ static double valid_time(const geo_simulation *s) {
                                                                    : reached;
 }
 
+/* A black hole does not notice a body with less than this part of its mass. */
+#define LIGHT 1e-6
+
+/* True if the contact is the end of a light body in a black hole. */
+static bool is_quiet(const geo_simulation *s, const contact *c) {
+    if (c->bodies[0].kind != GEO_MASSIVE || c->bodies[1].kind != GEO_SMALL) {
+        return false;
+    }
+    const body_set *massive = &s->sets[GEO_MASSIVE];
+    const int32_t hole = c->bodies[0].index;
+    return massive->matter[hole].material == GEO_BLACK_HOLE &&
+           s->sets[GEO_SMALL].fields[GEO_MASS][c->bodies[1].index] <=
+               LIGHT * massive->fields[GEO_MASS][hole];
+}
+
+/*
+ * Gives a capture to the integrators, without starting the small bodies again: thousands of them
+ * can fall into a hole in a moment. The hole changes so little that the step that they have already
+ * made stays valid. The massive bodies start from the new state and reach the small ones again.
+ */
+static void continue_without(geo_simulation *s, int32_t removed) {
+    body_set *massive = &s->sets[GEO_MASSIVE];
+    detector_remove_small(&s->contacts, removed, s->small.count - 1);
+    leapfrog_remove(&s->small, removed);
+    s->sets[GEO_SMALL].edited = false;
+    if (massive->edited) {
+        detector_forget_massive(&s->contacts);
+        ias15_start(&s->massive, s->time, massive->count, massive->fields, s->shapes,
+                    massive->matter);
+        massive->edited = false;
+    }
+    if (s->contacts.count == 0 && s->contacts.incomplete) {
+        s->sets[GEO_SMALL].edited = true;
+        apply_edits(s);
+    }
+}
+
 /* Resolves the next impact, which is at a moment that every body has reached. */
 static void resolve_next(geo_simulation *s) {
     const contact *c = &s->contacts.found[0];
+    const bool quiet = is_quiet(s, c);
+    const int32_t fallen = c->bodies[1].index;
     int32_t ids[2];
     for (int32_t k = 0; k < 2; ++k) {
         ids[k] = s->sets[c->bodies[k].kind].ids[c->bodies[k].index];
@@ -212,7 +259,11 @@ static void resolve_next(geo_simulation *s) {
     remove_contacts(&s->contacts, 1);
     update_all_fields(s);
     resolve_contact(s, ids);
-    apply_edits(s);
+    if (quiet) {
+        continue_without(s, fallen);
+    } else {
+        apply_edits(s);
+    }
 }
 
 geo_status geo_advance(geo_simulation *s, double time, int32_t max_work) {

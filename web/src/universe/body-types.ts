@@ -183,8 +183,9 @@ export function createBody(type: BodyType, id: string, taken: ReadonlySet<string
   let number = 2;
   while (taken.has(`${type.name} ${number}`)) number += 1;
   const { kind, look, mass, radius, day } = type;
-  // Its axis is a little inclined, as the ones of most planets.
-  const tilt = 0.35;
+  // Its axis is a little inclined, as the ones of most planets. A black hole that does not rotate
+  // has no axis, and the marks around it are on the plane of the planets.
+  const tilt = kind === 'black-hole' ? 0 : 0.35;
   return {
     id,
     name: free ?? `${type.name} ${number}`,

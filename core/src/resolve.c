@@ -1,5 +1,6 @@
 #include "resolve.h"
 
+#include "hole.h"
 #include "impact.h"
 #include "simulation.h"
 #include "vector.h"
@@ -191,15 +192,88 @@ static void join_bodies(geo_simulation *s, const int32_t ids[2], const impact_bo
     }
 }
 
+/* A hole that rotates faster than this would have no horizon. */
+static double fastest_hole(double mass) { return GEO_G * mass * mass / GEO_SPEED_OF_LIGHT; }
+
+/*
+ * The body disappears in the hole, which receives its mass, its momentum and all the angular
+ * momentum that the pair had, with the term of the model. See "Capture" in docs/physics.md.
+ */
+static void capture(geo_simulation *s, const int32_t ids[2], const impact_body before[2]) {
+    const impact_body *hole = &before[0];
+    const impact_body *body = &before[1];
+    double x[3];
+    double v[3];
+    for (int32_t k = 0; k < 3; ++k) {
+        x[k] = body->position[k] - hole->position[k];
+        v[k] = body->velocity[k] - hole->velocity[k];
+    }
+    double turn[3];
+    cross(x, v, turn);
+    const double distance = length(x);
+    impact_body whole = *hole;
+    whole.mass = hole->mass + body->mass;
+    whole.radius = horizon_radius(whole.mass);
+    const double share = body->mass / whole.mass;
+    const double extra = distance > 0.0 ? body->mass * hole_momentum_factor(hole->radius, x) : 0.0;
+    for (int32_t k = 0; k < 3; ++k) {
+        whole.position[k] += share * x[k];
+        whole.velocity[k] += share * v[k];
+        whole.spin[k] += body->spin[k] + (share * hole->mass + extra) * turn[k];
+    }
+    const double spin = length(whole.spin);
+    const double most = fastest_hole(whole.mass);
+    for (int32_t k = 0; k < 3 && spin > most; ++k) {
+        whole.spin[k] *= most / spin;
+    }
+
+    const double speed = length(v);
+    const impact result = {.outcome = GEO_CAPTURED,
+                           .speed = speed,
+                           .escape_speed = GEO_SPEED_OF_LIGHT,
+                           .energy = 0.5 * share * hole->mass * speed * speed};
+    geo_collision report = describe_collision(s, ids, before, &result);
+    for (int32_t k = 0; k < 3; ++k) {
+        report.position[k] = hole->position[k] + hole->radius * report.normal[k];
+    }
+    const double lost = s->losses.mass;
+    add_losses(&s->losses, hole, 1.0);
+    add_losses(&s->losses, body, 1.0);
+    for (int32_t k = 0; k < 3; ++k) {
+        s->losses.angular_momentum[k] += extra * turn[k];
+    }
+    s->losses.collisions += 1.0;
+    pass_fragments(s, ids[1], ids[0]);
+    (void)geo_remove(s, ids[1]);
+    if (body->mass > 0.0) {
+        write_impact_body(s, ids[0], &whole);
+    }
+    const impact_body after = read_impact_body(s, ids[0]);
+    add_losses(&s->losses, &after, -1.0);
+    /* An asteroid can be lighter than the last digit of the mass of the hole. What the rounding
+     * leaves out is here, in an order that is exact. */
+    s->losses.mass = lost + ((hole->mass - after.mass) + body->mass);
+    report_collision(s, &report);
+}
+
+static bool is_hole(const impact_body *b) { return b->material == GEO_BLACK_HOLE && b->mass > 0.0; }
+
 void resolve_contact(geo_simulation *s, const int32_t ids[2]) {
     impact_body before[2] = {read_impact_body(s, ids[0]), read_impact_body(s, ids[1])};
     int32_t order[2] = {ids[0], ids[1]};
-    if (estimated_mass(&before[1]) > estimated_mass(&before[0])) {
+    const bool captured = is_hole(&before[0]) || is_hole(&before[1]);
+    const bool heavier = estimated_mass(&before[1]) > estimated_mass(&before[0]);
+    /* The heavier one is the first, but a black hole always goes before anything else. */
+    if (is_hole(&before[0]) == is_hole(&before[1]) ? heavier : is_hole(&before[1])) {
         const impact_body first = before[0];
         before[0] = before[1];
         before[1] = first;
         order[0] = ids[1];
         order[1] = ids[0];
+    }
+    if (captured) {
+        capture(s, order, before);
+        return;
     }
     /* Fragments only break into dust, so that an impact cannot start an endless sequence. A body
      * without mass throws nothing, because nothing is known about it. */

@@ -57,8 +57,9 @@ typedef struct {
     double *from[LEAPFROG_VALUES];
     double *to[LEAPFROG_VALUES];
     /*
-     * Bodies that needed shorter steps in it, and the place of each body in that list or -1. The
-     * steps of the k-th one are nodes[order[i]], with i from first[k] to first[k + 1].
+     * Bodies that needed shorter steps in it, or -1 for those that disappeared since then, and the
+     * place of each body in that list or -1. The steps of the k-th one are nodes[order[i]], with i
+     * from first[k] to first[k + 1].
      */
     int32_t *refined;
     int32_t *place;
@@ -109,6 +110,9 @@ bool leapfrog_step_to(leapfrog *s, double end, const attractors *massive);
 
 /* True if the last step was so easy that the next one can be twice as long. */
 bool leapfrog_has_room(const leapfrog *s);
+
+/* Takes a body out, where the last one fills its place. The others do not notice. */
+void leapfrog_remove(leapfrog *s, int32_t body);
 
 /* Writes the position and velocity of every body at a time inside the last step. */
 void leapfrog_evaluate(const leapfrog *s, double time, double *const fields[GEO_FIELD_COUNT]);

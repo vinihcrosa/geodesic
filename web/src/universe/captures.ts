@@ -1,0 +1,83 @@
+import type { Triple } from '../sim/messages';
+
+/** Something that a black hole captured. */
+export interface Capture {
+  /** Identifier of the hole in the simulation. */
+  readonly hole: number;
+  /** Identifier of the body in the page, and its name. Both are empty for debris. */
+  readonly body: string;
+  readonly name: string;
+  /** In solar masses. */
+  readonly mass: number;
+  /** Of the simulation, in days. */
+  readonly time: number;
+  /** From the center of the hole to the place where the body disappeared, and that place in AU. */
+  readonly direction: Triple;
+  readonly position: Triple;
+}
+
+/** What one black hole captured. */
+export interface Captured {
+  readonly count: number;
+  readonly mass: number;
+  /** The last body with a name. */
+  readonly last: string;
+}
+
+/** A mark at the edge of a hole that has just captured something. */
+export interface Ripple {
+  readonly capture: Capture;
+  /** Seconds since then. */
+  age: number;
+}
+
+/** Seconds that the mark of a capture is visible. */
+export const RIPPLE_LENGTH = 2.4;
+/** Marks at the same time, and captures that are remembered one by one, for an undo. */
+const MOST_RIPPLES = 6;
+const MOST_KEPT = 4000;
+
+/** Follows what black holes capture, for the interface and for the image. */
+export class Captures {
+  readonly ripples: Ripple[] = [];
+  private list: Capture[] = [];
+  /** Sums of the captures that are not in the list anymore. */
+  private readonly older = new Map<number, Captured>();
+
+  add(capture: Capture): void {
+    this.list.push(capture);
+    if (this.list.length > MOST_KEPT) {
+      for (const old of this.list.splice(0, MOST_KEPT / 2)) {
+        this.older.set(old.hole, include(this.older.get(old.hole), old));
+      }
+    }
+    // Hundreds of bodies can fall together: a new mark only appears when there is room.
+    if (this.ripples.length < MOST_RIPPLES || capture.name !== '') {
+      this.ripples.push({ capture, age: 0 });
+      if (this.ripples.length > MOST_RIPPLES) this.ripples.shift();
+    }
+  }
+
+  /** `time` is the one of the simulation. An undo goes back to a moment before some captures. */
+  advance(seconds: number, time: number): void {
+    for (const ripple of this.ripples) ripple.age += seconds;
+    const visible = this.ripples.filter(
+      ({ age, capture }) => age < RIPPLE_LENGTH && capture.time <= time,
+    );
+    if (visible.length < this.ripples.length) this.ripples.splice(0, Infinity, ...visible);
+    if ((this.list.at(-1)?.time ?? 0) > time) this.list = this.list.filter((c) => c.time <= time);
+  }
+
+  /** What a hole captured since the page was opened, or null when it was nothing. */
+  of(hole: number): Captured | null {
+    let sum = this.older.get(hole);
+    for (const capture of this.list) if (capture.hole === hole) sum = include(sum, capture);
+    return sum ?? null;
+  }
+}
+
+const include = (sum: Captured | undefined, { mass, name }: Capture): Captured => ({
+  count: (sum?.count ?? 0) + 1,
+  mass: (sum?.mass ?? 0) + mass,
+  last: name || (sum?.last ?? ''),
+});

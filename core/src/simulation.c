@@ -76,6 +76,13 @@ static double seen_radius(const geo_traits *traits, double radius) {
     return traits->seen_scale > 0.0 ? traits->seen_scale * pow(radius, traits->seen_power) : radius;
 }
 
+/* A black hole has its real size there, whatever its traits say. */
+static double contact_radius(const body_set *set, int32_t index) {
+    const double radius = set->fields[GEO_RADIUS][index];
+    return set->matter[index].material == GEO_BLACK_HOLE ? HOLE_CAPTURE * radius
+                                                         : seen_radius(&set->traits[index], radius);
+}
+
 /* Writes the values of a body. Its traits and matter must be there already. */
 static void write_body(body_set *set, int32_t index, const geo_body *b) {
     const double radius =
@@ -84,7 +91,7 @@ static void write_body(body_set *set, int32_t index, const geo_body *b) {
     for (int32_t f = 0; f < GEO_FIELD_COUNT; ++f) {
         set->fields[f][index] = values[f];
     }
-    set->contact[index] = seen_radius(&set->traits[index], radius);
+    set->contact[index] = contact_radius(set, index);
 }
 
 static geo_body read_body(const body_set *set, int32_t index) {
@@ -173,7 +180,8 @@ geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
         target->sets[k].edited = true;
     }
     /* After a removal, an integrator still has the previous bodies until the next step. */
-    const int32_t small = larger(source->sets[GEO_SMALL].count, source->small.count);
+    const int32_t small = larger(larger(source->sets[GEO_SMALL].count, source->small.count),
+                                 source->small.refined_count);
     const int32_t massive = larger(source->sets[GEO_MASSIVE].count, source->massive.count);
     if (geo_set_fragments(target, &source->fragments) != GEO_OK ||
         !reserve_slots(target, source->next_id) || !reserve(target, GEO_SMALL, small) ||
@@ -308,8 +316,8 @@ geo_status geo_begin(geo_simulation *s, double time, int32_t next_id, const geo_
     if (!s || s->next_id != 1 || !in_range(time) || next_id < 1 || !losses) {
         return GEO_ERROR_INVALID_ARGUMENT;
     }
-    bool valid = in_range(losses->mass) && losses->mass >= 0.0 && in_range(losses->collisions) &&
-                 losses->collisions >= 0.0;
+    bool valid =
+        in_range(losses->mass) && in_range(losses->collisions) && losses->collisions >= 0.0;
     for (int32_t k = 0; k < 3; ++k) {
         valid = valid && in_range(losses->momentum[k]) && in_range(losses->angular_momentum[k]);
     }
@@ -560,7 +568,7 @@ geo_status geo_set_traits(geo_simulation *s, int32_t first_id, int32_t count,
         body_set *set = &s->sets[kind];
         mark_edited(s, kind);
         set->traits[index] = traits[i];
-        set->contact[index] = seen_radius(&traits[i], set->fields[GEO_RADIUS][index]);
+        set->contact[index] = contact_radius(set, index);
     }
     return GEO_OK;
 }

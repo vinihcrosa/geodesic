@@ -18,11 +18,14 @@ export const HOLE_MARKS: readonly HoleMark[] = [
   { radii: 3, name: 'Last stable orbit', color: [0.36, 0.78, 1.25] },
 ];
 const EDGE: Triple = [1.5, 1.2, 0.85];
+const RIPPLE: Triple = [1.6, 0.75, 0.3];
 const SEGMENTS = 128;
 /** Place of the texts along the circles, from the right side. */
 const LABELS = Math.PI / 5;
 /** Black holes that can have marks at the same time. */
 const MOST = 6;
+/** The same for the marks of what the holes captured. */
+const MOST_RIPPLES = 6;
 /** The marks appear when the horizon has a radius between these values, in pixels. */
 const HIDDEN = 5;
 const VISIBLE = 14;
@@ -41,7 +44,11 @@ export class HoleMarks {
   private readonly lines: Ribbons;
 
   constructor(screen: ScreenUniforms) {
-    this.lines = new Ribbons(MOST * (HOLE_MARKS.length + 1) * SEGMENTS, 1.25, screen);
+    this.lines = new Ribbons(
+      (MOST * (HOLE_MARKS.length + 1) + MOST_RIPPLES) * SEGMENTS,
+      1.25,
+      screen,
+    );
   }
 
   get mesh() {
@@ -88,6 +95,26 @@ export class HoleMarks {
       const place = center.map((v, k) => v + c * (first[k] ?? 0) + s * (second[k] ?? 0));
       this.notes.push({ text: name, place: place as unknown as Triple, opacity });
     }
+  }
+
+  /**
+   * A circle that leaves the edge when the hole captures something. It is a sign for the user, not
+   * something that the hole does. `part` goes from 0 to 1. With `still`, it only fades.
+   */
+  addRipple(
+    center: Triple,
+    radius: number,
+    [right, up]: readonly [Triple, Triple],
+    part: number,
+    still: boolean,
+  ): void {
+    const distance = Math.hypot(...center);
+    if (distance <= radius) return;
+    const sine = radius / distance;
+    const grown = still ? 1.06 : 1.02 + 0.5 * (1 - (1 - part) ** 3);
+    const front = center.map((v) => v * (1 - sine * sine)) as unknown as Triple;
+    const outline = radius * Math.sqrt(1 - sine * sine) * grown;
+    this.circle(front, outline, right, up, RIPPLE, 0.9 * (1 - part) ** 2);
   }
 
   finish(): void {

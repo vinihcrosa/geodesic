@@ -23,6 +23,13 @@ typedef struct {
  */
 #define HOLE_EDGE 1e-3
 
+/*
+ * Distance from the center, compared with the radius of the horizon, at which the hole captures a
+ * body. In the time of a distant observer, which is the one of the simulation, nothing ever reaches
+ * the horizon itself.
+ */
+#define HOLE_CAPTURE 1.01
+
 double horizon_radius(double mass);
 
 /*

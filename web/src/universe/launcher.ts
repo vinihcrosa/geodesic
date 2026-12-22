@@ -59,7 +59,12 @@ export interface LaunchReport {
   readonly ratio: number;
   /** Duration of the orbit, or null when it does not return. */
   readonly period: number | null;
-  readonly impact: { readonly name: string; readonly time: number; readonly speed: number } | null;
+  readonly impact: {
+    readonly name: string;
+    readonly time: number;
+    readonly speed: number;
+    readonly captured: boolean;
+  } | null;
   readonly closest: {
     readonly name: string;
     readonly time: number;
@@ -288,13 +293,14 @@ export class Launcher {
     const { world } = this;
     const model = this.model as KnownBody;
     const center = this.read(world.heart);
-    const offset = add(point, center.position, -1);
+    const position = world.scale.find(point, world.positions);
+    const offset = add(position, center.position, -1);
     const distance = lengthOf(offset);
     const speedAt =
       world.bodies[world.heart]?.kind === 'black-hole' ? holeOrbitSpeed : circularSpeed;
     const speed = speedAt(distance, center.mass + model.mass);
     return this.describe(
-      { ...model, position: point, velocity: add(center.velocity, sideways(offset), speed) },
+      { ...model, position, velocity: add(center.velocity, sideways(offset), speed) },
       { center: -1, reference: world.heart, thrown: false },
     );
   }
@@ -304,6 +310,7 @@ export class Launcher {
     const model = this.model as KnownBody;
     const planet = this.read(around);
     if (model.kind === 'star' || model.kind === 'black-hole') return null;
+    if (world.bodies[around]?.kind === 'black-hole') return null;
     if (model.mass * LIGHTER > planet.mass) return null;
     const star = this.read(world.heart);
     const offset = add(point, triple(world.places, around), -1);
@@ -332,7 +339,8 @@ export class Launcher {
     const { world, around } = this;
     const model = this.model as KnownBody;
     const reference = this.read(around);
-    const offset = add(point, reference.position, -1);
+    const position = world.scale.find(point, world.positions);
+    const offset = add(position, reference.position, -1);
     const distance = lengthOf(offset);
     let unit = circularSpeed(distance, reference.mass + model.mass);
     if (around !== world.heart) {
@@ -345,7 +353,7 @@ export class Launcher {
     const speed = (unit * drag) / UNIT_DRAG;
     const velocity = add(reference.velocity, aim, speed / (lengthOf(aim) || 1));
     return this.describe(
-      { ...model, position: point, velocity },
+      { ...model, position, velocity },
       { center: -1, reference: around, thrown: true },
     );
   }
@@ -384,7 +392,10 @@ export class Launcher {
     const { world, slot } = this;
     const { places, radii } = world;
     const own = radii[slot] ?? 0;
-    const place = center < 0 ? body.position : this.seenPlace(body.position, center);
+    const place =
+      center < 0
+        ? world.scale.show(body.position, world.positions)
+        : this.seenPlace(body.position, center);
     const hit = world.bodies.findIndex((other, i) => {
       if (i === slot || other.kind === 'asteroid' || !world.exists(i)) return false;
       return lengthOf(add(place, triple(places, i), -1)) < own + (radii[i] ?? 0);

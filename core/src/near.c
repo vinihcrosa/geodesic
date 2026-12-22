@@ -48,6 +48,12 @@ static const double FIFTH[STAGES] = {0.01312004499419488, 0.0, 0.0, 0.0, 0.0, -1
 /* Shortest step, in the time that light needs to cross the radius of the horizon. */
 #define SHORTEST 1e-4
 
+/*
+ * Closer than this to the center, in horizon radii, a body stays next to the hole. It was captured
+ * before, at HOLE_CAPTURE, and following how it approaches the horizon forever would be useless.
+ */
+#define LOST 1.005
+
 /* Bodies without a radius attract as if they had this one, the same as in leapfrog. */
 #define SMALLEST_RADIUS 1e-10
 
@@ -195,6 +201,27 @@ static double measure_error(double h, const double slopes[STAGES + 1][6], const 
     return divisor > 0.0 ? h * fifth / sqrt(6.0 * divisor) : 0.0;
 }
 
+/* The body stops next to the hole in a very short step, and then goes wherever the hole goes. */
+static void stay(near_body *body, const hole_body *hole, double end, double shortest,
+                 const attractors *massive, double *room) {
+    const int32_t n = massive->trajectory->count;
+    const double *a = body->acceleration;
+    const bool stopped = a[0] == 0.0 && a[1] == 0.0 && a[2] == 0.0;
+    double offset[3];
+    for (int32_t c = 0; c < 3; ++c) {
+        offset[c] = body->state[c] - room[c * n + hole->index];
+    }
+    body->time = stopped ? end : fmin(end, body->time + shortest);
+    locate(massive, body->time, room);
+    double unused[3];
+    pull(body->state, massive, room, unused, &body->change);
+    for (int32_t c = 0; c < 3; ++c) {
+        body->state[c] = room[c * n + hole->index] + offset[c];
+        body->state[3 + c] = room[(3 + c) * n + hole->index];
+        body->acceleration[c] = 0.0;
+    }
+}
+
 void near_step(near_body *body, double end, double tolerance, const attractors *massive,
                double *room, double *step) {
     const ias15 *trajectory = massive->trajectory;
@@ -203,6 +230,10 @@ void near_step(near_body *body, double end, double tolerance, const attractors *
     double speed = 0.0;
     const hole_body *hole = strongest(trajectory, room, body->state, &r, &speed);
     const double shortest = SHORTEST * hole->horizon / GEO_SPEED_OF_LIGHT;
+    if (r < LOST * hole->horizon) {
+        stay(body, hole, end, shortest, massive, room);
+        return;
+    }
     const double longest =
         LONGEST * pow(tolerance / 1e-9, 1.0 / 6.0) / sqrt(fmax(body->change, 1e-300));
     const double scale[2] = {tolerance * fmax(r, hole->horizon),

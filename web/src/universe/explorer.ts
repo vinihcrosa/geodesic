@@ -4,6 +4,7 @@ import { ORBIT_VALUES, WARNINGS, type Warning } from '../sim/messages';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import { meanSpacing, planTour } from './belt-tour';
+import type { Captured } from './captures';
 import type { Lesson } from './lessons';
 import type { GravityControls } from './gravity-controls';
 import { Launcher } from './launcher';
@@ -148,13 +149,18 @@ export class Explorer {
     return this.world.roster.version;
   }
 
-  /** Index of the heaviest body, in the center of the system. */
   /** Why the motion around a black hole is not exact now. */
   get warnings(): readonly Warning[] {
     const bits = this.world.state?.warnings ?? 0;
     return WARNINGS.filter((_, i) => (bits >> i) & 1);
   }
 
+  /** What a black hole captured, or null when it was nothing. */
+  captured(index: number): Captured | null {
+    return this.world.captures.of(this.world.roster.ids[index] ?? 0);
+  }
+
+  /** Index of the heaviest body, in the center of the system. */
   get heart(): number {
     return this.world.heart;
   }

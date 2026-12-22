@@ -28,6 +28,8 @@ typedef struct {
 typedef struct {
     contact found[CONTACTS]; /* in the order of time */
     int32_t count;
+    /* There were more than fit, and the last ones are missing. */
+    bool incomplete;
     /* Includes bodies that already overlap and approach. Without it, only bodies that come from
      * outside count. */
     bool overlapping;
@@ -49,6 +51,12 @@ void detector_copy(detector *target, const detector *source);
 
 /* Forgets the contacts of the small bodies, or all of them. */
 void detector_forget(detector *d, bool massive_too);
+
+/* Takes out a small body, whose place the last one fills. */
+void detector_remove_small(detector *d, int32_t removed, int32_t last);
+
+/* Forgets the contacts between massive bodies, and keeps those of the small ones. */
+void detector_forget_massive(detector *d);
 
 /* Adds the contacts between massive bodies in their last step. */
 void detect_massive(geo_simulation *s);
