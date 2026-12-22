@@ -18,7 +18,21 @@ const BELT_PLACE = solarSystem.findIndex(({ id }) => id === 'jupiter');
 const inBelt = (body: KnownBody | undefined) => body?.id.startsWith('asteroid-') ?? false;
 
 /** Bodies of the user, and the asteroids of the belt that the user changed. */
-const isNew = (body: KnownBody) => body.added === true || inBelt(body);
+const isNew = (body: KnownBody) => (body.added === true && !isBorn(body)) || inBelt(body);
+
+/** A moon that an impact made is with the other moons of its planet. */
+const isBorn = (body: KnownBody) => body.formed === true && body.parent !== null;
+
+/** The same bodies, with each new moon after the ones that its planet already had. */
+function placeBorn(entries: readonly Entry[]): readonly Entry[] {
+  const order = entries.filter(({ body }) => !isBorn(body));
+  for (const entry of entries.filter(({ body }) => isBorn(body))) {
+    const { parent } = entry.body;
+    const last = order.findLastIndex(({ body }) => body.id === parent || body.parent === parent);
+    order.splice(last < 0 ? order.length : last + 1, 0, entry);
+  }
+  return order;
+}
 
 /** The answer to a search in the asteroid belt, or null while the names are downloaded. */
 function useAsteroids(explorer: Explorer, text: string): readonly AsteroidEntry[] | null {
@@ -215,7 +229,7 @@ export function BodyList({
       }),
   ];
   // Between Mars and Jupiter, or before what is left behind them.
-  const beltPlace = shown.find(({ index }) => index >= BELT_PLACE)?.index;
+  const beltPlace = shown.find(({ body, index }) => index >= BELT_PLACE && !isBorn(body))?.index;
   const foundBelt = found !== null && 'asteroid belt'.split(' ').some((w) => w.startsWith(words));
 
   return (
@@ -259,12 +273,10 @@ export function BodyList({
             go: () => visit(SYSTEM),
             current: focus === SYSTEM,
           })}
-        {shown
-          .filter(({ body }) => !isNew(body))
-          .map((entry) => [
-            !found && explorer.asteroidCount > 0 && entry.index === beltPlace && beltRows(),
-            bodyRow(entry),
-          ])}
+        {placeBorn(shown.filter(({ body }) => !isNew(body))).map((entry) => [
+          !found && explorer.asteroidCount > 0 && entry.index === beltPlace && beltRows(),
+          bodyRow(entry),
+        ])}
         {shown.some(({ body }) => isNew(body)) && !found && <li className="group">Yours</li>}
         {shown.filter(({ body }) => isNew(body)).map(bodyRow)}
         {foundBelt &&

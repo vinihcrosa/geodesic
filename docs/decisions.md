@@ -267,3 +267,15 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Consequence:** the tests launch bodies and compare them with their path: the difference is under a tenth of the size of the body on screen, also for a moon and for a pass near Mars, and an impact arrives at the same time within a minute.
 
 **Cost:** a second copy of the core in memory, created only at the first launch.
+
+## 21. Fragments come from published laws, and they are light
+
+**Decision:** the mass that stays together, the sizes and the speeds of the fragments come from laws that other people fitted to many detailed simulations. Fragments attract nothing, do not touch each other, and create only dust when they hit something. An impact creates up to 120 and there are up to 1,500. The limits do not depend on the quality level.
+
+**Why:** a simulation of the inside of two planets needs hours for each impact. The laws need microseconds and give the mass that stays with an error of some percent, in the range where they were fitted. The limits belong to the physics: with fewer fragments on simple computers, the same scene would end in another way there.
+
+**Alternative:** let the fragments of a planet attract each other, so that a moon grows from a ring. With 1,500 bodies that all attract each other each step costs hundreds of times more, and the growth takes longer than anyone watches. The largest piece of a disk is a moon from the start.
+
+**Consequence:** the page can show the same impact again after an undo, or on another computer, fragment by fragment.
+
+**Cost:** a hundred asteroids that arrive together need about 3 ms of physics for each impact, most of it to find the next one, so simulated time goes more slowly until they are gone. The page keeps 60 FPS.

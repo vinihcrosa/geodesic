@@ -87,20 +87,46 @@ typedef struct {
     double solid; /* with the real radii */
 } touch_distance;
 
+static bool is_fragment(const geo_simulation *s, body_place place) {
+    return s->sets[place.kind].traits[place.index].origin == GEO_FRAGMENT;
+}
+
+/* The planet of a family: fragments of a moon belong to the family of its planet too. */
+static int32_t family_of(const geo_simulation *s, body_place place) {
+    const body_set *set = &s->sets[place.kind];
+    const int32_t center = set->traits[place.index].center;
+    geo_kind kind;
+    int32_t index;
+    if (center == 0 || !locate_body(s, center, &kind, &index)) {
+        return set->ids[place.index];
+    }
+    const int32_t next = s->sets[kind].traits[index].center;
+    return next != 0 ? next : center;
+}
+
 /*
- * Two bodies that belong to the same planet, or one of them to the other, and two bodies of the
- * original system when one of them is small, always touch with their real radii.
+ * Two bodies of the same planet, or one of them and the planet, always touch with their real radii.
+ * So do two bodies of the original system when one of them is small, and any two small ones that
+ * the user did not add.
  */
 static bool use_real_radii(const geo_simulation *s, body_place a, body_place b) {
     const body_set *first = &s->sets[a.kind];
     const body_set *second = &s->sets[b.kind];
     const geo_traits *p = &first->traits[a.index];
     const geo_traits *q = &second->traits[b.index];
-    if ((p->center != 0 && (p->center == q->center || p->center == second->ids[b.index])) ||
-        (q->center != 0 && q->center == first->ids[a.index])) {
+    if (a.kind == GEO_SMALL && b.kind == GEO_SMALL && p->origin != GEO_ADDED &&
+        q->origin != GEO_ADDED) {
         return true;
     }
-    return p->native && q->native && (a.kind == GEO_SMALL || b.kind == GEO_SMALL);
+    if (p->origin == GEO_NATIVE && q->origin == GEO_NATIVE &&
+        (a.kind == GEO_SMALL || b.kind == GEO_SMALL)) {
+        return true;
+    }
+    if (p->center == 0 && q->center == 0) {
+        return false;
+    }
+    return p->center == q->center || p->center == second->ids[b.index] ||
+           q->center == first->ids[a.index] || family_of(s, a) == family_of(s, b);
 }
 
 static touch_distance touching(const geo_simulation *s, body_place a, body_place b) {
@@ -338,6 +364,10 @@ static bool find_contact(const geo_simulation *s, body_place first, body_place s
 }
 
 static void examine(geo_simulation *s, body_place a, body_place b, double t0, double t1) {
+    /* Fragments start next to each other, and hundreds of them would never stop touching. */
+    if (is_fragment(s, a) && is_fragment(s, b)) {
+        return;
+    }
     contact c = {.bodies = {a, b}};
     if (find_contact(s, a, b, t0, t1, &c.time)) {
         for (int32_t k = 0; k < 2; ++k) {
@@ -628,7 +658,8 @@ typedef struct {
 static void examine_small(geo_simulation *s, int32_t i, int32_t j, const sweep_options *options) {
     const body_place a = {GEO_SMALL, i < j ? i : j};
     const body_place b = {GEO_SMALL, i < j ? j : i};
-    if (use_real_radii(s, a, b) != (options->rule == WITH_REAL_RADII) ||
+    if ((is_fragment(s, a) && is_fragment(s, b)) ||
+        use_real_radii(s, a, b) != (options->rule == WITH_REAL_RADII) ||
         (options->skip_refined && s->small.place[i] >= 0 && s->small.place[j] >= 0)) {
         return;
     }
@@ -668,7 +699,7 @@ static void sweep_guest(geo_simulation *s, const sorted_boxes *sorted, int32_t g
     for (int32_t m = first_reaching(d, sorted, box[0]);
          (m = next_touching(d, sorted, m, box, last)) >= 0; ++m) {
         const int32_t body = sorted->bodies[d->order[m]];
-        if (small->traits[body].native) {
+        if (small->traits[body].origin != GEO_ADDED) {
             examine_small(s, guest, body, options);
         }
     }
@@ -753,11 +784,11 @@ static void sweep_small(geo_simulation *s, const int32_t *bodies, int32_t n, dou
     for (int32_t k = 0; k < n; ++k) {
         const int32_t i = bodies ? bodies[k] : k;
         const geo_traits *traits = &small->traits[i];
-        d->listed[i] = traits->native || traits->center != 0;
+        d->listed[i] = traits->origin != GEO_ADDED || traits->center != 0;
         if (d->listed[i]) {
             d->list[real_count++] = i;
         }
-        if (!traits->native) {
+        if (traits->origin == GEO_ADDED) {
             center = others == 0 ? traits->center : center;
             same_center = same_center && traits->center != 0 && traits->center == center;
             d->guests[others++] = i;
@@ -791,7 +822,11 @@ static void sweep_small(geo_simulation *s, const int32_t *bodies, int32_t n, dou
  */
 static void detect_refined(geo_simulation *s) {
     const leapfrog *small = &s->small;
-    if (small->refined_count < 2) {
+    int32_t others = 0;
+    for (int32_t k = 0; k < small->refined_count; ++k) {
+        others += !is_fragment(s, (body_place){GEO_SMALL, small->refined[k]});
+    }
+    if (small->refined_count < 2 || others == 0) {
         return;
     }
     int32_t parts = 1;

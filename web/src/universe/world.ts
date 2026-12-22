@@ -26,13 +26,15 @@ import {
 } from '../sim/messages';
 import type { TimedState, TimelineView } from '../sim/timeline';
 import { asteroidMatter, densityOf, materialOf, matterOf } from './matter';
-import { GUESTS, NOBODY, Roster, type Member, type Registry } from './roster';
+import { GUESTS, NOBODY, Roster, type Fragment, type Member, type Registry } from './roster';
 import { Rotation } from './rotation';
 import { luminosityOf } from './stars';
 import {
   ASTEROID_LAW,
   Scale,
+  fragmentLaw,
   nativeTraits,
+  placeAround,
   seenRadius,
   sizeLaw,
   sizeLaws,
@@ -50,6 +52,13 @@ const FIRST_GUEST = NATIVES.length;
 /** Bodies that the user can add. */
 export const MOST_ADDED = 48;
 const SLOTS = NATIVES.length + GUESTS + MOST_ADDED;
+/**
+ * Fragments of each impact and of all of them. It does not depend on the quality, which would change
+ * the physics. The seed makes the same impact throw the same fragments.
+ */
+export const FRAGMENTS = { each: 120, total: 1500, seed: 1 };
+/** Asteroids of a swarm that can be drawn at the same time as all the fragments. */
+const MOST_IN_SWARMS = 200;
 /** Moons with more than this part of the mass of their planet move it visibly, as the Moon does. */
 const HEAVY_MOON = 1e-3;
 /** From this mass, about two times the one of Ceres, a body attracts the others. */
@@ -154,6 +163,8 @@ export class World {
   heart = 0;
   /** The bodies that give light. */
   stars: readonly { readonly slot: number; readonly luminosity: number }[] = [];
+  /** Positions of the fragments in the simulation. */
+  private readonly fragments = new Float64Array(3 * (FRAGMENTS.total + MOST_IN_SWARMS));
   /** Positions in the order of the simulation. */
   private massive = new Float64Array(3 * 64);
   private small: Float64Array;
@@ -190,6 +201,7 @@ export class World {
       ...describeSystem(solarSystem, orbits, nativeTraits(solarSystem, count, mode), matter),
       collisions: true,
       massLimit: MASS_LIMIT,
+      fragments: FRAGMENTS,
     };
     const simulation = await SimulationClient.start({ system, speed });
     simulation.onStop = (message) => onProblem(`The simulation stopped. ${message}.`);
@@ -213,6 +225,7 @@ export class World {
     const roster = (this.roster = new Roster(belt, new Map(members), {
       slots: SLOTS,
       rocks: MOST_ADDED,
+      fragments: FRAGMENTS.total + MOST_IN_SWARMS,
       firstAsteroid: NATIVES.length + 1,
       firstGuest: FIRST_GUEST,
     }));
@@ -283,7 +296,9 @@ export class World {
     interpolatePositions(view, 'massive', this.massive);
     interpolatePositions(view, 'small', this.small);
     this.distribute(roster.order, this.positions, bodies.massive.count);
-    this.distribute(roster.rockOrder, this.rockPositions, bodies.massive.count);
+    const first = roster.firstFragment;
+    this.distribute(roster.rockOrder.subarray(0, first), this.rockPositions, bodies.massive.count);
+    this.distribute(roster.rockOrder.subarray(first), this.fragments, bodies.massive.count);
     this.placeBodies();
     for (const slot of moved) {
       for (let k = 3 * slot; k < 3 * slot + 3; k += 1) {
@@ -297,6 +312,7 @@ export class World {
       places[k] = (places[k] ?? 0) + rest;
       settling[k] = Math.abs(rest) < 1e-9 ? 0 : rest * left;
     }
+    this.placeRocks();
     if (changed) this.followSurvivor();
     this.frames += 1;
     if (changed || this.frames % PARENT_REFRESH === 1) this.updateParents(view.to);
@@ -305,12 +321,36 @@ export class World {
 
   /** Calculates the places on screen from the positions. */
   private placeBodies(): void {
-    const { roster, scale, places, positions, rockPositions } = this;
-    scale.place(positions, places);
+    this.scale.place(this.positions, this.places);
+    this.placeRocks();
+  }
+
+  /** The bodies that are drawn with the belt follow the places of the list. */
+  private placeRocks(): void {
+    const { roster, scale, places, positions, rockPositions, fragments } = this;
     roster.rocks.forEach((rock, slot) => {
       if (rock < this.belt.count) return;
       rockPositions.set(places.subarray(3 * slot, 3 * slot + 3), 3 * rock);
     });
+    const { firstFragment } = roster;
+    const target = rockPositions.subarray(3 * firstFragment);
+    target.set(fragments);
+    if (scale.mode === 'real') return;
+    const listed = { positions, places };
+    const belt = { positions: rockPositions, places: rockPositions };
+    for (const { rock, center } of roster.fragments.values()) {
+      const own = rock - firstFragment;
+      if (center.slot >= 0) {
+        const radii = [scale.real[center.slot] ?? 0, this.radii[center.slot] ?? 0] as const;
+        placeAround({ index: center.slot, ...listed }, radii, own, fragments, target);
+      } else if (center.rock >= 0) {
+        const radii = [
+          roster.rockRadii[center.rock] ?? 0,
+          this.rockRadii[center.rock] ?? 0,
+        ] as const;
+        placeAround({ index: center.rock, ...belt }, radii, own, fragments, target);
+      }
+    }
   }
 
   /** Copies positions from the order of the simulation to other places. */
@@ -342,8 +382,12 @@ export class World {
     const { roster, navigator } = this;
     this.list = list;
     const moved = new Set<number>();
-    for (const { outcome, ids } of this.collisions) {
-      if (outcome !== 'merged') continue;
+    for (const { outcome, ids, radii, source, pieces, firstPiece } of this.collisions) {
+      if (pieces > 0) {
+        const law = roster.lawOf(ids[source]);
+        roster.announce(firstPiece, pieces, fragmentLaw(law, radii[source]));
+      }
+      if (outcome === 'bounced' || outcome === 'grazed' || outcome === 'passed') continue;
       const [winner, loser] = ids;
       moved.add(roster.find(winner));
       const slot = roster.find(loser);
@@ -356,6 +400,9 @@ export class World {
     roster.sync(list);
     centers.forEach((center, slot) => {
       if (center >= 0 && roster.centers[slot] !== center) moved.add(slot);
+    });
+    roster.ids.forEach((id, slot) => {
+      if (id !== 0 && id !== ids[slot]) this.rotation.reset(slot);
     });
     this.measure();
     return [...moved].filter((slot) => slot >= 0 && ids[slot] === roster.ids[slot]);
@@ -401,8 +448,15 @@ export class World {
       const radius = roster.rockRadii[i] ?? 0;
       this.rockRadii[i] = radius > 0 ? seenRadius(ASTEROID_LAW, radius, mode) : 0;
     }
+    this.debris.clear();
+    for (const [id, { rock, law, radius }] of roster.fragments) {
+      this.rockRadii[rock] = seenRadius(law, radius, mode);
+      this.debris.set(rock, id);
+    }
   }
 
+  /** Identifiers of the fragments, by their places among the asteroids. */
+  private readonly debris = new Map<number, number>();
   private readonly looks = new Map<number, { readonly key: string; readonly look: Appearance }>();
 
   /** The shape and color of an asteroid that is drawn together with the belt. */
@@ -414,12 +468,17 @@ export class World {
       this.looks.set(rock, { key: '', look });
       return look;
     }
-    const body = this.roster.bodies[this.roster.rocks.indexOf(rock)] ?? NOBODY;
-    const key = `${body.id} ${body.radius}`;
+    const id = this.debris.get(rock) ?? 0;
+    const fragment = this.roster.fragments.get(id);
+    const body = fragment ? NOBODY : (this.bodies[this.roster.rocks.indexOf(rock)] ?? NOBODY);
+    const key = fragment ? `fragment ${id}` : `${body.id} ${body.radius}`;
     const known = this.looks.get(rock);
     if (known?.key === key) return known.look;
-    const seed = Number(/\d+$/.exec(body.id)?.[0] ?? 0) + 100_000;
-    const look = describeAppearance(describeRock(body), seed);
+    const seed = fragment ? id : Number(/\d+$/.exec(body.id)?.[0] ?? 0);
+    const look = describeAppearance(
+      fragment ? describeFragment(fragment) : describeRock(body),
+      seed + 100_000,
+    );
     this.looks.set(rock, { key, look });
     return look;
   }
@@ -671,7 +730,7 @@ export class World {
         type: 'add',
         kind: body.mass > MASS_LIMIT ? 'massive' : 'small',
         body: valuesOf(body),
-        traits: traitsOf(law, scale.mode, roster.ids[center] ?? 0, false),
+        traits: traitsOf(law, scale.mode, roster.ids[center] ?? 0, 'added'),
         matter: matterOf(body),
       };
       let added = 0;
@@ -693,6 +752,26 @@ export class World {
       this.placeBodies();
       return slot;
     });
+  }
+
+  /**
+   * Adds many asteroids at once, as one edit. They are drawn as fragments, without a place in the
+   * list of bodies.
+   */
+  addSwarm(label: string, bodies: readonly KnownBody[]): Promise<void> {
+    return this.enqueue(() =>
+      this.change(
+        label,
+        bodies.map((body) => ({
+          type: 'add',
+          kind: 'small',
+          body: valuesOf(body),
+          traits: traitsOf(ASTEROID_LAW, this.scale.mode, 0, 'added'),
+          matter: matterOf(body),
+        })),
+        (members) => members,
+      ),
+    );
   }
 
   /** The size on screen of a new body. The one of a moon depends on its planet. */
@@ -766,7 +845,7 @@ export class World {
         roster.laws[slot] ?? ASTEROID_LAW,
         scale.mode,
         kept.indexOf(roster.centers[slot] ?? -1) + 1,
-        false,
+        'added',
       ),
     );
     return { slots: kept, system: describeSystem(massive, new Float64Array(0), traits) };
@@ -774,7 +853,7 @@ export class World {
 
   /** With which radius a new body collides. `center` is an identifier of its simulation. */
   proposedTraits(body: KnownBody, planet: number, center: number): BodyTraits {
-    return traitsOf(this.lawOf(body, planet), this.scale.mode, center, false);
+    return traitsOf(this.lawOf(body, planet), this.scale.mode, center, 'added');
   }
 
   /** Changes some values of a body, and returns its place, which can be another one. */
@@ -815,7 +894,7 @@ export class World {
           {
             type: 'traits',
             firstId: id,
-            traits: [traitsOf(law, scale.mode, this.familyOf(slot, body), false)],
+            traits: [traitsOf(law, scale.mode, this.familyOf(slot, body), 'added')],
           },
           { type: 'matter', id, matter: matterOf(body) },
         );
@@ -914,7 +993,7 @@ export class World {
     const { list, roster, scale } = this;
     if (!list) return;
     const ids = new Int32Array([...list.massive.ids, ...list.small.ids]);
-    const laws = Array.from(ids, (id) => roster.members.get(id)?.law ?? ASTEROID_LAW);
+    const laws = Array.from(ids, (id) => roster.lawOf(id));
     const real = scale.mode === 'real';
     const scales = Float64Array.from(laws, (law) => (real ? 0 : law.scale));
     const powers = Float64Array.from(laws, (law) => (real ? 0 : law.power));
@@ -941,11 +1020,30 @@ const valuesOf = ({ position, velocity, mass, radius }: KnownBody) => ({
 
 const KILOMETERS_PER_AU = 149_597_870.7;
 
+const value = <T>(v: T) => ({ value: v, measured: false });
+
+/** A new fragment is angular, also when it is so large that gravity will make it round. */
+const LARGEST_ANGULAR = 100;
+/** Ice is much brighter than rock. */
+const FRAGMENT_ALBEDO = { rock: 0.18, carbon: 0.06, metal: 0.16, ice: 0.5, gas: 0.3, plasma: 0.5 };
+
+/** Data of a fragment, in the form of the ones of the belt. */
+function describeFragment({ radius, material }: Fragment): AsteroidData {
+  const surface = material === 'metal' ? 'metal' : material === 'rock' ? 'stony' : 'carbon';
+  const diameter = Math.min(2 * radius * KILOMETERS_PER_AU, LARGEST_ANGULAR);
+  return {
+    diameter: { ...value(diameter), error: null },
+    mass: value(0),
+    albedo: value(FRAGMENT_ALBEDO[material]),
+    surface: value(surface),
+    period: null,
+  };
+}
+
 /** Data of an asteroid that the user added, in the form of the ones of the belt. */
 function describeRock(body: KnownBody): AsteroidData {
   const material = body.radius > 0 ? materialOf(body) : 'rock';
   const surface = material === 'metal' ? 'metal' : material === 'carbon' ? 'carbon' : 'stony';
-  const value = <T>(v: T) => ({ value: v, measured: false });
   return {
     diameter: { ...value(2 * body.radius * KILOMETERS_PER_AU), error: null },
     mass: value(body.mass),

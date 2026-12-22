@@ -46,10 +46,10 @@ test('the core calculates the same visible radii as the screen', () => {
   const { radii } = new Scale(solarSystem, 'cinematic');
   const traits = nativeTraits(solarSystem, solarSystem.length + 1, 'cinematic');
   solarSystem.forEach(({ radius, parent, kind }, i) => {
-    const { seenScale, seenPower, center, native } = defined(traits[i]);
+    const { seenScale, seenPower, center, origin } = defined(traits[i]);
     expect((seenScale * radius ** seenPower) / defined(radii[i])).toBeCloseTo(1, 12);
     expect(center).toBe(kind === 'moon' ? index(defined(parent)) + 1 : 0);
-    expect(native).toBe(true);
+    expect(origin).toBe('native');
   });
   const { seenScale, seenPower } = defined(traits[solarSystem.length]);
   const ceres = 469.7 * KILOMETER;

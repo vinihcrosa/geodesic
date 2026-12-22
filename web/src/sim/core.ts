@@ -1,5 +1,5 @@
 /** Interface version this application was written for. Must match geodesic.h. */
-const INTERFACE_VERSION = 9;
+const INTERFACE_VERSION = 10;
 
 /** Gravitational constant in AU, days and solar masses. Must match GEO_G. */
 export const GRAVITY = 2.9591220828559115e-4;
@@ -21,7 +21,7 @@ export const RESOLVE_COLLISIONS = 2;
 /** Sizes in bytes of the structures of the core. */
 export const TRAITS_BYTES = 24;
 export const MATTER_BYTES = 32;
-export const COLLISION_BYTES = 160;
+export const COLLISION_BYTES = 208;
 /** As GEO_MAX_REPORTS. */
 export const MAX_REPORTS = 256;
 
@@ -77,6 +77,7 @@ export interface CoreExports {
   readonly geo_all_matter: (simulation: number, kind: Kind) => number;
   readonly geo_set_collisions: (simulation: number, mode: number) => number;
   readonly geo_set_mass_limit: (simulation: number, mass: number) => number;
+  readonly geo_set_fragments: (simulation: number, limits: number) => number;
   readonly geo_get_losses: (simulation: number, losses: number) => number;
   readonly geo_take_collisions: (simulation: number, collisions: number, max: number) => number;
   readonly geo_count: (simulation: number, kind: Kind) => number;

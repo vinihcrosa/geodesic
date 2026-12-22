@@ -36,6 +36,7 @@ typedef struct {
 typedef struct {
     const ias15 *trajectory;
     const double *radius;
+    const geo_traits *traits; /* of the small bodies, in their order */
 } attractors;
 
 typedef struct {

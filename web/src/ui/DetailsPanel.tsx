@@ -37,6 +37,7 @@ const round = (value: number, digits: number) =>
   value.toLocaleString('en', { maximumSignificantDigits: digits });
 
 function describeKind(body: KnownBody, bodies: readonly KnownBody[]): string {
+  if (body.formed) return `${KINDS[body.kind]}, formed by an impact`;
   if (body.added) return `${KINDS[body.kind]}, added by you`;
   if (body.kind === 'moon') {
     const planet = bodies.find(({ id }) => id === body.parent);

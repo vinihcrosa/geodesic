@@ -63,7 +63,7 @@ test('a change of scale does not cause collisions', async () => {
       seenScale: solarSystem[i]?.kind === 'moon' ? 0 : seenScale,
       seenPower,
       center: 0,
-      native: false,
+      origin: 'added' as const,
     }));
     setTraits(core, memory, simulation, 1, traits);
     day += 1;

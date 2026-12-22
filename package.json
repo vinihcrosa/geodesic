@@ -34,6 +34,7 @@
     "check:quality": "node tools/check-quality.mjs",
     "check:belt": "node tools/check-belt.mjs",
     "check:editing": "node tools/check-editing.mjs",
+    "check:collisions": "node tools/check-collisions.mjs",
     "check:site": "node tools/check-site.mjs"
   },
   "devDependencies": {

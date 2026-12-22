@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 9
+#define GEO_INTERFACE_VERSION 10
 
 /* ---------------------------------------------------- units and constants */
 
@@ -103,14 +103,24 @@ typedef struct {
  * thousands of times larger:
  *
  * - a body and its center, and two bodies with the same center;
- * - two native bodies, if one of them is small.
+ * - two native bodies, if one of them is small;
+ * - two small bodies, if the user added none of them.
+ *
+ * Two fragments never touch.
  */
 typedef struct {
     double seen_scale;
     double seen_power;
     int32_t center; /* identifier of the planet that a moon or a fragment belongs to, or zero */
-    int32_t native; /* 1 for a body of the original system, which the user did not change */
+    int32_t origin; /* a geo_origin */
 } geo_traits;
+
+/* Where a body comes from. */
+typedef enum {
+    GEO_ADDED = 0,    /* the user added or changed it */
+    GEO_NATIVE = 1,   /* it belongs to the original system */
+    GEO_FRAGMENT = 2, /* an impact threw it. The oldest ones disappear when there are too many. */
+} geo_origin;
 
 /* What a body is made of. It decides how it breaks, bounces or absorbs another one. */
 typedef enum {
@@ -176,8 +186,12 @@ typedef enum {
     GEO_MERGED = 1,
     /* Both separate, with less energy. */
     GEO_BOUNCED = 2,
-    /* The same, when one passes over the side of the other one. */
+    /* The same, when one passes over the side of the other one. The smaller one can lose mass. */
     GEO_GRAZED = 3,
+    /* One body stays, with less mass than the heavier one had. */
+    GEO_ERODED = 4,
+    /* The same, with less than half of the mass of both. */
+    GEO_SHATTERED = 5,
 } geo_outcome;
 
 /*
@@ -198,14 +212,22 @@ typedef struct {
     double speed;        /* AU / day */
     double escape_speed; /* of both bodies together */
     double energy;       /* solar mass * AU^2 / day^2, relative to the center of mass */
+    /* The result: mass of the pieces, mass of the dust, and mean velocity of the dust. */
+    double piece_mass;
+    double dust_mass;
+    double dust_velocity[3];
     int32_t ids[2];
     int32_t materials[2];
     int32_t outcome; /* a geo_outcome */
+    /* The pieces have consecutive identifiers. They belong to one of both bodies. */
+    int32_t piece_count;
+    int32_t first_piece;
+    int32_t source; /* 0 or 1 */
 } geo_collision;
 
 /*
- * What collisions took from the bodies of a simulation, so that nothing disappears without a trace.
- * The bodies plus these values are conserved.
+ * What collisions took from the bodies of a simulation, so that nothing disappears without a trace:
+ * mostly dust, which is too small to be a body. The bodies plus these values are conserved.
  */
 typedef struct {
     double mass;
@@ -244,7 +266,7 @@ GEO_API double geo_time(const geo_simulation *simulation);
  *
  * The integrators choose their own steps and may calculate a little ahead. The state at the
  * requested time is read from inside their steps, so trajectories do not depend on how many
- * times, or how often, this function is called. It never allocates memory.
+ * times, or how often, this function is called. It only allocates memory for fragments.
  *
  * With max_work above zero, it stops after that many integration steps and returns
  * GEO_INCOMPLETE. The state is then valid at geo_time, before the requested time. Calling again
@@ -283,6 +305,20 @@ GEO_API geo_status geo_set_collisions(geo_simulation *simulation, geo_collision_
  * identifier. The default is zero: it never happens.
  */
 GEO_API geo_status geo_set_mass_limit(geo_simulation *simulation, double mass);
+
+typedef struct {
+    int32_t each;  /* most fragments of an impact, up to GEO_MAX_PIECES */
+    int32_t total; /* most fragments at the same time. The oldest ones become dust. */
+    int32_t seed;  /* another value gives other fragments, but the same masses */
+} geo_fragment_limits;
+
+#define GEO_MAX_PIECES 1000
+
+/*
+ * How many pieces of an impact become small bodies. The default is zero: everything that leaves is
+ * dust. The same state and seed always give the same fragments.
+ */
+GEO_API geo_status geo_set_fragments(geo_simulation *simulation, const geo_fragment_limits *limits);
 
 GEO_API geo_status geo_get_losses(const geo_simulation *simulation, geo_losses *losses);
 

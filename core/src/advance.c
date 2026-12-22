@@ -1,4 +1,5 @@
 /* Coordinates the integrators and the time that the public interface shows. */
+#include "memory.h"
 #include "resolve.h"
 #include "simulation.h"
 
@@ -6,7 +7,8 @@
 #include <string.h>
 
 static attractors attractors_of(const geo_simulation *s) {
-    return (attractors){&s->massive, s->sets[GEO_MASSIVE].fields[GEO_RADIUS]};
+    return (attractors){&s->massive, s->sets[GEO_MASSIVE].fields[GEO_RADIUS],
+                        s->sets[GEO_SMALL].traits};
 }
 
 void update_fields(geo_simulation *s, geo_kind kind) {
@@ -261,6 +263,19 @@ geo_status geo_set_mass_limit(geo_simulation *s, double mass) {
         return GEO_ERROR_INVALID_ARGUMENT;
     }
     s->mass_limit = mass;
+    return GEO_OK;
+}
+
+geo_status geo_set_fragments(geo_simulation *s, const geo_fragment_limits *limits) {
+    if (!s || !limits || limits->each < 0 || limits->each > GEO_MAX_PIECES || limits->total < 0 ||
+        limits->total > GEO_MAX_SMALL) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    if (limits->each > s->fragments.each &&
+        !resize_array((void **)&s->pieces, (size_t)limits->each, sizeof(piece))) {
+        return GEO_ERROR_OUT_OF_MEMORY;
+    }
+    s->fragments = *limits;
     return GEO_OK;
 }
 

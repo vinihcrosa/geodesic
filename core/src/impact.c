@@ -1,10 +1,10 @@
-#include "impact.h"
-
+#include "breakup.h"
 #include "vector.h"
 
 #include <float.h>
 #include <math.h>
 #include <stdbool.h>
+#include <string.h>
 
 /* Moment of inertia of a sphere with uniform density, divided by its mass and squared radius. */
 #define INERTIA 0.4
@@ -107,11 +107,18 @@ static void merge(const impact_body before[2], const encounter *e, double speed,
     for (int32_t k = 0; k < 3; ++k) {
         whole->spin[k] = a->spin[k] + b->spin[k] + orbital * turn[k];
     }
-    /* A body that turns faster than this throws its equator to space. */
-    const double most = INERTIA * whole->mass * sqrt(GEO_G * whole->mass * whole->radius);
-    const double spin = length(whole->spin);
+}
+
+/* A body that turns faster than this throws its equator to space. */
+static double fastest_spin(const impact_body *b) {
+    return INERTIA * b->mass * sqrt(GEO_G * b->mass * b->radius);
+}
+
+static void limit_spin(impact_body *b) {
+    const double most = fastest_spin(b);
+    const double spin = length(b->spin);
     for (int32_t k = 0; k < 3 && spin > most; ++k) {
-        whole->spin[k] *= most / spin;
+        b->spin[k] *= most / spin;
     }
 }
 
@@ -205,10 +212,70 @@ static bool bounce(const impact_body before[2], const encounter *e, double speed
     return true;
 }
 
-impact calculate_impact(const impact_body before[2]) {
+/* Radius of the largest piece that falls back on a planet, compared with the body that hit it. */
+#define SPLASH 0.12
+
+/* How much of a disk can come from a rotation that is too fast, as a part of the mass. */
+#define MOST_IN_DISK 0.08
+/* Part of the angular momentum that a disk can take. */
+#define DISK_TURN 0.6
+
+/* The disk around a body that two others made, when they merged. */
+static void prepare_disk(const impact_body *whole, double share, debris *d) {
+    memcpy(d->axis, whole->spin, sizeof d->axis);
+    const double spin = length(d->axis);
+    if (!(spin > 0.0) || !(whole->mass > 0.0)) {
+        return;
+    }
+    for (int32_t k = 0; k < 3; ++k) {
+        d->axis[k] /= spin;
+    }
+    /* Angular momentum of each unit of mass in the disk. */
+    const double turn = sqrt(GEO_G * whole->mass * 3.2 * whole->radius);
+    const double excess = fmax(spin - fastest_spin(whole), 0.0) / (whole->mass * turn);
+    d->disk = fmin(fmin(share + excess, MOST_IN_DISK), DISK_TURN * spin / (whole->mass * turn));
+}
+
+/* Throws debris out of one of the bodies of the result. */
+static void throw_debris(const impact_body before[2], const encounter *e, const breakup *k,
+                         const impact_options *options, impact *result) {
+    const bool passes = k->result == STRIKE_PASSES;
+    result->source = passes ? 1 : 0;
+    impact_body *body = &result->bodies[result->source];
+    const bool attracts =
+        passes ? options->attracts[1] : options->attracts[0] || options->attracts[1];
+    debris d = {.obliquity = result->obliquity,
+                .severity = k->severity,
+                .loss = k->loss,
+                .spread = k->spread,
+                .attraction = attracts ? body->mass : 0.0,
+                .materials = {before[0].material, before[1].material},
+                .passes = passes,
+                .share = passes ? 1.0 : fmax(e->masses[1] / e->total, 0.3)};
+    const double falling = dot(e->velocity, e->normal);
+    for (int32_t c = 0; c < 3; ++c) {
+        d.normal[c] = e->normal[c];
+        d.forward[c] = e->velocity[c] - falling * e->normal[c];
+    }
+    const double sliding = length(d.forward);
+    for (int32_t c = 0; c < 3 && sliding > 0.0; ++c) {
+        d.forward[c] /= sliding;
+    }
+    if (attracts && !passes) {
+        /* When a good part of the body leaves, nothing brings the rest back. */
+        d.splash = k->loss < 0.3 ? SPLASH * before[1].radius : 0.0;
+        if (k->result == STRIKE_MERGES) {
+            prepare_disk(body, k->disk, &d);
+        }
+    }
+    uint64_t random = options->random;
+    shed(body, &d, options->room, &random, result);
+}
+
+impact calculate_impact(const impact_body before[2], const impact_options *options) {
     const encounter e = describe(before);
     const double speed = sqrt(e.speed * e.speed + e.fall);
-    impact result = {.outcome = GEO_MERGED};
+    impact result = {.outcome = GEO_MERGED, .pieces = options->pieces};
     result.speed = speed;
     result.escape_speed = sqrt(e.escape);
     result.energy = 0.5 * e.reduced * speed * speed;
@@ -217,15 +284,33 @@ impact calculate_impact(const impact_body before[2]) {
     result.obliquity = e.speed > 0.0 ? fmin(length(turn) / e.speed, 1.0) : 0.0;
 
     const bool fluid = MATERIALS[before[0].material].fluid || MATERIALS[before[1].material].fluid;
-    if (!fluid && speed * speed > e.escape && e.speed > 0.0) {
+    if (fluid || !(e.speed > 0.0) || !(before[1].radius > 0.0)) {
+        merge(before, &e, speed, &result);
+        limit_spin(&result.bodies[0]);
+        return result;
+    }
+    const strike s = {.masses = {e.masses[0], e.masses[1]},
+                      .radii = {before[0].radius, before[1].radius},
+                      .material = before[0].material,
+                      .speed = speed,
+                      .obliquity = result.obliquity};
+    breakup k = estimate_breakup(&s);
+    if (k.result == STRIKE_PASSES || k.result == STRIKE_REBOUNDS) {
         /* The center of the smaller body passes over the side of the other one. */
         const bool grazing =
             result.obliquity * (before[0].radius + before[1].radius) > before[0].radius;
         if (bounce(before, &e, speed, grazing, &result)) {
             result.outcome = grazing ? GEO_GRAZED : GEO_BOUNCED;
+            throw_debris(before, &e, &k, options, &result);
             return result;
         }
+        k = (breakup){.result = STRIKE_MERGES};
     }
     merge(before, &e, speed, &result);
+    if (k.result == STRIKE_BREAKS && (1.0 - k.loss) * e.total < e.masses[0]) {
+        result.outcome = k.loss > 0.5 ? GEO_SHATTERED : GEO_ERODED;
+    }
+    throw_debris(before, &e, &k, options, &result);
+    limit_spin(&result.bodies[0]);
     return result;
 }

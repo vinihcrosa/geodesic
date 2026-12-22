@@ -139,11 +139,12 @@ static void test_random_impacts(void) {
         /* At zero time the integrators did not look for contacts: any step does. */
         const double moment = 1e-14 * distance / norm(velocity);
         CHECK(geo_advance(s, moment, 0) == GEO_OK);
-        CHECK(geo_take_collisions(s, c, 2) == 1);
+        const int32_t taken = geo_take_collisions(s, c, 2);
+        CHECK(taken == 1);
         CHECK(c[0].outcome > GEO_PASSED && c[0].outcome < 8);
         ++outcomes[c[0].outcome];
         const int32_t left = geo_count(s, GEO_MASSIVE) + geo_count(s, GEO_SMALL);
-        CHECK(left == (c[0].outcome == GEO_MERGED ? 1 : 2));
+        CHECK(left == (c[0].outcome == GEO_BOUNCED || c[0].outcome == GEO_GRAZED ? 2 : 1));
 
         const sums after = add_everything(s);
         const double mass_error = fabs(after.mass / before.mass - 1.0);
@@ -158,7 +159,7 @@ static void test_random_impacts(void) {
         /* What their attraction can add during the rest of this short time. */
         const double fall = 2e-14 * GEO_G * b[0].mass * b[1].mass / distance;
         CHECK(after.moving <= before.moving * (1.0 + 1e-12) + fall);
-        if (c[0].outcome != GEO_MERGED) {
+        if (c[0].outcome == GEO_BOUNCED) {
             CHECK(after.moving + after.rotating <=
                   (before.moving + before.rotating) * (1.0 + 1e-12) + fall);
         }
@@ -167,12 +168,14 @@ static void test_random_impacts(void) {
         CHECK(geo_take_collisions(s, c, 2) == 0);
         geo_destroy(s);
     }
-    printf("%d impacts: %d merges, %d bounces, %d grazes\n", CASES, outcomes[GEO_MERGED],
-           outcomes[GEO_BOUNCED], outcomes[GEO_GRAZED]);
+    printf("%d impacts: %d merges, %d bounces, %d grazes, %d erosions, %d destructions\n", CASES,
+           outcomes[GEO_MERGED], outcomes[GEO_BOUNCED], outcomes[GEO_GRAZED], outcomes[GEO_ERODED],
+           outcomes[GEO_SHATTERED]);
     printf("  largest relative errors: mass %.1e, momentum %.1e, angular momentum %.1e\n", worst[0],
            worst[1], worst[2]);
     CHECK(worst[0] < 1e-12 && worst[1] < 1e-12 && worst[2] < 1e-12);
-    CHECK(outcomes[GEO_MERGED] > 500 && outcomes[GEO_BOUNCED] > 500 && outcomes[GEO_GRAZED] > 100);
+    CHECK(outcomes[GEO_MERGED] > 500 && outcomes[GEO_BOUNCED] > 30 && outcomes[GEO_GRAZED] > 100 &&
+          outcomes[GEO_ERODED] > 100 && outcomes[GEO_SHATTERED] > 100);
 }
 
 /* With real sizes nothing goes to the losses: the orbit becomes rotation. */

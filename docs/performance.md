@@ -271,3 +271,13 @@ In uncapped mode the main thread also waits for the graphics card, so its time i
 With the real stars of #23, uncapped, one run: 5.5 ms per frame on WebGPU (GPU 6.0 ms) and 7.0 ms on WebGL 2.
 
 At 60% resolution (1814×1178), uncapped, one run: WebGPU 402 FPS with a GPU median of 2.8 ms, and WebGL 2 354 FPS.
+
+### Impacts
+
+Complete solar system with 10,000 asteroids in "High" quality, 1440×900, from the first impact. `npm run check:collisions` measures it.
+
+| Case | WebGPU | WebGL 2 |
+|---|---|---|
+| Impact as the one that made the Moon, 63 fragments, 5 s | 60.0 FPS, longest frame 22 ms | 60.1 FPS, 21 ms |
+| Destruction of Mars, 120 large fragments, 5 s | 60.0 FPS, 22 ms | 60.1 FPS, 23 ms |
+| 100 asteroids that reach the Earth together, 10 s | 60.0 FPS, 20 ms. The first 100 impacts in 1.1 s | 60.0 FPS, 25 ms. The first 100 in 1.0 s |

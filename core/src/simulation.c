@@ -151,6 +151,7 @@ void geo_destroy(geo_simulation *s) {
     ias15_free(&s->massive);
     leapfrog_free(&s->small);
     detector_free(&s->contacts);
+    free(s->pieces);
     free(s->shapes);
     free(s->slots);
     free(s);
@@ -171,7 +172,8 @@ geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
     /* After a removal, an integrator still has the previous bodies until the next step. */
     const int32_t small = larger(source->sets[GEO_SMALL].count, source->small.count);
     const int32_t massive = larger(source->sets[GEO_MASSIVE].count, source->massive.count);
-    if (!reserve_slots(target, source->next_id) || !reserve(target, GEO_SMALL, small) ||
+    if (geo_set_fragments(target, &source->fragments) != GEO_OK ||
+        !reserve_slots(target, source->next_id) || !reserve(target, GEO_SMALL, small) ||
         !reserve(target, GEO_MASSIVE, massive)) {
         return GEO_ERROR_OUT_OF_MEMORY;
     }
@@ -463,7 +465,7 @@ geo_status geo_set_traits(geo_simulation *s, int32_t first_id, int32_t count,
         }
         const double seen = seen_radius(t, s->sets[kind].fields[GEO_RADIUS][index]);
         if (!(t->seen_scale >= 0.0) || !in_range(seen) || t->center < 0 ||
-            t->center == first_id + i || t->native < 0 || t->native > 1) {
+            t->center == first_id + i || t->origin < GEO_ADDED || t->origin > GEO_FRAGMENT) {
             return GEO_ERROR_INVALID_ARGUMENT;
         }
     }

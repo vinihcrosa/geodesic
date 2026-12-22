@@ -234,9 +234,17 @@ static void step_bodies(double *const from[LEAPFROG_VALUES], double *const to[LE
     }
 }
 
-/* Looks at both ends of the step, so that going back in time would divide it in the same way. */
-static bool is_too_long(const leapfrog *s, double change, double h) {
-    return h * h * change > s->precision * s->precision;
+/* Steps of a fragment, compared with the ones of other bodies. Nobody asks where each one is after
+ * a year, but hundreds of them can turn around a planet every few hours. */
+#define FRAGMENT_STEP 8.0
+
+/* True if a step is too long for a body, from how fast its situation changes at both ends. Looking
+ * at both means that going back in time would divide it in the same way. */
+static bool is_too_long(const leapfrog *s, const attractors *massive, int32_t body,
+                        const double change[2], double h) {
+    const bool fragment = massive->traits[body].origin == GEO_FRAGMENT;
+    const double precision = s->precision * (fragment ? FRAGMENT_STEP : 1.0);
+    return h * h * fmax(change[0], change[1]) > precision * precision;
 }
 
 static void group_arrays(leapfrog_group *group, double *arrays[LEAPFROG_VALUES]) {
@@ -287,8 +295,8 @@ static bool refine(leapfrog *s, leapfrog_group *group, const int32_t *bodies, in
     int32_t rest_bodies[LEAPFROG_GROUP];
     int32_t rest_count = 0;
     for (int32_t i = 0; i < n; ++i) {
-        if (depth < LEAPFROG_MAX_DEPTH &&
-            (is_too_long(s, from[CHANGE][i], h) || is_too_long(s, to[CHANGE][i], h))) {
+        const double change[2] = {from[CHANGE][i], to[CHANGE][i]};
+        if (depth < LEAPFROG_MAX_DEPTH && is_too_long(s, massive, bodies[i], change, h)) {
             copy_body(rest, rest_count, group, i);
             origin[rest_count] = i;
             rest_bodies[rest_count] = bodies[i];
@@ -397,8 +405,8 @@ static bool step_until(leapfrog *s, double end, double h, const attractors *mass
         const int32_t n = left < BLOCK ? left : BLOCK;
         step_bodies(s->from, s->to, start, n, h, massive, massive_state);
         for (int32_t i = start; i < start + n; ++i) {
-            const bool short_steps =
-                is_too_long(s, s->from[CHANGE][i], h) || is_too_long(s, s->to[CHANGE][i], h);
+            const double change[2] = {s->from[CHANGE][i], s->to[CHANGE][i]};
+            const bool short_steps = is_too_long(s, massive, i, change, h);
             s->place[i] = short_steps ? s->refined_count : -1;
             if (short_steps) {
                 s->refined[s->refined_count] = i;
