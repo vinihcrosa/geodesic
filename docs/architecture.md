@@ -164,3 +164,11 @@ tools/
   *.mjs          build, lint and browser scripts
 docs/            documentation
 ```
+
+## Publishing
+
+The site is <https://vinihcrosa.github.io/geodesic/>, in GitHub Pages. Each change in `main` runs the `CI` workflow. When the core and the web application pass, the same build that was tested is published. A failed check leaves the previous version online.
+
+The build uses relative addresses, so it works from any directory. The only complete addresses are the ones that other sites read to show a link, in `web/index.html`, with `web/public/preview.jpg`. GitHub Pages compresses code and WebAssembly. Textures are already compressed, and the largest version of each one is only downloaded when the camera approaches that body.
+
+`npm run check:site -- --url=https://vinihcrosa.github.io/geodesic/` visits the published site as a new user.

@@ -6,13 +6,21 @@ import { preview } from 'vite';
 
 export const root = join(import.meta.dirname, '..');
 
-/** Makes a production build and serves it on a free port. */
-export async function serveBuild() {
-  const build = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8' });
-  if (build.status !== 0) {
-    console.error(build.stdout, build.stderr);
+/** Makes a production build, or stops with its errors. */
+export function build() {
+  const { status, stdout, stderr } = spawnSync('npm', ['run', 'build'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  if (status !== 0) {
+    console.error(stdout, stderr);
     process.exit(1);
   }
+}
+
+/** Makes a production build and serves it on a free port. */
+export async function serveBuild() {
+  build();
   const server = await preview({
     root: join(root, 'web'),
     logLevel: 'silent',

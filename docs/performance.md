@@ -142,7 +142,7 @@ Saturn and its rings, with `--params=focus=saturn`: 60.0 FPS in both modes. Unca
 
 After the change to real stars (#23), the same journey gives 60.0 FPS in both modes, and uncapped 2.6 ms per frame on WebGPU and 6.9 ms on WebGL 2.
 
-The first image needs 5 MB. It is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server.
+The first image is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server. With the complete textures of the first world, the opening view downloads 5.4 MB. The limit is 25 MB, checked by `npm run check:site`.
 
 ### Asteroid prototype
 
