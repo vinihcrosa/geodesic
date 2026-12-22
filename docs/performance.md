@@ -273,7 +273,15 @@ The version of #42, "High", 3024×1964, three capped runs of each case. The valu
 | A star passes by | | 9.2 / 10.0 | 7.7 / 8.3 |
 | Giant impact | | 10.8 / 11.5 | 8.3 / 8.7 |
 
-Every case ran at 59.8–60.0 FPS. The most lines at the same time follow the quality: 240 in "Low", 420 in "Medium" and 640 in the others.
+The same for the grid of #45, in another session:
+
+| Case | WebGL 2, no views | WebGL 2, grid | WebGL 2, all four | WebGPU, grid | WebGPU, all four |
+|---|---|---|---|---|---|
+| The Earth, close | 10.6 / 11.8 | 10.6 / 11.6 | 12.5 / 14.9 | | 10.2 / 11.5 |
+| A star passes by | | 7.3 / 10.4 | 9.6 / 10.1 | 5.2 / 7.8 | |
+| Giant impact | | 10.8 / 11.7 | | 8.6 / 11.3 | |
+
+Every case ran at 59.8–60.0 FPS. The grid costs less than the difference between two runs. The most lines at the same time follow the quality: 240 in "Low", 420 in "Medium" and 640 in the others.
 
 ### Asteroid prototype
 

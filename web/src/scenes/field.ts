@@ -13,6 +13,7 @@ import {
 import { int, ivec2, screenCoordinate, textureLoad, uniform, vec3, vec4 } from 'three/tsl';
 import { createRandom } from '../random';
 import { FieldNodes } from '../render/gravity/field';
+import { DeformationNodes } from '../render/gravity/grid';
 import { FieldLines } from '../render/gravity/lines';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { CoreMemory, loadCore } from '../sim/core';
@@ -21,6 +22,7 @@ import type { Triple } from '../sim/messages';
 import { buildSystem } from '../sim/runner';
 import { describeSystem } from '../sim/systems';
 import { BODY_TYPES, createBody } from '../universe/body-types';
+import { Deformation } from '../universe/deformation';
 import { GravityField } from '../universe/gravity';
 import type { ScaleMode } from '../universe/scale';
 import { fall } from '../universe/line-check';
@@ -57,8 +59,10 @@ class FieldReader {
     depthBuffer: false,
   });
   private readonly material = new NodeMaterial();
+  private readonly mover = new NodeMaterial();
   private readonly quad: QuadMesh;
   private readonly nodes: FieldNodes;
+  private readonly wells: DeformationNodes;
   private readonly renderer: WebGPURenderer;
 
   constructor(renderer: WebGPURenderer, room: number) {
@@ -66,10 +70,24 @@ class FieldReader {
     this.nodes = new FieldNodes(room);
     const point = textureLoad(this.input, ivec2(int(screenCoordinate.x), 0)).xyz;
     this.material.fragmentNode = vec4(this.nodes.sample(point));
+    this.wells = new DeformationNodes(room);
+    this.mover.fragmentNode = vec4(this.wells.move(point), 1);
     this.quad = new QuadMesh(this.material);
   }
 
-  async read(field: GravityField, camera: Triple, points: readonly Triple[]) {
+  /** Attraction and potential at some places. */
+  read(field: GravityField, camera: Triple, points: readonly Triple[]) {
+    this.nodes.update(field, camera);
+    return this.run(this.material, camera, points);
+  }
+
+  /** Where the grid takes some points, relative to the camera. */
+  move(deformation: Deformation, camera: Triple, points: readonly Triple[]) {
+    this.wells.update(deformation, camera);
+    return this.run(this.mover, camera, points);
+  }
+
+  private async run(material: NodeMaterial, camera: Triple, points: readonly Triple[]) {
     const { renderer, input, output } = this;
     const { data } = input.image;
     if (!data) throw new Error('The places have no memory');
@@ -80,7 +98,7 @@ class FieldReader {
       );
     });
     input.needsUpdate = true;
-    this.nodes.update(field, camera);
+    this.quad.material = material;
     renderer.setRenderTarget(output);
     this.quad.render(renderer);
     renderer.setRenderTarget(null);
@@ -91,6 +109,7 @@ class FieldReader {
     this.input.dispose();
     this.output.dispose();
     this.material.dispose();
+    this.mover.dispose();
   }
 }
 
@@ -263,7 +282,38 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     return compare(name, await reader.read(field, sun, points), reference(world, points));
   };
 
-  const run = async (): Promise<{ checks: readonly FieldCheck[]; lines: LineCheck }> => {
+  /**
+   * Compares the points that the graphics card moves for the grid with the ones of the page. The result
+   * is the largest distance between both, as a part of the distance to the body.
+   */
+  const checkGrid = async (): Promise<number> => {
+    const deformation = new Deformation();
+    let most = 0;
+    for (const slot of world.roster.massiveSlots) {
+      const center = placeOf(slot);
+      const radius = world.radii[slot] ?? 0;
+      // After this time every well has its complete size.
+      deformation.update(field, (i) => i, { depth: 1, view: 12 * radius, seconds: 1e6 });
+      const origin = deformation.undo(center);
+      const points = scatter(origin, radius, 60 * radius);
+      const found = await reader.move(deformation, center, points);
+      points.forEach((point, i) => {
+        const expected = deformation.move(point);
+        const apart = Math.hypot(...expected.map((v, k) => v - (center[k] ?? 0)));
+        const error = Math.hypot(
+          ...expected.map((v, k) => (found[4 * i + k] ?? NaN) + (center[k] ?? 0) - v),
+        );
+        most = error / apart <= most ? most : error / apart;
+      });
+    }
+    return most;
+  };
+
+  const run = async (): Promise<{
+    checks: readonly FieldCheck[];
+    lines: LineCheck;
+    grid: number;
+  }> => {
     const checks: FieldCheck[] = [];
     const show = (mode: ScaleMode) => {
       world.setMode(mode);
@@ -295,6 +345,7 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     checks.push(await aroundBodies('The same, 1 to 100 radii', 100, 'core'));
     checks.push(await aroundBodies('Cinematic, 1 to 100 radii, against the page', 100, 'page'));
     const lines = await checkLines(renderer, field, world);
+    const grid = await checkGrid();
     show('real');
     const type = BODY_TYPES.find(({ kind }) => kind === 'star');
     if (!type) throw new Error('There is no type of star');
@@ -305,7 +356,7 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     checks.push(await inSystem('After it is moved'));
     await settle(world.remove(slot));
     checks.push(await inSystem('After it is removed'));
-    return { checks, lines };
+    return { checks, lines, grid };
   };
 
   const overlay = document.createElement('div');
@@ -316,7 +367,7 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
   (background.material as MeshBasicNodeMaterial).colorNode = vec3(0.004, 0.005, 0.009);
   let busy = true;
   run()
-    .then(({ checks, lines }) => {
+    .then(({ checks, lines, grid }) => {
       const table = document.createElement('table');
       table.innerHTML =
         '<tr><th>Largest relative difference</th><th>Attraction</th><th>Potential</th></tr>';
@@ -329,7 +380,11 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
       const row = table.insertRow();
       row.insertCell().textContent = 'Lines that end at their own body';
       row.insertCell().textContent = `${lines.lines - lines.lost} of ${lines.lines}`;
+      const moved = table.insertRow();
+      moved.insertCell().textContent = 'Points of the grid, against the page';
+      moved.insertCell().textContent = `${(100 * grid).toFixed(4)}%`;
       overlay.replaceChildren(table);
+      overlay.dataset['grid'] = String(grid);
       overlay.dataset['lines'] = JSON.stringify(lines);
       overlay.dataset['checks'] = JSON.stringify(checks);
     })

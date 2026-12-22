@@ -1,12 +1,14 @@
 import { STRENGTH_RANGE } from './gravity';
 
 /** The views of the gravity field. They can be combined. */
-export const GRAVITY_VIEWS = ['lines', 'map'] as const;
+export const GRAVITY_VIEWS = ['grid', 'sheet', 'lines', 'map'] as const;
 export type GravityView = (typeof GRAVITY_VIEWS)[number];
 
 /** What the user can adjust, with its limits and its first value. */
 export const GRAVITY_SETTINGS = {
-  /** Lines around each body, compared with the first value. */
+  /** How far the masses pull the grid, compared with the first value. */
+  depth: { from: 0.3, to: 1.7, start: 1 },
+  /** Lines around each body and of the grid, compared with the first value. */
   density: { from: 0.4, to: 1.6, start: 1 },
   opacity: { from: 0.2, to: 1.8, start: 1 },
   /** Moves the scale of colors, as a power of ten. */
@@ -24,7 +26,7 @@ const SETTING_NAMES = Object.keys(GRAVITY_SETTINGS) as GravitySetting[];
 export class GravityControls {
   private readonly shown = new Set<GravityView>();
   /** The last ones, which the button of the interface shows again. */
-  private latest: readonly GravityView[] = GRAVITY_VIEWS;
+  private latest: readonly GravityView[] = ['grid'];
   private readonly values = new Map<GravitySetting, number>();
 
   /** Reads the views of a page address, such as `lines,map`. */
