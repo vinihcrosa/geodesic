@@ -178,7 +178,7 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 
 **Code that stays:** everything in `web/src/universe`, `web/src/render/bodies` and `web/src/ui`; the resolution control; the sky, which the black hole also uses.
 
-**Code that will be replaced:** the asteroid scene, by the belt inside the solar system in Phase 3; the black hole scene, in Phase 7.
+**Code that will be replaced:** the asteroid scene, by the belt inside the solar system in Phase 3 (done); the black hole scene, in Phase 7.
 
 ## 14. The belt as a list of the brightest real asteroids
 

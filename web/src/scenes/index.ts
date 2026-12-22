@@ -14,7 +14,7 @@ export const scenes: readonly SceneEntry[] = [
   {
     id: 'system',
     title: 'Solar system',
-    summary: 'Travel between the Sun, the planets, Pluto and 19 moons',
+    summary: 'Travel between the Sun, the planets, 19 moons and 10,000 asteroids',
     load: async () => (await import('./system')).systemScene,
   },
   {
@@ -36,12 +36,6 @@ export const scenes: readonly SceneEntry[] = [
     title: 'Black hole',
     summary: 'Curved light, the shadow, the photon ring and an accretion disk',
     load: async () => (await import('./black-hole')).blackHoleScene,
-  },
-  {
-    id: 'asteroids',
-    title: 'Asteroid belt',
-    summary: '10,000 asteroids attracted by the Sun, eight planets and Pluto',
-    load: async () => (await import('./asteroids')).asteroids,
   },
   {
     id: 'stars',

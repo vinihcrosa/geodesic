@@ -42,4 +42,23 @@ export const BODY_NOTES: Record<string, string> = {
     'A pile of loose rocks, half a kilometer wide. OSIRIS-REx brought 122 grams of it to the Earth in 2023. The shape is the measured one.',
   eros: 'The first asteroid that a spacecraft orbited. NEAR Shoemaker also landed on it, in 2001. The shape is the measured one.',
   charon: 'Half as wide as Pluto. Both turn around a point that is in the space between them.',
+  'asteroid-1':
+    'The largest body of the belt. Its own gravity made it round, so it is also a dwarf planet. Dawn found bright spots of salt in its craters.',
+  'asteroid-4':
+    'The brightest asteroid. A crater at its south pole, seen by Dawn, is almost as wide as Vesta itself.',
+  'asteroid-2':
+    'Its orbit is tilted by 35 degrees, so it spends most of its time above or below the other asteroids.',
+  'asteroid-10': 'The fourth largest asteroid. Large telescopes show that it is almost a ball.',
+  'asteroid-16':
+    'Its surface has a lot of metal. The spacecraft Psyche should arrive in 2029 to find out why.',
+  'asteroid-243':
+    'The first asteroid known to have a moon, Dactyl, found in images that Galileo took in 1993.',
+  'asteroid-253':
+    'As dark as coal, with craters wider than its radius. NEAR Shoemaker saw it in 1997.',
+  'asteroid-21': 'Rosetta passed about 3,200 km from it in 2010, on its way to a comet.',
+  'asteroid-951': 'The first asteroid seen from close, by Galileo in 1991.',
+  'asteroid-216': 'Radar shows the shape of a bone, about 270 km long. It has two small moons.',
 };
+
+/** Numbers of the best known asteroids of the belt, for the list of worlds. */
+export const NOTABLE_ASTEROIDS = [1, 4, 2, 10, 16, 216, 21, 253, 243, 951];

@@ -20,7 +20,7 @@ export async function loadCoreFile(name = 'geodesic'): Promise<CoreExports> {
 }
 
 /** Runs the same code as the worker, one message at a time and when the test says so. */
-class ManualWorker {
+export class ManualWorker {
   onmessage: ((event: { data: WorkerMessage }) => void) | null = null;
   private readonly core: CoreExports;
   private runner: SimulationRunner | null = null;

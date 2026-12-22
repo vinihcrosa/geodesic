@@ -157,7 +157,7 @@ const cases = [
   {
     name: 'time-control',
     title: 'Keyboard, pause, step and hidden page',
-    query: 'scene=asteroids',
+    query: 'scene=stress&speed=4',
     check: checkTime,
   },
   {
@@ -169,24 +169,24 @@ const cases = [
   {
     name: 'slow-physics',
     title: 'Each state takes 400 ms to calculate',
-    query: 'scene=asteroids&delay=400',
+    query: 'scene=stress&delay=400',
   },
   {
     name: 'excessive-speed',
     title: 'Speed of 100,000 days per second',
-    query: 'scene=asteroids&speed=100000',
+    query: 'scene=stress&speed=100000',
   },
   {
     name: 'core-error',
     title: 'Two massive bodies collide',
-    query: 'scene=asteroids',
+    query: 'scene=stress&speed=4',
     init: addCollision,
     message: 'Two massive bodies came too close to each other',
   },
   {
     name: 'missing-core',
     title: 'The core cannot be downloaded',
-    query: 'scene=asteroids',
+    query: 'scene=stress&speed=4',
     block: '**/*.wasm',
     message: 'The scene could not start',
   },

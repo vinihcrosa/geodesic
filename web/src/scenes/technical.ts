@@ -118,6 +118,8 @@ async function create(
   const simulation = await SimulationClient.start({
     system: describeSystem(known, belt.orbits),
     speed: numberParameter(parameters, 'speed', definition.speed, 1e-5, 1e5),
+    // Makes each state slower to calculate, to check that the page does not depend on it.
+    delay: numberParameter(parameters, 'delay', 0, 0, 10_000),
     simd: parameters.get('simd') !== '0',
     budget: numberParameter(parameters, 'budget', 8, 0.1, 1000),
   });

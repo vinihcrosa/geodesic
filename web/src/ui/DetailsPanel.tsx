@@ -1,6 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import type { Estimate, Surface } from '../sim/belt';
 import type { KnownBody } from '../sim/systems';
-import { surfaceGravity, type BodyMotion, type Explorer } from '../universe/explorer';
+import {
+  BELT,
+  surfaceGravity,
+  type AsteroidDetails,
+  type BodyMotion,
+  type Explorer,
+} from '../universe/explorer';
 import type { ScaleMode } from '../universe/scale';
 import { BODY_NOTES } from './body-notes';
 import { formatDistance, formatDuration, formatLightTime, formatMass, formatSpeed } from './format';
@@ -17,6 +24,14 @@ const KINDS: Record<KnownBody['kind'], string> = {
   asteroid: 'Asteroid',
 };
 
+const SURFACES: Record<Surface, string> = {
+  carbon: 'Dark, with carbon',
+  stony: 'Rock',
+  metal: 'With metal',
+};
+/** Distance between the Earth and the Moon, in AU. */
+const MOON_DISTANCE = 384_400 / KILOMETERS_PER_AU;
+
 const round = (value: number, digits: number) =>
   value.toLocaleString('en', { maximumSignificantDigits: digits });
 
@@ -25,8 +40,9 @@ function describeKind(body: KnownBody, bodies: readonly KnownBody[]): string {
     return `Moon of ${bodies.find(({ id }) => id === body.parent)?.name ?? ''}`;
   }
   if (body.kind === 'asteroid') {
-    const inBelt = body.id.startsWith('asteroid-');
-    return `Asteroid ${body.number ?? ''}, ${inBelt ? 'in the main belt' : 'near the Earth'}`;
+    if (!body.id.startsWith('asteroid-')) return `Asteroid ${body.number ?? ''}, near the Earth`;
+    if (body.id === 'asteroid-1') return 'Dwarf planet and asteroid 1, in the main belt';
+    return `Asteroid ${body.number ?? ''}, in the main belt`;
   }
   return KINDS[body.kind];
 }
@@ -48,16 +64,30 @@ export function DetailsPanel({
   explorer,
   focus,
   mode,
+  onTour,
 }: {
   explorer: Explorer;
   focus: number;
   mode: ScaleMode;
+  onTour: () => void;
 }) {
   const { bodies } = explorer;
   const body = bodies[focus];
+  const asteroid = explorer.asteroid(focus);
   return (
     <aside className="panel details" aria-label="Details">
-      {body ? (
+      {body && asteroid ? (
+        <AsteroidPanel
+          key={body.id}
+          explorer={explorer}
+          index={focus}
+          body={body}
+          asteroid={asteroid}
+          mode={mode}
+        />
+      ) : focus === BELT ? (
+        <BeltPanel explorer={explorer} mode={mode} onTour={onTour} />
+      ) : body ? (
         <BodyDetails key={body.id} explorer={explorer} index={focus} body={body} mode={mode} />
       ) : (
         <>
@@ -65,6 +95,8 @@ export function DetailsPanel({
           <p>
             The Sun, eight planets, Pluto and {bodies.filter(({ kind }) => kind === 'moon').length}{' '}
             moons attract each other, from their real positions on 1 January 2026.
+            {explorer.asteroidCount > 0 &&
+              ` ${explorer.asteroidCount.toLocaleString('en')} asteroids move between Mars and Jupiter.`}
           </p>
           <p className="muted">
             Choose a world in the list or click on it. Drag to look around and scroll to approach.
@@ -72,6 +104,169 @@ export function DetailsPanel({
         </>
       )}
     </aside>
+  );
+}
+
+/** The motion of a body, updated some times per second. */
+function useMotion(explorer: Explorer, index: number): BodyMotion | null {
+  const [motion, setMotion] = useState<BodyMotion | null>(() => explorer.motion(index));
+  useEffect(() => {
+    const timer = setInterval(() => setMotion(explorer.motion(index)), REFRESH);
+    return () => clearInterval(timer);
+  }, [explorer, index]);
+  return motion;
+}
+
+/** In real mode, the asteroids are too small to be seen from far away. */
+function MarkSwitch({ explorer }: { explorer: Explorer }) {
+  const [marked, setMarked] = useState(explorer.marked);
+  return (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={marked}
+        onChange={({ target }) => {
+          explorer.mark(target.checked);
+          setMarked(target.checked);
+        }}
+      />
+      Mark each asteroid with a point
+    </label>
+  );
+}
+
+/** The whole asteroid belt: what is drawn, and why it looks empty with real sizes. */
+function BeltPanel({
+  explorer,
+  mode,
+  onTour,
+}: {
+  explorer: Explorer;
+  mode: ScaleMode;
+  onTour: () => void;
+}) {
+  const spacing = explorer.asteroidSpacing;
+  const million = Math.round((spacing * KILOMETERS_PER_AU) / 1e6);
+  const count = explorer.asteroidCount.toLocaleString('en');
+  return (
+    <>
+      <p className="kind">Between Mars and Jupiter</p>
+      <h1>Asteroid belt</h1>
+      <p>
+        The {count} brightest asteroids of the main belt, in their real orbits. Together, all the
+        asteroids have 3% of the mass of the Moon.
+      </p>
+      {mode === 'real' ? (
+        <>
+          <p>
+            <strong>Why does it look empty?</strong> Because it is. On average, the closest neighbor
+            of each of these asteroids is {million} million km away,{' '}
+            {round(spacing / MOON_DISTANCE, 2)} times the distance to the Moon, and most of them are
+            less than 20 km wide. Spacecraft cross the belt without having to avoid anything.
+          </p>
+          <MarkSwitch explorer={explorer} />
+        </>
+      ) : (
+        <p className="muted">
+          Asteroids are drawn thousands of times larger, to be visible. The real ones are {million}{' '}
+          million km from each other. Choose the real scale to see the difference: the orbits are
+          the same.
+        </p>
+      )}
+      <p className="actions">
+        <button type="button" className="primary" onClick={onTour}>
+          Fly through the belt
+        </button>
+      </p>
+      <Origin />
+    </>
+  );
+}
+
+function Origin() {
+  return (
+    <p className="muted">
+      Data:{' '}
+      <a href="https://ssd.jpl.nasa.gov/tools/sbdb_query.html" target="_blank" rel="noreferrer">
+        JPL Small-Body Database
+      </a>
+      . Shapes and ground are invented.
+    </p>
+  );
+}
+
+/** Data of an asteroid of the belt. What nobody has measured is marked as an estimate. */
+function AsteroidPanel({
+  explorer,
+  index,
+  body,
+  asteroid,
+  mode,
+}: {
+  explorer: Explorer;
+  index: number;
+  body: KnownBody;
+  asteroid: AsteroidDetails;
+  mode: ScaleMode;
+}) {
+  const motion = useMotion(explorer, index);
+  const enlargement = explorer.enlargement(index);
+  const { diameter, mass, albedo, surface, period, axis, eccentricity, inclination } = asteroid;
+  const origin = ({ measured }: Estimate<unknown>, precision = '') =>
+    measured ? `measured${precision}` : 'estimated';
+  const error = diameter.error === null ? '' : `, ± ${round(diameter.error, 2)} km`;
+  return (
+    <>
+      <p className="kind">{describeKind(body, explorer.bodies)}</p>
+      <h1>{body.name}</h1>
+      {BODY_NOTES[body.id] && <p>{BODY_NOTES[body.id]}</p>}
+      <dl>
+        <Row
+          label="Diameter"
+          value={`${round(diameter.value, 3)} km`}
+          extra={origin(diameter, error)}
+        />
+        <Row label="Mass" value={formatMass(mass.value, 2).kilograms} extra={origin(mass)} />
+        <Row label="Surface" value={SURFACES[surface.value]} extra={origin(surface)} />
+        <Row
+          label="Reflects"
+          value={`${round(100 * albedo.value, 2)}% of the light`}
+          extra={origin(albedo)}
+        />
+        <Row
+          label="One turn"
+          value={period === null ? 'Unknown' : formatDuration(period / 24)}
+          extra={period === null ? 'the one on screen is invented' : 'measured'}
+        />
+      </dl>
+      <dl>
+        <Row
+          label="One orbit"
+          value={formatDuration(365.256_898 * axis ** 1.5)}
+          extra="on 1 January 2026"
+        />
+        <Row
+          label="From the Sun"
+          value={motion ? formatDistance(motion.fromSun) : ''}
+          extra={`from ${round(axis * (1 - eccentricity), 3)} to ${round(axis * (1 + eccentricity), 3)} AU`}
+        />
+        <Row
+          label="Orbit tilted"
+          value={`${round((inclination * 180) / Math.PI, 3)}°`}
+          extra="from the orbit of the Earth"
+        />
+        {motion && <Row label="Orbital speed" value={formatSpeed(motion.speed)} />}
+      </dl>
+      {mode === 'cinematic' ? (
+        <p className="muted">
+          Drawn {Number(round(enlargement, 2).replaceAll(',', '')).toLocaleString('en')} times
+          larger, to be visible.
+        </p>
+      ) : (
+        <MarkSwitch explorer={explorer} />
+      )}
+      <Origin />
+    </>
   );
 }
 
@@ -86,12 +281,7 @@ function BodyDetails({
   body: KnownBody;
   mode: ScaleMode;
 }) {
-  const [motion, setMotion] = useState<BodyMotion | null>(() => explorer.motion(index));
-  useEffect(() => {
-    const timer = setInterval(() => setMotion(explorer.motion(index)), REFRESH);
-    return () => clearInterval(timer);
-  }, [explorer, index]);
-
+  const motion = useMotion(explorer, index);
   const earth = explorer.bodies.find(({ id }) => id === 'earth') ?? body;
   const radius = body.radius * KILOMETERS_PER_AU;
   const mass = formatMass(body.mass);

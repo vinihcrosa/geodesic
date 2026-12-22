@@ -107,12 +107,15 @@ The camera is in `web/src/universe/navigator.ts`, in double precision and withou
 | `U` | Hide or show the interface, for clean images |
 | `Esc` | Stop the journey |
 
-The page address accepts `focus`, `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real` and `temperature` (of the star, in kelvin).
+The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real` and `temperature` (of the star, in kelvin).
 
 ## Interface
 
 The page opens the solar system on Saturn, with the title over it, until the first action of the user. `web/src/ui/SceneView.tsx` starts any scene. When the scene has an `explorer`, `web/src/ui/ExplorerView.tsx` draws the interface for exploring: the list of worlds with its search (`BodyList.tsx`), the real data of the chosen one (`DetailsPanel.tsx`), time and scale. The other scenes have the technical interface.
 
+- The asteroid belt is a place of the list, between Mars and Jupiter. The search also looks in the names and numbers of its asteroids, which are downloaded when they are first needed. The camera can follow any of them: `World.follow` gives it one of two places in the list of bodies, one for the asteroid in the center and one for the asteroid before it, so nothing else depends on the 10,000.
+- The panel of an asteroid says for each value if it was measured or if this project estimates it, and where the data comes from. In real mode, the panel of the belt explains why it looks empty, with the mean distance to the closest neighbor, calculated from the simulation.
+- **Guided path**: `web/src/universe/belt-tour.ts` chooses six asteroids, each one a close neighbor of the one before and with different surfaces, from their places at that moment. Any movement of the user stops it.
 - `web/src/universe/explorer.ts` is the only thing that the interface knows about the world. It reads the camera and the simulation some times per second with timers, so React never works in the frame loop.
 - Distances, speeds and the length of an orbit come from the current state of the simulation, not from a table.
 - The address of the page follows the chosen world, so it can be shared.

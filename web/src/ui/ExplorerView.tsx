@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScaleControl } from '../render/scene';
 import { scenes } from '../scenes';
 import type { SimulationClock } from '../sim/clock';
-import type { Explorer } from '../universe/explorer';
+import { BELT, type AsteroidEntry, type Explorer, type TourState } from '../universe/explorer';
 import { BodyList } from './BodyList';
 import { DetailsPanel } from './DetailsPanel';
 import { QualitySwitch, type QualityControl } from './QualitySwitch';
@@ -18,6 +18,7 @@ const SHORTCUTS = [
   ['Click on a world', 'Travel to it'],
   ['0 – 9', 'Sun, planets and Pluto'],
   ['H', 'Whole system'],
+  ['B', 'Asteroid belt'],
   ['/', 'Search'],
   ['Space', 'Pause and continue'],
   ['↑ ↓', 'Speed of time'],
@@ -52,6 +53,9 @@ export function ExplorerView({
   const [hidden, setHidden] = useState(false);
   const [focus, setFocus] = useState(() => explorer.focus);
   const [mode, setMode] = useState(scale.mode);
+  const [tour, setTour] = useState<TourState | null>(null);
+  // Two asteroids can have the same index, one after the other.
+  const [id, setId] = useState(explorer.bodies[focus]?.id);
   const root = useRef<HTMLDivElement>(null);
   const focusAtStart = useRef(new URLSearchParams(window.location.search).get('focus'));
 
@@ -60,21 +64,28 @@ export function ExplorerView({
     explorer.setPresenting(title);
   }, [explorer, title, hidden]);
 
+  /** Reads what the camera looks at. */
+  const refresh = useCallback(() => {
+    const now = explorer.focus;
+    setFocus(now);
+    setId(now === BELT ? 'belt' : explorer.bodies[now]?.id);
+  }, [explorer]);
   useEffect(() => {
     const timer = setInterval(() => {
-      setFocus(explorer.focus);
+      refresh();
       setMode(scale.mode);
+      const next = explorer.tour;
+      setTour((last) => (last?.step === next?.step ? last : next));
     }, REFRESH);
     return () => clearInterval(timer);
-  }, [explorer, scale]);
+  }, [explorer, scale, refresh]);
 
-  const name = explorer.bodies[focus]?.name;
+  const name = focus === BELT ? 'Asteroid belt' : explorer.bodies[focus]?.name;
   useEffect(() => {
     document.title = title || !name ? 'Geodesic' : `${name} · Geodesic`;
   }, [name, title]);
 
   // The address of the page opens the same world again.
-  const id = explorer.bodies[focus]?.id;
   useEffect(() => {
     if (title) return;
     const parameters = new URLSearchParams(window.location.search);
@@ -120,10 +131,21 @@ export function ExplorerView({
   const visit = useCallback(
     (index: number) => {
       explorer.visit(index);
-      setFocus(index);
+      refresh();
     },
-    [explorer],
+    [explorer, refresh],
   );
+
+  const visitAsteroid = useCallback(
+    (entry: AsteroidEntry) => {
+      explorer.visitAsteroid(entry);
+      refresh();
+    },
+    [explorer, refresh],
+  );
+  const startTour = () => {
+    explorer.startTour().catch((error: unknown) => console.error(error));
+  };
 
   if (title) {
     return (
@@ -151,9 +173,17 @@ export function ExplorerView({
     <div className="explorer" ref={root}>
       <header>
         <SceneMenu quality={quality} overlay={overlay} onOverlay={onOverlay} />
-        <BodyList bodies={explorer.bodies} focus={focus} onVisit={visit} />
+        <BodyList explorer={explorer} focus={focus} onVisit={visit} onAsteroid={visitAsteroid} />
       </header>
-      <DetailsPanel explorer={explorer} focus={focus} mode={mode} />
+      <DetailsPanel explorer={explorer} focus={focus} mode={mode} onTour={startTour} />
+      {tour && (
+        <p className="tour panel" role="status">
+          Through the belt, {tour.step} of {tour.steps}
+          <button type="button" onClick={() => explorer.stopTour()}>
+            Stop
+          </button>
+        </p>
+      )}
       <TimeBar clock={clock} quiet />
       <footer>
         <ScaleSwitch scale={scale} />

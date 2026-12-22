@@ -1,6 +1,8 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { bodyColor } from '../render/palette';
 import type { KnownBody } from '../sim/systems';
+import { BELT, SYSTEM, type AsteroidEntry, type Explorer } from '../universe/explorer';
+import { NOTABLE_ASTEROIDS } from './body-notes';
 
 interface Entry {
   readonly index: number;
@@ -13,24 +15,75 @@ function swatch(id: string): string {
   return `rgb(${r} ${g} ${b})`;
 }
 
-/** The bodies in order from the Sun, with a search. Planets show their moons when they are chosen. */
+const inBelt = (body: KnownBody | undefined) => body?.id.startsWith('asteroid-') ?? false;
+
+/** The answer to a search in the asteroid belt, or null while the names are downloaded. */
+function useAsteroids(explorer: Explorer, text: string): readonly AsteroidEntry[] | null {
+  const [answer, setAnswer] = useState<{ text: string; found: readonly AsteroidEntry[] } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!text) return;
+    let current = true;
+    void explorer
+      .searchAsteroids(text)
+      .catch(() => [])
+      .then((found) => {
+        if (current) setAnswer({ text, found });
+      });
+    return () => {
+      current = false;
+    };
+  }, [explorer, text]);
+  return answer?.text === text ? answer.found : null;
+}
+
+/** The best known asteroids of the belt, when they are needed. */
+function useNotable(explorer: Explorer, wanted: boolean): readonly AsteroidEntry[] {
+  const [notable, setNotable] = useState<readonly AsteroidEntry[]>([]);
+  useEffect(() => {
+    if (!wanted) return;
+    let current = true;
+    explorer
+      .listAsteroids(NOTABLE_ASTEROIDS)
+      .then((entries) => {
+        if (current) setNotable(entries);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [explorer, wanted]);
+  return notable;
+}
+
+/**
+ * The bodies in order from the Sun, with a search. Planets show their moons when they are chosen, and
+ * the belt its best known asteroids.
+ */
 export function BodyList({
-  bodies,
+  explorer,
   focus,
   onVisit,
+  onAsteroid,
 }: {
-  bodies: readonly KnownBody[];
-  /** Index of the chosen body, or -1 for the whole system. */
+  explorer: Explorer;
+  /** Index of the chosen body, or `SYSTEM` or `BELT`. */
   focus: number;
   onVisit: (index: number) => void;
+  onAsteroid: (entry: AsteroidEntry) => void;
 }) {
+  const { bodies } = explorer;
   const [query, setQuery] = useState('');
   const panel = useRef<HTMLElement>(null);
-  // The list has places without a body. See World.
-  const all: Entry[] = bodies.flatMap((body, index) => (body.id ? [{ body, index }] : []));
+  // Asteroids of the belt have their own rows, and some places have no body. See World.
+  const all: Entry[] = bodies.flatMap((body, index) =>
+    body.id && !inBelt(body) ? [{ body, index }] : [],
+  );
   const nameOf = (id: string | null) => bodies.find((body) => body.id === id)?.name ?? '';
 
   const words = query.trim().toLowerCase();
+  const asteroids = useAsteroids(explorer, words);
   const found = words
     ? all
         .filter(({ body }) =>
@@ -50,8 +103,18 @@ export function BodyList({
   const shown =
     found ?? all.filter(({ body }) => body.kind !== 'moon' || (body.parent === open && open));
 
+  const beltOpen = focus === BELT || inBelt(chosen);
+  const notable = useNotable(explorer, beltOpen);
+  // An asteroid that is not in the list has a row while it is chosen.
+  const other =
+    inBelt(chosen) && !notable.some(({ number }) => `asteroid-${number}` === chosen?.id);
+
   const visit = (index: number) => {
     onVisit(index);
+    setQuery('');
+  };
+  const visitAsteroid = (entry: AsteroidEntry) => {
+    onAsteroid(entry);
     setQuery('');
   };
 
@@ -71,23 +134,82 @@ export function BodyList({
     stops[Math.min(Math.max(now + (key === 'ArrowDown' ? 1 : -1), 0), stops.length - 1)]?.focus();
   };
 
-  const row = (index: number, name: string, body?: KnownBody) => (
-    <li key={index} className={body?.kind === 'moon' && !found ? 'moon' : undefined}>
+  const row = ({
+    key,
+    name,
+    go,
+    current = false,
+    color,
+    extra,
+    nested = false,
+  }: {
+    key: React.Key;
+    name: string;
+    go: () => void;
+    current?: boolean;
+    color?: string;
+    extra?: string | undefined;
+    nested?: boolean;
+  }) => (
+    <li key={key} className={nested ? 'moon' : undefined}>
       <button
         type="button"
-        aria-current={index === focus ? 'true' : undefined}
+        aria-current={current ? 'true' : undefined}
         onClick={(event) => {
-          visit(index);
+          go();
           // After a click with the mouse, the space bar and the arrows control time again.
           if (event.detail > 0) event.currentTarget.blur();
         }}
       >
-        <i aria-hidden="true" style={body && { background: swatch(body.id) }} />
+        <i aria-hidden="true" style={color ? { background: color } : undefined} />
         {name}
-        {found && body?.kind === 'moon' && <small>{nameOf(body.parent)}</small>}
+        {extra && <small>{extra}</small>}
       </button>
     </li>
   );
+  const bodyRow = ({ body, index }: Entry) => {
+    const moon = body.kind === 'moon';
+    return row({
+      key: body.id,
+      name: body.name,
+      go: () => visit(index),
+      current: index === focus,
+      color: swatch(body.id),
+      extra: found && moon ? nameOf(body.parent) : undefined,
+      nested: moon && !found,
+    });
+  };
+  const asteroidRow = (entry: AsteroidEntry) =>
+    row({
+      key: `asteroid-${entry.number}`,
+      name: entry.name,
+      go: () => visitAsteroid(entry),
+      current: chosen?.id === `asteroid-${entry.number}`,
+      color: swatch('asteroid'),
+      extra: found ? `asteroid ${entry.number}` : undefined,
+      nested: !found,
+    });
+  const beltRows = () => [
+    row({
+      key: 'belt',
+      name: 'Asteroid belt',
+      go: () => visit(BELT),
+      current: focus === BELT,
+    }),
+    ...(beltOpen ? notable.map(asteroidRow) : []),
+    beltOpen &&
+      other &&
+      chosen &&
+      row({
+        key: chosen.id,
+        name: chosen.name,
+        go: () => visit(focus),
+        current: true,
+        color: swatch('asteroid'),
+        nested: true,
+      }),
+  ];
+  const foundBelt = found !== null && 'asteroid belt'.split(' ').some((w) => w.startsWith(words));
 
   return (
     <nav className="panel body-list" aria-label="Worlds" ref={panel} onKeyDown={onKeyDown}>
@@ -95,10 +217,17 @@ export function BodyList({
         role="search"
         onSubmit={(event) => {
           event.preventDefault();
-          const first = found?.[0];
-          if (!first) return;
-          visit(first.index);
+          if (!found) return;
           (document.activeElement as HTMLElement | null)?.blur();
+          const [first] = found;
+          if (first) visit(first.index);
+          else if (foundBelt && explorer.asteroidCount > 0) visit(BELT);
+          else {
+            void explorer
+              .searchAsteroids(words)
+              .catch(() => [])
+              .then(([entry]) => entry && visitAsteroid(entry));
+          }
         }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -106,8 +235,8 @@ export function BodyList({
         </svg>
         <input
           type="search"
-          placeholder="Find a planet or moon"
-          aria-label="Find a planet or moon"
+          placeholder="Find a world"
+          aria-label="Find a planet, moon or asteroid"
           title="Search (/)"
           autoComplete="off"
           spellCheck={false}
@@ -116,11 +245,28 @@ export function BodyList({
         />
       </form>
       <ul>
-        {!found && row(-1, 'Whole system')}
-        {shown.map(({ body, index }) => row(index, body.name, body))}
+        {!found &&
+          row({
+            key: 'system',
+            name: 'Whole system',
+            go: () => visit(SYSTEM),
+            current: focus === SYSTEM,
+          })}
+        {shown.map((entry) => [
+          !found && entry.body.id === 'jupiter' && explorer.asteroidCount > 0 && beltRows(),
+          bodyRow(entry),
+        ])}
+        {foundBelt &&
+          explorer.asteroidCount > 0 &&
+          row({ key: 'belt', name: 'Asteroid belt', go: () => visit(BELT) })}
+        {found && asteroids?.map(asteroidRow)}
       </ul>
       <p className="muted" role="status">
-        {found?.length === 0 && 'No world with that name here.'}
+        {found?.length === 0 && !asteroids && 'Searching the asteroids…'}
+        {found?.length === 0 &&
+          asteroids?.length === 0 &&
+          !foundBelt &&
+          'No world with that name here.'}
       </p>
     </nav>
   );

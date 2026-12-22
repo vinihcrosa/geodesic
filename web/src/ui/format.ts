@@ -83,11 +83,11 @@ export function formatSpeed(speed: number): string {
 }
 
 /** A mass given in solar masses, in kilograms and compared with the Earth. */
-export function formatMass(mass: number): { kilograms: string; earths: string } {
+export function formatMass(mass: number, digits = 4): { kilograms: string; earths: string } {
   if (mass === 0) return { kilograms: 'None', earths: 'attracts nothing' };
   const earths = mass / EARTH_MASS;
   return {
-    kilograms: `${formatScientific(mass * KILOGRAMS_PER_SUN, 4)} kg`,
+    kilograms: `${formatScientific(mass * KILOGRAMS_PER_SUN, digits)} kg`,
     earths: `${earths < 0.001 ? formatScientific(earths, 3) : formatNumber(earths, 4)} × Earth`,
   };
 }
