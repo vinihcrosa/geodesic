@@ -83,6 +83,7 @@ Open the address that Vite prints, usually <http://localhost:5173>.
 | `npm run preview` | Serves the production build |
 | `npm test` | Native C tests, then the web tests. No browser needed |
 | `npm run test:sanitize` | Native C tests with memory and undefined-behavior checks |
+| `npm run test:accuracy` | Every accuracy check, also the long ones, with its results. About one minute |
 | `npm run lint` | Format, ESLint and the Clang static analyzer |
 | `npm run typecheck` | TypeScript |
 | `npm run format` | Formats C and TypeScript |

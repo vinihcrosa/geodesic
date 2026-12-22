@@ -99,7 +99,7 @@ static void compare_with_rebound(const char *wanted_case, double last_day, const
             largest = length(difference);
             memcpy(worst_name, name, sizeof name);
         }
-        CHECK(largest < limits[moment]);
+        CHECK(moment >= 0 && moment < 2 && largest < limits[moment]);
         ++compared;
         if (compared % geo_count(system.simulation, GEO_MASSIVE) == 0) {
             printf("REBOUND, %s, %.0f days: largest difference %.1e AU (%s)\n", wanted_case, day,
@@ -136,6 +136,7 @@ static void compare_asteroids(void) {
             ++count;
             continue;
         }
+        CHECK(count > 0);
         CHECK(geo_advance(system.simulation, day, 0) == GEO_OK);
         const int index = compared % count;
         CHECK(strcmp(names[index], name) == 0);
@@ -147,7 +148,7 @@ static void compare_asteroids(void) {
             belt = fmax(belt, error);
             if (strcmp(names[index + 1], "jupiter-0.01") == 0) {
                 printf("REBOUND, %.0f days, asteroids: largest difference %.1e AU\n", day, belt);
-                CHECK(belt < (day < 1000.0 ? 5e-5 : 3e-3));
+                CHECK(belt < (day < 1000.0 ? 5e-5 : 1e-3));
             }
         } else {
             printf("REBOUND, %.0f days, %s: difference %.1e AU\n", day, name, error);

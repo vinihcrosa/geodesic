@@ -3,6 +3,7 @@
 //   node tools/core.mjs wasm              build to WebAssembly for the web application
 //   node tools/core.mjs test native       build natively and run the tests
 //   node tools/core.mjs test sanitize     the same, with memory and undefined-behavior checks
+//   node tools/core.mjs test accuracy     every accuracy check, also the long ones, with its results
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -43,11 +44,12 @@ if (command === 'wasm') {
   for (const name of ['geodesic.wasm', 'geodesic-scalar.wasm']) {
     copyFileSync(join(build, name), join(output, name));
   }
-} else if (command === 'test' && (preset === 'native' || preset === 'sanitize')) {
-  run('cmake', ['--preset', preset]);
-  run('cmake', ['--build', '--preset', preset]);
+} else if (command === 'test' && ['native', 'sanitize', 'accuracy'].includes(preset)) {
+  const build = preset === 'sanitize' ? 'sanitize' : 'native';
+  run('cmake', ['--preset', build]);
+  run('cmake', ['--build', '--preset', build]);
   run('ctest', ['--preset', preset]);
 } else {
-  console.error('Usage: node tools/core.mjs wasm | test native | test sanitize');
+  console.error('Usage: node tools/core.mjs wasm | test native | test sanitize | test accuracy');
   process.exit(2);
 }

@@ -97,26 +97,67 @@ Each collision creates a limited number of fragments. Smaller pieces become visu
 
 ## Accuracy limits
 
-| Check | Limit |
-|---|---|
-| Relative energy error, Sun and planets over 1,000 years | Below 1e-10 |
-| Relative orbital energy error of asteroids over 1,000 years, with planets removed | Below 1e-4, without steady growth |
-| Planet positions compared with JPL Horizons after one year | Below 1e-5 AU |
-| Mass and momentum in a collision | Relative error below 1e-12 |
-| Pericenter advance around a black hole | Within 0.1% of theory |
-| Innermost stable orbit | Within 0.1% of `3 rs` |
+| Check | Limit | Result in Phase 1 |
+|---|---|---|
+| Relative energy error, Sun and planets over 1,000 years | Below 1e-10 | 2.0e-15 |
+| Relative orbital energy error of asteroids over 1,000 years, with planets removed | Below 1e-4, without steady growth | 4.8e-5 in the first century, 4.4e-5 in the last one |
+| Planet positions compared with JPL Horizons after one year | Below 1e-5 AU | 1.2e-6 AU |
+| Mass and momentum in a collision | Relative error below 1e-12 | Phase 4 |
+| Pericenter advance around a black hole | Within 0.1% of theory | Phase 6 |
+| Innermost stable orbit | Within 0.1% of `3 rs` | Phase 6 |
 
-Results of the integrators in the native tests (`core/tests`):
+Every pull request checks the limits that have a result. `npm run test:accuracy` runs all the checks, also the long ones, and prints the results. The Accuracy workflow of GitHub does the same on demand.
+
+### Integrators alone
 
 | Case | Result |
 |---|---|
-| Sun and planets, 1,000 years | Energy error 2e-15 |
-| Eccentricity 0.99, 100 revolutions, IAS15 | Energy error below 1e-12 |
-| 100 asteroids with eccentricities up to 0.3 around the Sun, 1,000 years | Energy error 4.8e-5 in the first century and 4.4e-5 in the last one |
-| Comets around the Sun, 1,000 years, eccentricity 0.6, 0.9 and 0.98 | Energy error 1.9e-5, 1.4e-4 and 9.0e-4 |
-| Passage at 0.009 AU from Jupiter, 200 days, compared with IAS15 | 3.2e-6 AU, and 16 times less when steps are 4 times shorter |
+| IAS15, exact solution of Kepler's problem, 10 revolutions, eccentricities from 0 to 0.9 | Position error below 3e-13 AU |
+| IAS15, eccentricity 0.99, 100 revolutions | Energy error below 1e-12 |
+| IAS15, Sun, planets, Pluto and 19 moons, 100 years | Energy error 3.2e-15 |
+| Leapfrog, comets around the Sun, 1,000 years, eccentricity 0.6, 0.9 and 0.98 | Energy error 1.9e-5, 1.4e-4 and 9.0e-4 |
+| Leapfrog, passage at 0.009 AU from Jupiter, 200 days, compared with IAS15 | 3.2e-6 AU, and 16 times less when steps are 4 times shorter |
 
 Orbits with eccentricities of 0.9 or more are therefore outside the 1e-4 limit, which applies to asteroids.
+
+### Comparison with REBOUND
+
+`tools/reference/rebound_reference.py` runs REBOUND 5.2.5 from the same initial state and saves its results. Small bodies use leapfrog in this project and IAS15 in REBOUND.
+
+| System | Time | Largest difference |
+|---|---|---|
+| Sun, planets and Pluto | 100 years | 5.5e-12 AU |
+| Sun, planets and Pluto | 1,000 years | 5.8e-11 AU, about 9 m |
+| The same with 19 moons | 1 year | 3.5e-11 AU |
+| The same with 19 moons | 10 years | 3.3e-10 AU |
+| 40 asteroids | 200 days | 1.6e-5 AU |
+| 40 asteroids | 10 years | 4.8e-4 AU |
+| Passage at 0.01 AU from Jupiter | 100 days later | 7.2e-6 AU |
+| Passage at 0.0005 AU from the Earth, a fifth of the distance to the Moon | 100 days later | 1.7e-4 AU |
+
+Asteroids differ mainly along their orbit: leapfrog makes them arrive slightly early or late. In ten years, that is 0.02% of the size of the orbit.
+
+### Comparison with JPL Horizons
+
+Here the difference measures what the model leaves out:
+
+| Body | After 1 year | After 10 years |
+|---|---|---|
+| Mercury | 3.3e-7 AU | 1.2e-5 AU |
+| Venus | 6.4e-7 AU | 5.8e-6 AU |
+| Earth | 4.1e-7 AU | 4.1e-6 AU |
+| Moon | 4.4e-7 AU | 5.2e-6 AU |
+| Mars | 2.5e-7 AU | 2.6e-6 AU |
+| Jupiter | 1.8e-7 AU | 6.0e-7 AU |
+| Saturn | 3.4e-8 AU | 4.5e-7 AU |
+| Uranus | 1.2e-6 AU | 1.1e-5 AU |
+| Neptune | 6.4e-7 AU | 6.4e-6 AU |
+| Pluto | 8.1e-8 AU | 6.0e-7 AU |
+| Io | 4.0e-3 AU | 5.4e-3 AU |
+| Titan | 1.5e-4 AU | 1.5e-3 AU |
+
+- Relativity is the largest omission for Mercury, whose perihelion advances 43 arcseconds per century.
+- **Moons of the giant planets drift along their orbits**, because planets are treated as points and not as flattened spheres. After one year Io is on the right orbit, but in another part of it. Issue #77 follows this.
 
 ## Phase 0 prototype
 
@@ -131,7 +172,7 @@ With a step of half a day, the relative energy error of the Sun and planets stay
 
 ## Known limits
 
-- Outside the black hole model, gravity is Newtonian and acts instantly.
+- Outside the black hole model, gravity is Newtonian and acts instantly. Massive bodies are points, so moons drift along their orbits, as explained above.
 - The relativistic force is derived for light bodies around one black hole. It is not valid for two black holes of similar mass.
 - Bodies have no internal structure. Tidal disruption is a rule based on distance, not a fluid simulation.
 - Gravitational waves are not simulated.
