@@ -5,7 +5,8 @@
 
 Sources:
   - positions and velocities: JPL Horizons, https://ssd-api.jpl.nasa.gov/doc/horizons.html
-  - masses (as GM) and radii: NAIF text kernels gm_de440.tpc and pck00011.tpc
+  - masses (as GM) and radii: NAIF text kernels gm_de440.tpc and pck00011.tpc, except the masses
+    of Pluto and Charon
 
 Files written:
   - web/src/data/solar-system.json: initial state used by the application
@@ -69,6 +70,11 @@ BODIES = [
     ("pluto", "Pluto", 999, "dwarf-planet", "sun"),
     ("charon", "Charon", 901, "moon", "pluto"),
 ]
+
+# The kernel has older masses for Pluto and Charon than those used to calculate their positions
+# (ephemeris plu060; Brozovic and Jacobson 2024). With them, the pair moves 5 cm/s too fast, which
+# adds up to 1.1e-5 AU in one year. These are the values that Horizons publishes for both.
+NEWER_GM = {999: 869.326, 901: 106.10}
 
 QUERY = {
     "format": "json",
@@ -136,7 +142,7 @@ def import_data():
     for identifier, name, code, kind, parent in BODIES:
         states, source = query_vectors(code, times)
         a, b, c = radii[f"BODY{code}_RADII"]
-        gm_km = gm[f"BODY{code}_GM"][0]
+        gm_km = NEWER_GM.get(code, gm[f"BODY{code}_GM"][0])
         bodies.append(
             {
                 "id": identifier,
@@ -170,7 +176,8 @@ def import_data():
         "date": "2026-01-01T00:00:00 TDB",
         "source": "JPL Horizons, " + HORIZONS,
         "query": QUERY,
-        "massSource": KERNELS + MASSES,
+        "massSource": KERNELS + MASSES + ". Pluto and Charon: Brozovic and Jacobson (2024), "
+        "as published by Horizons",
         "radiusSource": KERNELS + RADII + ", radius of the sphere with the same volume",
         "units": {
             "gm": "km^3/s^2",
