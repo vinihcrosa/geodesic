@@ -6,6 +6,7 @@
 - Each issue is one deliverable with its goal, scope and acceptance criteria.
 - An issue is ready to start when everything under "Depends on" is closed.
 - The last issue of each phase is its review. The next phase starts after that review is approved.
+- Phase reviews are decided by the maintainers, following delegation by the project owner. The review issue records the evidence and the reasoning.
 
 ## Labels
 
@@ -24,7 +25,10 @@
 
 1. Branch from `main` as `<issue number>-<short-name>`.
 2. Keep each pull request to one issue and link it with `Closes #<number>`.
-3. Include a screenshot or short recording for visual changes.
+3. **Pull requests that touch anything graphical require screenshots** of the running application: 3D scene, shaders, assets, effects or interface.
+   - Cover the main states and angles, with a caption for each. Add before and after images when changing something that exists.
+   - Capture only the application page, for example with `npm run screenshot`.
+   - Store the images in the `pr-media` branch, under `pr-<number>/`, and embed them with `raw.githubusercontent.com` addresses that contain the commit SHA. `tools/publish-media.sh` does this. That branch is never merged.
 4. Include before and after measurements for changes that affect performance.
 5. Update the documentation in the same pull request when behavior or a decision changes.
 

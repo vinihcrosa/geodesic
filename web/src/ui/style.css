@@ -1,0 +1,36 @@
+:root {
+  color: #e8eaf0;
+  background: #05060a;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+.home {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100vh;
+  padding: 2rem;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 200;
+  letter-spacing: 0.08em;
+}
+
+.muted {
+  color: #8d94a8;
+}
+
+.value {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}

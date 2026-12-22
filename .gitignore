@@ -21,3 +21,6 @@ test-results/
 
 # Blender backups
 *.blend[0-9]*
+
+# Generated from the C core by "npm run core"
+web/src/sim/generated/
