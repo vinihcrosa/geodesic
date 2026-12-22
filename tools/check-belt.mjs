@@ -1,4 +1,4 @@
-// Checks how the asteroid belt is drawn, in Chrome:
+// Checks how the asteroid belt is drawn, in Chromium:
 //
 //   - during a slow approach, the light of an asteroid grows without a jump, when a point becomes a
 //     mesh and when a level of detail takes the place of another one;

@@ -1,4 +1,4 @@
-// Runs the benchmark of a scene in Chrome, on the real GPU, and saves the reports.
+// Runs the benchmark of a scene in Chromium, on the real GPU, and saves the reports.
 // Close other heavy programs first and do not run anything else at the same time.
 // See docs/performance.md.
 //

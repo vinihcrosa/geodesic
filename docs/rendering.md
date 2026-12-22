@@ -10,7 +10,7 @@ Distances range from meters to billions of kilometers. Single precision cannot r
 
 The three rules are in `web/src/render/stage.ts` and `engine.ts`. On WebGL 2, reversed depth needs the extension `EXT_clip_control`. Browsers without it write a logarithmic depth for each pixel, which is slower.
 
-`npm run check:scales` opens the scene `scales` in Chrome on both graphics interfaces. It has bodies from 50 to 16 million km and a surface 100 km from the camera. The image at 30 AU from the Sun is the same as at the center, pixel by pixel, also in movement. Bodies whose distances differ by 0.005% keep their order.
+`npm run check:scales` opens the scene `scales` in Chromium on both graphics interfaces. It has bodies from 50 to 16 million km and a surface 100 km from the camera. The image at 30 AU from the Sun is the same as at the center, pixel by pixel, also in movement. Bodies whose distances differ by 0.005% keep their order.
 
 ## Cinematic and real scale
 
@@ -61,7 +61,7 @@ In every level, `web/src/render/adaptive-resolution.ts` changes the resolution b
 
 Stars always cover the same number of pixels, so a lower resolution makes them larger. Their brightness is corrected to keep the same total light, or the sky would change with the resolution. The interface is part of the page and always uses all the pixels of the screen.
 
-`npm run check:quality` checks this in Chrome with an artificial load.
+`npm run check:quality` checks this in Chromium with an artificial load.
 
 ## Materials
 

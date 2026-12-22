@@ -1,4 +1,4 @@
-// Checks the camera of the solar system in Chrome, as a person uses it:
+// Checks the camera of the solar system in Chromium, as a person uses it:
 //
 //   - the journey from Neptune to the Earth has no jump, no tremor and no slow frame;
 //   - the Earth stays in the same place of the screen at any speed of the simulation;

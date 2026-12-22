@@ -89,6 +89,12 @@ npm run dev
 
 Open the address that Vite prints, usually <http://localhost:5173>. Choose a world in the list, drag to look around and scroll to approach. **Add a body** (N) puts a new planet, star or asteroid in the system, and **Edit** (E) changes any of them. The bookmark (⌘ S or Ctrl S) saves the scene, opens another one, and has collisions that are ready to watch. The button `?` shows the keys. Technical scenes are in the menu under the name of the application.
 
+The checks and benchmarks that open the application use the test browser of Playwright, which is another application than the Chrome of the computer. Install it once, and again when `playwright-core` changes:
+
+```sh
+npm run browser
+```
+
 ### Commands
 
 | Command | What it does |
@@ -97,25 +103,26 @@ Open the address that Vite prints, usually <http://localhost:5173>. Choose a wor
 | `npm run core` | Rebuilds the C core. Run it after changing C code: an open page reloads by itself |
 | `npm run build` | Production build in `web/dist` |
 | `npm run preview` | Serves the production build |
+| `npm run browser` | Installs the browser of the checks and benchmarks |
 | `npm test` | Native C tests, then the web tests. No browser needed |
 | `npm run test:sanitize` | Native C tests with memory and undefined-behavior checks |
 | `npm run test:accuracy` | Every accuracy check, also the long ones, with its results. About one minute |
 | `npm run lint` | Format, ESLint and the Clang static analyzer |
 | `npm run typecheck` | TypeScript |
 | `npm run format` | Formats C and TypeScript |
-| `npm run benchmark` | Measures a scene in Chrome, see [Performance](docs/performance.md) |
+| `npm run benchmark` | Measures a scene in Chromium, see [Performance](docs/performance.md) |
 | `npm run check` | Runs all the checks below with one build. About ten minutes |
 | `npm run check:black-hole` | Compares the drawn black hole with direct integration of light paths |
-| `npm run check:simulation` | Checks in Chrome the time control, the selection of bodies, and that slow or failed physics never freezes the page |
-| `npm run check:scales` | Checks in Chrome that images stay still and in order at any distance, and that the scene survives the loss of the graphics card |
-| `npm run check:camera` | Checks in Chrome that journeys between planets are smooth and can be interrupted, and that a followed body stays in place |
-| `npm run check:site` | Checks in Chrome that the site works from the path of the project, with every file and within the download budget. With `--url`, checks the published one |
-| `npm run check:quality` | Checks in Chrome the quality levels, and that the resolution adapts to a slow graphics card and then stays constant |
-| `npm run check:interface` | Checks in Chrome that the interface works with only the keyboard or only the mouse, and that it does not slow the scene down |
-| `npm run check:editing` | Checks in Chrome that bodies can be added, launched, changed and removed, that the path of a launch follows the pointer, and that a very heavy star never freezes the page |
-| `npm run check:collisions` | Checks in Chrome that giant impacts, the destruction of a planet and a hundred impacts within a second never freeze the page, and that their light and dust respect the quality level |
+| `npm run check:simulation` | Checks in Chromium the time control, the selection of bodies, and that slow or failed physics never freezes the page |
+| `npm run check:scales` | Checks in Chromium that images stay still and in order at any distance, and that the scene survives the loss of the graphics card |
+| `npm run check:camera` | Checks in Chromium that journeys between planets are smooth and can be interrupted, and that a followed body stays in place |
+| `npm run check:site` | Checks in Chromium that the site works from the path of the project, with every file and within the download budget. With `--url`, checks the published one |
+| `npm run check:quality` | Checks in Chromium the quality levels, and that the resolution adapts to a slow graphics card and then stays constant |
+| `npm run check:interface` | Checks in Chromium that the interface works with only the keyboard or only the mouse, and that it does not slow the scene down |
+| `npm run check:editing` | Checks in Chromium that bodies can be added, launched, changed and removed, that the path of a launch follows the pointer, and that a very heavy star never freezes the page |
+| `npm run check:collisions` | Checks in Chromium that giant impacts, the destruction of a planet and a hundred impacts within a second never freeze the page, and that their light and dust respect the quality level |
 | `npm run check:field` | Compares the gravity that the graphics card draws with the one of the C core, on both graphics interfaces |
-| `npm run check:saving` | Checks in Chrome that a saved scene opens again and continues with the same bits, and that wrong files explain their problem |
+| `npm run check:saving` | Checks in Chromium that a saved scene opens again and continues with the same bits, and that wrong files explain their problem |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 
 ## Documentation

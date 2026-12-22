@@ -1,4 +1,4 @@
-// Checks the quality levels and the adaptive resolution in Chrome, on the real GPU.
+// Checks the quality levels and the adaptive resolution in Chromium, on the real GPU.
 // A load for each pixel makes the graphics card as slow as the check needs.
 //
 //   npm run check:quality [-- --backend=webgl]

@@ -2,7 +2,7 @@
 // first scene fits in its download budget, and every world and scene opens.
 // Without an address, it checks the local build under the same path.
 //
-//   npm run check:site [-- --url=https://vinihcrosa.github.io/geodesic/] [--engine=chrome]
+//   npm run check:site [-- --url=https://vinihcrosa.github.io/geodesic/] [--engine=chromium]
 //
 // The engines `firefox` and `webkit` need: npx playwright-core install firefox webkit
 import { join } from 'node:path';
@@ -14,7 +14,7 @@ import { build, openPage, root } from './browser.mjs';
 const { values } = parseArgs({
   options: {
     url: { type: 'string' },
-    engine: { type: 'string', default: 'chrome' },
+    engine: { type: 'string', default: 'chromium' },
     images: { type: 'string' },
   },
 });
@@ -38,7 +38,7 @@ const engines = { firefox, webkit };
 const size = { width: 1440, height: 900 };
 let browser;
 let page;
-if (values.engine === 'chrome') {
+if (values.engine === 'chromium') {
   ({ browser, page } = await openPage(size));
 } else {
   browser = await engines[values.engine].launch();

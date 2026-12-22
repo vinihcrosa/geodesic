@@ -28,7 +28,7 @@ A rotating black hole is an optional extension after Phase 7. It changes both th
 
 ## Reference computer
 
-Apple M3 Pro, current Chrome, full screen, "High" quality.
+Apple M3 Pro, current Chrome or Chromium, full screen, "High" quality.
 
 | Budget per frame | Limit |
 |---|---|

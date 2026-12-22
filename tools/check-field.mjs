@@ -1,4 +1,4 @@
-// Checks the views of gravity in Chrome, on the real GPU, with both graphics interfaces:
+// Checks the views of gravity in Chromium, on the real GPU, with both graphics interfaces:
 //
 //   - the field that the graphics card calculates is the one of the C core, around every body, in the
 //     whole system and after bodies change;
