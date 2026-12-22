@@ -3,7 +3,7 @@ export class Labels {
   private readonly layer = document.createElement('div');
   private readonly elements: { node: HTMLElement; text: string; kind: string }[] = [];
   /** Rectangles already occupied in this frame: left, top, right and bottom. */
-  private readonly occupied: [number, number, number, number][] = [];
+  private readonly occupied: [number, number, number, number, string][] = [];
   private count = 0;
 
   constructor(parent: HTMLElement) {
@@ -33,7 +33,7 @@ export class Labels {
     ) {
       return;
     }
-    this.occupied.push([left, top, right, bottom]);
+    this.occupied.push([left, top, right, bottom, text]);
     let element = this.elements[this.count];
     if (!element) {
       const node = document.createElement('span');
@@ -53,6 +53,12 @@ export class Labels {
       const element = this.elements[i];
       if (element) element.node.style.opacity = '0';
     }
+  }
+
+  /** Text under a point of the page in the last frame, or null. */
+  find(x: number, y: number): string | null {
+    const hit = this.occupied.find(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b);
+    return hit?.[4] ?? null;
   }
 
   dispose(): void {

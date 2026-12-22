@@ -29,7 +29,7 @@ import {
 import type { InspectorState } from '../sim/inspector';
 import { interpolatePositions } from '../sim/interpolate';
 import type { Triple } from '../sim/messages';
-import { findAnomaly, findEllipse, pointOnEllipse } from '../sim/orbit';
+import { describeGroup, traceOrbit, type OrbitState } from '../sim/orbit-path';
 import {
   SOLAR_SYSTEM_EPOCH,
   createBelt,
@@ -77,17 +77,6 @@ interface Definition {
 }
 
 const AXES = [0, 1, 2] as const;
-
-/**
- * What is needed to draw an orbit, relative to the parent. The ellipse comes from the position and
- * velocity of one state. The moment on screen can be a little earlier, at `shown`.
- */
-interface OrbitState {
-  readonly position: Triple;
-  readonly velocity: Triple;
-  readonly mu: number;
-  readonly shown: Triple;
-}
 
 /** Points of a circle used by the grid. */
 const CIRCLE = Array.from({ length: GRID_SEGMENTS + 1 }, (_, i) => {
@@ -388,28 +377,21 @@ async function create(
   const gridTrack = new Track();
   const gridLabels: { text: string; x: number; y: number; opacity: number }[] = [];
 
-  const point = new Float64Array(3);
-  /** Draws the ellipse of a body, with more points near it, so that the line meets the body. */
   const drawOrbit = (
-    { position, velocity, mu, shown }: OrbitState,
+    orbit: OrbitState,
     parentIndex: number,
     color: LinearColor,
     opacity: number,
   ) => {
-    const ellipse = findEllipse(position, velocity, mu);
-    if (!ellipse) return;
     const x = relative[3 * parentIndex] ?? 0;
     const y = relative[3 * parentIndex + 1] ?? 0;
     const z = relative[3 * parentIndex + 2] ?? 0;
-    const anomaly = findAnomaly(ellipse, shown);
-    let [px, py, pz] = [0, 0, 0];
-    for (let i = -ORBIT_SEGMENTS; i <= ORBIT_SEGMENTS; i += 1) {
-      const turn = Math.PI * Math.sign(i) * Math.abs(i / ORBIT_SEGMENTS) ** 2.2;
-      pointOnEllipse(ellipse, anomaly + turn, point);
-      const [nx, ny, nz] = [x + (point[0] ?? 0), y + (point[1] ?? 0), z + (point[2] ?? 0)];
-      if (i > -ORBIT_SEGMENTS) orbits.add(px, py, pz, opacity, nx, ny, nz, opacity, color);
-      [px, py, pz] = [nx, ny, nz];
-    }
+    let previous: Triple | null = null;
+    traceOrbit(orbit, ORBIT_SEGMENTS, (dx, dy, dz) => {
+      const next: Triple = [x + dx, y + dy, z + dz];
+      if (previous) orbits.add(...previous, opacity, ...next, opacity, color);
+      previous = next;
+    });
   };
 
   const drawTrail = (
@@ -441,29 +423,6 @@ async function create(
         color,
       );
     }
-  };
-
-  /** Orbit of the center of mass of a body with everything that orbits it. */
-  const describeGroup = (state: TimedState, index: number): OrbitState => {
-    const parentIndex = tracks[index]?.parent ?? 0;
-    const parent = readBody(state, 'massive', parentIndex);
-    const members = tracks.flatMap((track, i) =>
-      i === index || track.parent === index ? [{ i, body: readBody(state, 'massive', i) }] : [],
-    );
-    const total = members.reduce((sum, { body }) => sum + body.mass, 0);
-    const average = (value: (member: (typeof members)[number], axis: 0 | 1 | 2) => number) =>
-      AXES.map(
-        (axis) =>
-          members.reduce((sum, member) => sum + member.body.mass * value(member, axis), 0) / total,
-      ) as unknown as Triple;
-    return {
-      position: average(({ body }, k) => body.position[k] - parent.position[k]),
-      velocity: average(({ body }, k) => body.velocity[k] - parent.velocity[k]),
-      mu: GRAVITY * (total + parent.mass),
-      shown: average(
-        ({ i }, k) => (positions[3 * i + k] ?? 0) - (positions[3 * parentIndex + k] ?? 0),
-      ),
-    };
   };
 
   const drawMassive = (state: TimedState) => {
@@ -505,6 +464,7 @@ async function create(
     screen.near.value = eye.near = Math.min(Math.max(nearest * 0.3, 1e-8), 0.05);
     eye.updateProjectionMatrix();
 
+    const parents = tracks.map(({ parent }) => parent);
     known.forEach((_, i) => {
       const track = tracks[i];
       if (!track || track.parent < 0 || track.visibility === 0) return;
@@ -512,7 +472,7 @@ async function create(
       const active = selected === massiveIds[i];
       if (show.orbits) {
         const opacity = track.visibility * (active ? 0.6 : 0.24);
-        drawOrbit(describeGroup(state, i), track.parent, color, opacity);
+        drawOrbit(describeGroup(state, parents, positions, i), track.parent, color, opacity);
       }
       if (show.trails) {
         const target = [0, 1, 2].map((k) => relative[3 * i + k] ?? 0) as unknown as Triple;

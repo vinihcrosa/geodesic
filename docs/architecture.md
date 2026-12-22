@@ -79,6 +79,33 @@ A scene (`web/src/render/scene.ts`) creates its objects from a `SceneContext` an
 
 Dates are in barycentric dynamical time (TDB), the scale of the planet data. It is about 69 seconds ahead of UTC.
 
+## Solar system
+
+`web/src/scenes/system.ts` is the main scene. It has two parts:
+
+- `web/src/universe/world.ts` holds the simulation, the clock, the camera and the places of the bodies. It does not know about the graphics card, so nothing is lost when the card fails and the image is created again.
+- The scene itself draws that world and connects it with the page.
+
+The camera is in `web/src/universe/navigator.ts`, in double precision and without any reference to the page, so tests run it frame by frame:
+
+- **Follow**: the camera turns around a body. Distances are heights over its surface, and zoom multiplies the height, so movements become slower near the ground.
+- **Travel**: `journey.ts` calculates a path that moves away, crosses and approaches at a constant apparent speed (van Wijk and Nuij, 2003). Both ends keep moving during the journey, and it takes 7 seconds at most.
+- **Interrupt**: any movement of the user stops a journey. The speed of the camera fades instead of ending in one frame.
+- **Avoid**: every body pushes the camera gently when it comes closer than one radius, and never lets it inside.
+
+`input.ts` connects the mouse, the trackpad, the touch screen and the keyboard. When the system asks for less movement, the camera arrives at once.
+
+| Input | Effect |
+|---|---|
+| Drag, or `W` `A` `S` `D` | Turn around the body |
+| Wheel, pinch, or `+` and `-` | Change the height |
+| Click on a body or its name | Travel to it |
+| `0` to `9` | Travel to the Sun, a planet or Pluto |
+| `H` | See the whole system |
+| `Esc` | Stop the journey |
+
+The page address accepts `focus`, `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed` and `paused=1`.
+
 ## Technical view
 
 The scenes `solar-system` and `stress` show the physics directly, without final graphics. They stay available as a diagnostic tool. `web/src/scenes/technical.ts` draws them and `web/src/ui/InspectorPanel.tsx` shows the numbers, ten times per second.
@@ -112,7 +139,8 @@ core/            C physics core
   tests/         native tests and their reference data
 web/             browser application
   src/sim/       worker, client and snapshots
-  src/render/    scene, materials, camera and effects
+  src/universe/  places of the bodies, camera and input of the main scene
+  src/render/    scene, materials and effects
   src/perf/      measurements, overlay and benchmark
   src/ui/        React interface
   src/scenes/    ready-made scenes
