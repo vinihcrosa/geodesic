@@ -3,6 +3,7 @@ import { createReport, type BenchmarkReport } from '../perf/benchmark';
 import { activeBackend, describeEnvironment } from '../perf/environment';
 import { createOverlay } from '../perf/overlay';
 import { PerformanceRecorder } from '../perf/recorder';
+import type { SimulationClock } from '../sim/clock';
 import type { Backend, RunOptions } from './options';
 import type { SceneDefinition, SceneToggle } from './scene';
 
@@ -16,6 +17,7 @@ const MAX_DELTA = 0.1;
 export interface Engine {
   readonly backend: Backend;
   readonly toggles: readonly SceneToggle[];
+  readonly clock: SimulationClock | null;
   setOverlay(visible: boolean): void;
   dispose(): void;
 }
@@ -60,10 +62,27 @@ export async function startEngine(
   const start = performance.now();
   let previous = start;
 
+  // Browsers stop calling the frame loop of a hidden page. The scene continues from the same moment
+  // when the page is visible again, as if no time had passed.
+  let hiddenSince = document.hidden ? start : null;
+  let hiddenTime = 0;
+  const onVisibilityChange = () => {
+    const now = performance.now();
+    if (document.hidden) {
+      hiddenSince ??= now;
+    } else if (hiddenSince !== null) {
+      hiddenTime += now - hiddenSince;
+      hiddenSince = null;
+      previous = now;
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
   const renderFrame = (now: number, pathProgress: number | null) => {
+    if (hiddenSince !== null) return;
     const delta = Math.min(Math.max((now - previous) / 1000, 0), MAX_DELTA);
     previous = now;
-    scene.render({ time: (now - start) / 1000, delta, pathProgress });
+    scene.render({ time: (now - start - hiddenTime) / 1000, delta, pathProgress });
   };
 
   /** Loop used without measurements. It contains no instrumentation. */
@@ -150,10 +169,12 @@ export async function startEngine(
   return {
     backend: activeBackend(renderer),
     toggles: scene.toggles ?? [],
+    clock: scene.clock ?? null,
     setOverlay,
     dispose() {
       void renderer.setAnimationLoop(null);
       observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       removeOverlay?.();
       scene.dispose();
       void renderer.dispose();

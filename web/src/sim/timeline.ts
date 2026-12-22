@@ -52,8 +52,11 @@ export class Timeline {
     this.ready.push(state);
   }
 
-  /** Moves the moment on screen forward by at most the given number of real seconds. */
-  advance(seconds: number): void {
+  /**
+   * Moves the moment on screen forward by at most the given number of real seconds. It stops at
+   * the first state whose simulated time reaches `end`.
+   */
+  advance(seconds: number, end = Infinity): void {
     this.physicsTime = null;
     let left = seconds;
     for (;;) {
@@ -64,7 +67,8 @@ export class Timeline {
       }
       // Without time to spend, only a change in the bodies can replace the state on screen.
       const next = this.ready[0];
-      if (!next || (this.current && left === 0 && next.duration > 0)) {
+      const wait = this.current && (left === 0 || this.current.time >= end);
+      if (!next || (wait && next.duration > 0)) {
         this.elapsed += remaining;
         return;
       }

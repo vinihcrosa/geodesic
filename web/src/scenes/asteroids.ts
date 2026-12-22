@@ -50,11 +50,12 @@ import { createRockGeometry } from '../render/rocks';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, stars } from '../render/sky';
 import { CoreConnection, SimulationClient } from '../sim/client';
+import { SimulationClock } from '../sim/clock';
 import { GRAVITY } from '../sim/core';
 import { interpolatePositions } from '../sim/interpolate';
 import type { SystemDescription } from '../sim/messages';
 import { ellipsePoints } from '../sim/orbit';
-import { createBelt, describeSystem, planetsOnly } from '../sim/systems';
+import { SOLAR_SYSTEM_EPOCH, createBelt, describeSystem, planetsOnly } from '../sim/systems';
 import type { TimelineView } from '../sim/timeline';
 
 const SHAPES = 8;
@@ -188,7 +189,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
   const bodies = Math.trunc(numberParameter(parameters, 'bodies', 10_000, 1, 200_000));
   const simd = parameters.get('simd') !== '0';
   /** Simulated days for each second of real time. */
-  const speed = numberParameter(parameters, 'speed', 4, 0.01, 1000);
+  const speed = numberParameter(parameters, 'speed', 4, 1e-5, 1e5);
   const system = describeSystem(planetsOnly, createBelt(bodies, options.seed));
 
   const milkyWayMap = await loadMilkyWay();
@@ -203,6 +204,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
   simulation.onStop = (message) => showProblem(`The simulation stopped. ${message}.`);
   simulation.onError = (error) => showProblem(`The physics failed. ${error.message}.`);
   const { timeline } = simulation;
+  const clock = new SimulationClock(simulation, SOLAR_SYSTEM_EPOCH);
 
   // ------------------------------------------------------------------ scene
   // The rendered camera stays at the origin. Everything else is placed relative to the user's
@@ -351,8 +353,6 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
   const massive = new Float64Array(3 * planetsOnly.length);
   const small = new Float64Array(3 * bodies);
   let viewportHeight = 1;
-  let achievedDays = 0;
-  let wantedDays = 0;
 
   /** Interpolates, moves to the camera's frame, removes what is out of view and chooses detail. */
   const placeBodies = (view: TimelineView) => {
@@ -424,6 +424,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
 
   return {
     bodyCount: bodies + planetsOnly.length,
+    clock,
     resize(width, height) {
       viewportHeight = height * renderer.getPixelRatio();
       user.aspect = eye.aspect = width / height;
@@ -441,10 +442,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
         renderer.coordinateSystem,
       );
       time.value = frame.time;
-      const before = timeline.time;
-      timeline.advance(frame.delta);
-      achievedDays += timeline.time - before;
-      wantedDays += frame.delta * speed;
+      clock.advance(frame.delta);
       const view = timeline.view();
       if (view) placeBodies(view);
       pipeline.render();
@@ -456,7 +454,7 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
       requestedSpeed: speed,
       isolatedTimePerDay: isolated,
       snapshotBuffersCreated: simulation.buffersCreated,
-      achievedSpeed: achievedDays / wantedDays,
+      achievedSpeed: clock.total.days / clock.total.wantedDays,
     }),
     dispose() {
       simulation.dispose();

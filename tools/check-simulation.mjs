@@ -1,14 +1,16 @@
-// Checks in a real browser that problems of the physics never freeze the page.
+// Checks in a real browser the control of time, and that problems of the physics never freeze the
+// page.
 //
-//   npm run check:simulation [-- --images=<directory>]
+//   npm run check:simulation [-- --images=<directory>] [--only=<case>]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { describeGpu, openPage, serveBuild } from './browser.mjs';
 
-const { values } = parseArgs({ options: { images: { type: 'string' } } });
+const { values } = parseArgs({ options: { images: { type: 'string' }, only: { type: 'string' } } });
 if (values.images) mkdirSync(values.images, { recursive: true });
 
+const SECONDS = 3;
 /** Longest time between frames that a person does not notice as a pause, in milliseconds. */
 const LONGEST_FRAME = 50;
 
@@ -36,6 +38,58 @@ function measureFrames(seconds) {
   });
 }
 
+/** Simulated date on screen, in days since 1970. */
+async function readDate(page) {
+  const [date, time] = await page.locator('.time-bar .date > *').allTextContents();
+  return Date.parse(`${date} ${time} UTC`) / 86_400_000;
+}
+
+/** Hides the page as the browser does when another tab is opened, and shows it again. */
+async function hidePage(page, hidden) {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+}
+
+/** Uses the keyboard and hides the page. Returns the failed expectations. */
+async function checkTime(page) {
+  const failures = [];
+  const expect = (name, good) => {
+    if (!good) failures.push(name);
+  };
+  const speed = page.locator('.time-bar .speed strong');
+  await page.keyboard.press('ArrowDown');
+  expect('slower', (await speed.textContent()) === '1 day / s');
+  await page.keyboard.press('ArrowUp');
+  expect('faster', (await speed.textContent()) === '4 days / s');
+
+  await page.waitForTimeout(500);
+  await hidePage(page, true);
+  await page.waitForTimeout(200);
+  const hidden = await readDate(page);
+  await page.waitForTimeout(3000);
+  expect('time stops while hidden', (await readDate(page)) === hidden);
+  await hidePage(page, false);
+  await page.waitForTimeout(250);
+  const jump = (await readDate(page)) - hidden;
+  expect(`no jump when visible again (${jump.toFixed(2)} days)`, jump > 0 && jump < 2.5);
+
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  const paused = await readDate(page);
+  await page.waitForTimeout(500);
+  expect('pause', (await readDate(page)) === paused);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(1500);
+  const step = (await readDate(page)) - paused;
+  expect(`a step is 4 days (${step.toFixed(4)})`, Math.abs(step - 4) < 2 / 86_400);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(1000);
+  expect('resume', (await readDate(page)) > paused + 5);
+  return failures;
+}
+
 /** Adds two heavy bodies that fall towards each other to the system sent to the worker. */
 function addCollision() {
   const { postMessage } = Worker.prototype;
@@ -49,6 +103,12 @@ function addCollision() {
 }
 
 const cases = [
+  {
+    name: 'time-control',
+    title: 'Keyboard, pause, step and hidden page',
+    query: 'scene=asteroids',
+    check: checkTime,
+  },
   {
     name: 'slow-physics',
     title: 'Each state takes 400 ms to calculate',
@@ -78,7 +138,8 @@ const cases = [
 const server = await serveBuild();
 let failed = false;
 try {
-  for (const { name, title, query, init, block, message } of cases) {
+  for (const { name, title, query, init, block, message, check } of cases) {
+    if (values.only && values.only !== name) continue;
     const { browser, page } = await openPage({ width: 1600, height: 900 });
     try {
       if (init) await page.addInitScript(init);
@@ -87,7 +148,8 @@ try {
       if (message) await page.getByText(message).waitFor({ timeout: 30_000 });
       else await page.waitForFunction('window.geodesicReady', null, { timeout: 30_000 });
       await page.waitForTimeout(1000);
-      const { frames, median, longest } = await page.evaluate(measureFrames, 4);
+      const failures = check ? await check(page) : [];
+      const { frames, median, longest } = await page.evaluate(measureFrames, SECONDS);
       const begin = performance.now();
       if (block) await page.getByRole('link').first().hover();
       else await page.getByRole('button', { name: 'Performance' }).click();
@@ -96,13 +158,14 @@ try {
         await page.waitForTimeout(1500);
         await page.screenshot({ path: join(values.images, `${name}.png`) });
       }
-      const good = longest < LONGEST_FRAME && answer < 500;
+      const good = longest < LONGEST_FRAME && answer < 500 && failures.length === 0;
       failed ||= !good;
       console.log(
-        `${good ? 'ok  ' : 'FAIL'} ${title}: ${frames} frames in 4 s, median ` +
+        `${good ? 'ok  ' : 'FAIL'} ${title}: ${frames} frames in ${SECONDS} s, median ` +
           `${median.toFixed(1)} ms, longest ${longest.toFixed(1)} ms, ` +
           `click in ${answer.toFixed(0)} ms (${await describeGpu(page)})`,
       );
+      for (const failure of failures) console.log(`     failed: ${failure}`);
     } finally {
       await browser.close();
     }

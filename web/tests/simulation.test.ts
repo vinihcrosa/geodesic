@@ -1,81 +1,29 @@
-import { afterEach, beforeAll, expect, test, vi } from 'vitest';
-import { SimulationClient, type SimulationOptions } from '../src/sim/client';
+import { beforeAll, expect, test } from 'vitest';
+import type { SimulationClient, SimulationOptions } from '../src/sim/client';
 import type { CoreExports } from '../src/sim/core';
 import { interpolatePositions } from '../src/sim/interpolate';
-import type { BodyValues, WorkerCommand, WorkerMessage } from '../src/sim/messages';
-import { SimulationRunner } from '../src/sim/runner';
+import type { BodyValues } from '../src/sim/messages';
 import { createBelt, describeSystem, planetsOnly } from '../src/sim/systems';
-import { defined, loadCoreFile } from './helpers';
+import { FRAME, defined, loadCoreFile, startSimulation } from './helpers';
 
 let core: CoreExports;
 beforeAll(async () => {
   core = await loadCoreFile();
 });
-afterEach(() => vi.unstubAllGlobals());
-
-/** Runs the same code as the worker, one message at a time and when the test says so. */
-class ManualWorker {
-  static last: ManualWorker;
-  onmessage: ((event: { data: WorkerMessage }) => void) | null = null;
-  readonly sent: WorkerMessage[] = [];
-  private runner: SimulationRunner | null = null;
-  private readonly received: WorkerCommand[] = [];
-  private readonly results: WorkerMessage[] = [];
-
-  constructor() {
-    ManualWorker.last = this;
-  }
-
-  postMessage(command: WorkerCommand, transfer: Transferable[] = []): void {
-    this.received.push(structuredClone(command, { transfer }));
-    if (command.type === 'load' || command.type === 'create') queueMicrotask(() => this.run());
-  }
-
-  terminate(): void {
-    this.runner?.dispose();
-    this.runner = null;
-  }
-
-  /** Executes the commands received until now, then delivers the answers. */
-  run(): void {
-    const post = (message: WorkerMessage, transfer: Transferable[] = []) => {
-      this.results.push(structuredClone(message, { transfer }));
-    };
-    for (const command of this.received.splice(0)) {
-      if (command.type === 'load') post({ type: 'ready', yearLength: 0 });
-      if (command.type === 'create') {
-        this.runner = new SimulationRunner(core, command.system, command.pace, post);
-        post({ type: 'created' });
-      }
-      if (command.type === 'fill') this.runner?.fill(command.buffer);
-      if (command.type === 'continue') {
-        this.runner?.continue(command.epoch, command.serial, command.pace, command.changes);
-      }
-    }
-    for (const data of this.results.splice(0)) {
-      this.sent.push(data);
-      this.onmessage?.({ data });
-    }
-  }
-}
-
-const FRAME = 1 / 60;
 
 async function start(options: Partial<SimulationOptions> = {}) {
-  vi.stubGlobal('Worker', ManualWorker);
-  const client = await SimulationClient.start({
+  const { client, worker } = await startSimulation(core, {
     system: describeSystem(planetsOnly, createBelt(20, 3)),
     speed: 60,
     budget: 1000,
     ...options,
   });
-  const worker = ManualWorker.last;
   const frame = (seconds = FRAME) => {
     worker.run();
     client.timeline.advance(seconds);
   };
   frame(0);
-  return { client, worker, frame };
+  return { client, frame };
 }
 
 /** Position on screen of each body, by identifier. */
