@@ -25,6 +25,7 @@ import {
   type Triple,
 } from '../sim/messages';
 import type { TimedState, TimelineView } from '../sim/timeline';
+import { Aftermath, type Impact } from './aftermath';
 import { asteroidMatter, densityOf, materialOf, matterOf } from './matter';
 import { GUESTS, NOBODY, Roster, type Fragment, type Member, type Registry } from './roster';
 import { Rotation } from './rotation';
@@ -159,6 +160,10 @@ export class World {
   state: TimedState | null = null;
   /** Impacts that appeared on screen in the last frame. */
   collisions: readonly Collision[] = [];
+  /** Light, dust and heat that impacts leave on screen. */
+  readonly aftermath = new Aftermath();
+  /** Impacts that `aftermath` does not know yet. */
+  private readonly fresh: Impact[] = [];
   /** The heaviest body, in the center of the system. */
   heart = 0;
   /** The bodies that give light. */
@@ -276,7 +281,28 @@ export class World {
     const view = timeline.view();
     if (view) this.show(view, seconds);
     this.rotation.update(this.simulation.timeline.time, seconds, this.positions);
+    this.recordImpacts(seconds);
     this.navigator.update(seconds);
+  }
+
+  /** Gives the new impacts to `aftermath`, when the bodies are already in their places. */
+  private recordImpacts(seconds: number): void {
+    const { roster, aftermath, clock, rotation } = this;
+    const { speed, paused } = clock.state;
+    aftermath.advance(seconds, speed, paused, this.simulation.timeline.time);
+    const inside = (id: number, direction: Triple): Triple | null => {
+      const slot = roster.find(id);
+      const kind = roster.bodies[slot]?.kind;
+      if (kind !== 'planet' && kind !== 'moon') return null;
+      return [0, 1, 2].map((axis) =>
+        direction.reduce((sum, v, k) => sum + v * (rotation.axes[9 * slot + 3 * axis + k] ?? 0), 0),
+      ) as unknown as Triple;
+    };
+    for (const impact of this.fresh.splice(0)) {
+      const { pieces, firstPiece } = impact.collision;
+      const moon = pieces > 0 && roster.find(firstPiece) >= 0 ? firstPiece : 0;
+      aftermath.record(impact, { inside }, moon);
+    }
   }
 
   /** Takes the bodies to their places at the moment on screen. */
@@ -382,7 +408,12 @@ export class World {
     const { roster, navigator } = this;
     this.list = list;
     const moved = new Set<number>();
-    for (const { outcome, ids, radii, source, pieces, firstPiece } of this.collisions) {
+    for (const collision of this.collisions) {
+      const { outcome, ids, radii, source, pieces, firstPiece } = collision;
+      const seen = ids.map((id, i) =>
+        seenRadius(roster.lawOf(id), radii[i] ?? 0, this.scale.mode),
+      ) as unknown as readonly [number, number];
+      this.fresh.push({ collision, seen });
       if (pieces > 0) {
         const law = roster.lawOf(ids[source]);
         roster.announce(firstPiece, pieces, fragmentLaw(law, radii[source]));
@@ -660,6 +691,13 @@ export class World {
     this.measure();
     this.placeBodies();
     return slot;
+  }
+
+  /** Place among the asteroids of a body that has none in the list, or -1. */
+  rockOf(id: number): number {
+    const native = id - NATIVES.length - 1;
+    if (native >= 0 && native < this.belt.count) return native;
+    return this.roster.fragments.get(id)?.rock ?? -1;
   }
 
   /** Index in the belt of a body of the list, or -1. */

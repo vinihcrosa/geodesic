@@ -1,5 +1,5 @@
 import type { AsteroidData } from '../sim/belt';
-import type { BodyMatter, Material } from '../sim/messages';
+import type { BodyMatter, Material, Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 
 const EARTH_MASS = 3.003489615450203e-6;
@@ -27,6 +27,30 @@ export function matterOf(body: KnownBody): BodyMatter {
   const spin = INERTIA * mass * radius ** 2 * rotation.speed;
   const [x, y, z] = rotation.pole;
   return { material: materialOf(body), spin: [x * spin, y * spin, z * spin] };
+}
+
+/** Smallest change of a rotation that matters, as a part of it. */
+const SAME_ROTATION = 1e-4;
+
+/**
+ * The rotation that a body has with another mass, radius and angular momentum. The north pole stays
+ * on the side where it was, so that a world can start to turn backwards.
+ */
+export function rotationAfter(
+  { rotation }: KnownBody,
+  { mass, radius, spin }: Pick<KnownBody, 'mass' | 'radius'> & { readonly spin: Triple },
+): KnownBody['rotation'] {
+  const size = Math.hypot(...spin);
+  const inertia = INERTIA * mass * radius ** 2;
+  if (!(inertia > 0)) return rotation;
+  if (size === 0) return rotation.speed === 0 ? rotation : { ...rotation, speed: 0, changed: true };
+  const along = spin.reduce((sum, v, k) => sum + v * (rotation.pole[k] ?? 0), 0) / size;
+  const side = along < 0 ? -1 : 1;
+  const speed = (side * size) / inertia;
+  const near = Math.abs(speed - rotation.speed) <= SAME_ROTATION * Math.abs(rotation.speed);
+  if (near && 1 - Math.abs(along) < SAME_ROTATION ** 2) return rotation;
+  const pole = spin.map((v) => (side * v) / size) as unknown as Triple;
+  return { ...rotation, pole, speed, changed: true };
 }
 
 const MATERIAL_OF_SURFACE = { carbon: 'carbon', stony: 'rock', metal: 'metal' } as const;

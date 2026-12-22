@@ -331,7 +331,7 @@ function BodyDetails({
         <Row label="Surface gravity" value={`${round(surfaceGravity(body, EARTH), 3)} g`} />
         <Row
           label="One turn"
-          value={formatDuration(day)}
+          value={Number.isFinite(day) ? formatDuration(day) : 'It does not turn'}
           extra={body.rotation.speed < 0 && 'backwards'}
         />
         {motion && (

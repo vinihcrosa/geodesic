@@ -279,3 +279,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Consequence:** the page can show the same impact again after an undo, or on another computer, fragment by fragment.
 
 **Cost:** a hundred asteroids that arrive together need about 3 ms of physics for each impact, most of it to find the next one, so simulated time goes more slowly until they are gone. The page keeps 60 FPS.
+
+## 22. The image of an impact is calculated from its report
+
+**Decision:** heat, marks, sparks and dust are functions of the report that the physics gives for each impact, and of a clock of the animation. They are not part of the simulation. Marks are calculated in the shader of each world instead of painted on its textures.
+
+**Why:** the physics stays the same on every computer, with any quality level. An undo only has to forget the impacts that did not happen yet. A mark has the same sharpness from any distance, and the textures of the planets do not need a copy for each one.
+
+**Alternative:** simulate the hot gas and the melt on the graphics card. It would need WebGPU compute, which WebGL 2 does not have, and would still not be a real simulation of a fluid with shocks.
+
+**Cost:** each world can show eight marks. Older ones become a uniform layer of ash.

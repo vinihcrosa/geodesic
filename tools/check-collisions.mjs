@@ -2,13 +2,16 @@
 //
 //   - an impact as the one that made the Moon leaves fragments and a new moon in the list;
 //   - a planet that breaks fills the image with fragments, and undo removes them;
-//   - a hundred asteroids reach the Earth within a second of the clock.
+//   - a hundred asteroids reach the Earth within a second of the clock;
+//   - the light and dust of an impact respect the limit of each quality level.
 //
 //   npm run check:collisions
 import { describeGpu, openPage, serveBuild } from './browser.mjs';
 
 /** The most fragments that can exist, and the asteroids of the rain, which are drawn with them. */
 const LIMIT = 1500 + 100;
+/** Particles of light and dust of each quality level, from `web/src/render/quality.ts`. */
+const PARTICLES = { low: 1500, medium: 4000, high: 8000, ultra: 14_000 };
 /** Milliseconds after which the user notices that the page does not answer. */
 const FREEZE = 100;
 
@@ -39,11 +42,12 @@ const measure = (page, seconds) =>
       new Promise((resolve) => {
         const { dataset } = document.querySelector('.technical-layer');
         const [start, before] = [performance.now(), Number(dataset.impacts)];
-        let [last, frames, longest, fragments, hundred] = [start, 0, 0, 0, null];
+        let [last, frames, longest, fragments, particles, hundred] = [start, 0, 0, 0, 0, null];
         const frame = () => {
           const now = performance.now();
           longest = Math.max(longest, now - last);
           fragments = Math.max(fragments, Number(dataset.fragments));
+          particles = Math.max(particles, Number(dataset.particles));
           last = now;
           frames += 1;
           const impacts = Number(dataset.impacts) - before;
@@ -51,16 +55,16 @@ const measure = (page, seconds) =>
           if (now - start < duration) requestAnimationFrame(frame);
           else {
             const rate = (1000 * frames) / (now - start);
-            resolve({ rate, longest, fragments, impacts, hundred });
+            resolve({ rate, longest, fragments, particles, impacts, hundred });
           }
         };
         requestAnimationFrame(frame);
       }),
     1000 * seconds,
   );
-const describe = ({ rate, longest, fragments, impacts }) =>
+const describe = ({ rate, longest, fragments, particles, impacts }) =>
   `${rate.toFixed(1)} FPS, longest frame ${longest.toFixed(0)} ms, ` +
-  `${impacts} more impacts, ${fragments} fragments`;
+  `${impacts} more impacts, ${fragments} fragments, ${particles} particles`;
 const isSmooth = ({ rate, longest }) => rate > 58 && longest < FREEZE;
 
 async function check(backend) {
@@ -91,8 +95,39 @@ async function check(backend) {
     await end.page.waitForTimeout(500);
     const left = await end.page.locator('.technical-layer').getAttribute('data-fragments');
     expect(`${backend}: undo removes the fragments`, left === '0', `${left} left`);
+    expect(
+      `${backend}: the light and dust of the end of a planet`,
+      result.particles > PARTICLES.low && result.particles <= PARTICLES.high,
+      `${result.particles}`,
+    );
   } finally {
     await end.browser.close();
+  }
+
+  const asteroid = await open(backend, 'asteroid');
+  try {
+    const result = await measure(asteroid.page, 4);
+    expect(
+      `${backend}: one asteroid has far fewer particles`,
+      isSmooth(result) && result.particles > 100 && result.particles < 800,
+      describe(result),
+    );
+  } finally {
+    await asteroid.browser.close();
+  }
+
+  for (const [level, most] of Object.entries(PARTICLES)) {
+    const { browser, page } = await open(backend, 'rain', `&speed=2&quality=${level}`);
+    try {
+      const result = await measure(page, 5);
+      expect(
+        `${backend}: the limit of particles on "${level}"`,
+        isSmooth(result) && result.particles > 0 && result.particles <= most,
+        `${describe(result)}, limit ${most}`,
+      );
+    } finally {
+      await browser.close();
+    }
   }
 
   const rain = await open(backend, 'rain', '&speed=2');

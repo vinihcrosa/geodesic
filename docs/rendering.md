@@ -44,6 +44,7 @@ If the browser loses the graphics card, the engine creates the renderer again an
 | Samples of a texture seen from the side | 2 | 4 | 8 | 16 |
 | Edges of the triangles of asteroids, in pixels | 9 | 6 | 5 | 4 |
 | Size of the textures, on each axis | Half | Full | Full | Full |
+| Particles of light and dust after impacts | 1,500 | 4,000 | 8,000 | 14,000 |
 
 The menu saves the choice in the browser. The default, "Auto", starts in High, or in Medium on a computer with at most four processor cores or 4 GB of memory, because browsers do not tell the speed of the graphics card. A change creates the renderer again with the function that recovers a lost graphics card, so the simulation and the camera continue.
 
@@ -197,6 +198,33 @@ It takes about three minutes. Blender 5.3.0 always gives the same files, byte by
 - **Maps**: 512 × 512 pixels with the normal, calculated from two million triangles, and the visible part of the sky; 128 × 128 pixels with the height of the horizon in eight directions, for the shadows that a body casts on itself. The square has a border where the image continues, which hides its edges.
 
 The complete library has 15 MB, and is downloaded after the first image.
+
+## Impacts
+
+`web/src/universe/aftermath.ts` turns each report of the physics into what is left on screen, and two parts of the renderer draw it. Nothing here changes the simulation.
+
+**How large and how hot.** Three numbers decide everything, and they come from the impact:
+
+- The **speed** decides the heat: below 1.5 km/s rock breaks without melting, and above 9 km/s it melts.
+- The **size of the mark** comes from the law for craters where gravity decides the size (Collins and others, 2005). An asteroid of 12 km leaves a crater of more than 100 km on the Earth, as Chicxulub. On a planet of gas, the dark cloud follows the cube root of the energy, from the ones that comet Shoemaker-Levy 9 left on Jupiter in 1994.
+- The **energy, compared with the one that holds the body together**, decides how much of the world takes part: from a mark, to a wave of heat that goes around the planet and leaves an ocean of molten rock.
+
+**On the surface** (`bodies/wounds.ts`): each world shows up to eight marks, with a wall, rays of ejecta and molten rock that cools from the edges and through the cracks of its crust. The color of the hot rock is the one of a black body. Older marks become ash that covers part of the world, and their smoke darkens the air. City lights, clouds and the reflection of the sea disappear there. The marks are stored along the axes of the body, so they turn with it.
+
+**Light, sparks and dust** (`impacts/`): the graphics card moves up to the number of particles of the quality level, in one draw. Each one is written once, in the place of the oldest one, so the limit cannot be passed. Dust receives the light of the star and hides what is behind it. What a small impact throws turns with the ground. After a giant one, a hot disk turns around the planet, faster on the inside.
+
+**Fragments** start as hot as the impact and cool to the rock, metal or carbon of the body they come from.
+
+**The turn of a world** follows the angular momentum that the simulation calculates. After an impact as the one that made the Moon, the Earth turns once in four and a half hours. It continues from the orientation that it had, without a jump.
+
+What is not real, to see it in a minute:
+
+- Everything cools in less than two minutes of the animation, instead of the years or millions of years of real rock. The animation goes a little faster when time does, and stops in a pause.
+- In cinematic mode, bodies are larger, and a mark is at least as large as the body that is seen to hit.
+- Sparks are slower than what an impact really throws.
+- The fragments with mass belong to the physics, but the sparks and the dust on screen do not. The report of the impact has the mass of the real dust, which only makes the image denser.
+
+With reduced motion in the system, flashes have a quarter of their light. An undo removes everything that the impact left.
 
 ## Technical view
 

@@ -19,6 +19,7 @@ import {
   positionGeometry,
   positionWorld,
   smoothstep,
+  step,
   uniform,
   uniformArray,
   varying,
@@ -35,6 +36,8 @@ import { MAX_SHADOWS, starVisibility } from './light';
 import { RingProfile, Rings } from './rings';
 import { createMap, locateOnMap, type MapNode } from './sphere-map';
 import type { TextureStore } from './textures';
+import { Wounds } from './wounds';
+import type { Damage } from '../../universe/aftermath';
 
 /** Radius on the page, in pixels, from which the complete textures are loaded. */
 const DETAIL_SIZE = 90;
@@ -110,6 +113,8 @@ export class Globe {
   private readonly clouds: Clouds | null;
   private readonly profile: RingProfile | null;
   private readonly rings: Rings | null;
+  private readonly wounds = new Wounds();
+  private readonly noise: Data3DTexture;
   private readonly pole = uniform(new Vector3(0, 0, 1));
   /** Every map, with the texture used from far away and the name of the complete one. */
   private readonly maps: { readonly name: string; readonly node: MapNode; readonly far: Texture }[];
@@ -140,6 +145,7 @@ export class Globe {
     noise: Data3DTexture,
   ) {
     this.id = id;
+    this.noise = noise;
     this.spheres = spheres;
     this.store = store;
     this.look = appearanceOf(id);
@@ -165,7 +171,16 @@ export class Globe {
     this.clouds =
       this.air &&
       this.cover &&
-      new Clouds(this.cover, noise, this.air, small, LIGHT, this.starInside, this.starColor);
+      new Clouds(
+        this.cover,
+        noise,
+        this.air,
+        small,
+        LIGHT,
+        this.starInside,
+        this.starColor,
+        this.wounds,
+      );
     this.rings =
       this.profile &&
       new Rings(this.profile, {
@@ -203,6 +218,12 @@ export class Globe {
     const { value: pole } = this.pole;
     const height = (pole.x * x + pole.y * y + pole.z * z) / Math.hypot(x, y, z);
     this.rings?.place(height, size);
+  }
+
+  /** Shows what impacts did to the surface. */
+  damage(damage: Damage | null): void {
+    this.wounds.show(damage);
+    if (this.atmosphere) this.atmosphere.soot.value = damage?.soot ?? 0;
   }
 
   illuminate({ star, color, starSize, shadows }: Illumination): void {
@@ -257,11 +278,16 @@ export class Globe {
   }
 
   private shade() {
-    const { look, air, cover, cities, profile } = this;
+    const { look, air, cover, cities, profile, wounds } = this;
     return Fn(() => {
       const direction = varying(positionGeometry).normalize().toVar();
       const point = locateOnMap(direction);
-      const albedo = this.color.sample(point.uv).grad(point.dx, point.dy).rgb;
+      const albedo = this.color.sample(point.uv).grad(point.dx, point.dy).rgb.toVar();
+      /** Light of molten rock, and how the marks of impacts bend the ground. */
+      const glow = vec3(0).toVar();
+      const bent = vec3(0).toVar();
+      wounds.apply(this.noise, direction, albedo, bent, glow);
+      const intact = wounds.intact(direction).toVar();
       const ground = normalWorld.toVar();
       const normal = ground.toVar();
       if (look.relief) {
@@ -277,6 +303,17 @@ export class Globe {
           ground.add(east.mul(slope.x).add(north.mul(slope.y)).mul(weight)).normalize(),
         );
       }
+      const turned = modelWorldMatrix.mul(vec4(bent, 0)).xyz;
+      normal.assign(
+        normal
+          .add(
+            turned
+              .div(turned.length().max(1e-20))
+              .mul(bent.length())
+              .mul(step(1e-4, bent.length())),
+          )
+          .normalize(),
+      );
       const toStar = this.star.sub(positionWorld).normalize().toVar();
       const toEye = positionWorld.negate().normalize().toVar();
       const incidence = dot(normal, toStar).toVar();
@@ -313,7 +350,7 @@ export class Globe {
         )
         .toVar();
       if (profile) light.mulAssign(profile.lightThrough(direction, this.starInside, this.starSize));
-      if (!air) return albedo.mul(light.add(NIGHT));
+      if (!air) return albedo.mul(light.add(NIGHT)).add(glow);
 
       // Under the air, the light is redder at sunset, and part of it comes from the whole sky.
       const height = dot(direction, this.starInside).toVar();
@@ -330,12 +367,14 @@ export class Globe {
         const slant = this.starInside.div(height.max(0.12)).mul(CLOUD_HEIGHT);
         const above = locateOnMap(direction.add(slant).normalize());
         const shade = cover.sample(above.uv).grad(point.dx, point.dy).r.sqrt();
-        light.mulAssign(smoothstep(0.15, 0.9, shade).mul(CLOUD_SHADOW).oneMinus());
+        light.mulAssign(smoothstep(0.15, 0.9, shade).mul(CLOUD_SHADOW).mul(intact).oneMinus());
       }
       light.mulAssign(star);
       // Deep and shallow water are the only dark surfaces where blue is stronger than red.
       const water = cities
-        ? smoothstep(0.004, 0.02, albedo.b.sub(albedo.r)).mul(smoothstep(0.35, 0.15, albedo.g))
+        ? smoothstep(0.004, 0.02, albedo.b.sub(albedo.r))
+            .mul(smoothstep(0.35, 0.15, albedo.g))
+            .mul(intact)
         : float(0);
       // The air adds its own blue over the sea.
       const result = albedo.mul(water.mul(0.4).oneMinus()).mul(light.add(sky).add(NIGHT)).toVar();
@@ -358,10 +397,11 @@ export class Globe {
           warm
             .mul(city.mul(city).mul(city).mul(6).add(city.mul(0.12)))
             .mul(CITIES)
+            .mul(intact)
             .mul(smoothstep(0.02, -0.14, height)),
         );
       }
-      return result;
+      return result.add(glow);
     })();
   }
 }

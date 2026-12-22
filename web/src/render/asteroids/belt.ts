@@ -29,6 +29,8 @@ export interface BeltView {
   /** Time of the simulation in days, and real time since the frame before in seconds. */
   readonly time: number;
   readonly seconds: number;
+  /** Heat of each one, from 0 to 1, or null when all of them are cold. */
+  readonly heat: Float32Array | null;
 }
 
 /**
@@ -83,13 +85,22 @@ export class BeltScene {
     this.points.setColor(index, look.color);
   }
 
+  /** Light of an asteroid that is drawn as a point, while it is hot. */
+  warm(index: number, heat: number): void {
+    const look = this.looks[index];
+    if (!look) return;
+    const [r, g, b] = look.color;
+    const light = 3.5 * heat ** 2;
+    this.points.setColor(index, [r + light, g + 0.32 * light, b + 0.06 * light]);
+  }
+
   /** Reads the planes at the sides of the view. */
   aim(eye: Camera, system: CoordinateSystem): void {
     this.matrix.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.matrix, system);
   }
 
-  update({ positions, radii, camera, pixelAngle, time, seconds }: BeltView): void {
+  update({ positions, radii, camera, pixelAngle, time, seconds, heat }: BeltView): void {
     const { places } = this.points;
     const { meshes, speeds, angles, turn, color, looks } = this;
     const cx = camera[0] ?? 0;
@@ -139,7 +150,20 @@ export class BeltScene {
       color[0] = look.color[0] * share;
       color[1] = look.color[1] * share;
       color[2] = look.color[2] * share;
-      meshes.add(x, y, z, radius, pixels, turn, 0, look.form, look.shape, color, look.kind);
+      meshes.add(
+        x,
+        y,
+        z,
+        radius,
+        pixels,
+        turn,
+        0,
+        look.form,
+        look.shape,
+        color,
+        look.kind,
+        heat?.[i],
+      );
     }
     meshes.finish();
     this.points.finish();

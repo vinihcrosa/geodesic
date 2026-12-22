@@ -23,11 +23,21 @@ export interface Encounter {
   readonly pace: number;
   /** The same after the impact, to see what happens. */
   readonly slow?: number;
+  /** Angle between the arrival and the light, in degrees, and distance of the camera in radii. */
+  readonly arrival: number;
+  readonly view: number;
   /** More than one for a rain of asteroids, which arrive one after the other. */
   readonly count?: number;
+  /** They arrive during this part of the time that the first one needs. */
+  readonly spread?: number;
+  /** They hit one after the other close to the same place, to the south of the center. */
+  readonly chain?: boolean;
 }
 
-/** The first ones: an impact as the one that made the Moon, the end of a planet, and a rain. */
+/**
+ * An impact as the one that made the Moon, the one that ended the age of the dinosaurs, the end of
+ * a planet, a rain of asteroids, and a broken comet that falls on Jupiter, as in 1994.
+ */
 export const ENCOUNTERS: readonly Encounter[] = [
   {
     id: 'giant-impact',
@@ -38,8 +48,24 @@ export const ENCOUNTERS: readonly Encounter[] = [
     speed: 1.05,
     obliquity: 0.7,
     distance: 1.18,
-    pace: 0.5,
+    arrival: -24,
+    view: 9,
+    pace: 0.25,
     slow: 1 / 24,
+  },
+  {
+    id: 'asteroid',
+    target: 'earth',
+    type: 'small-asteroid',
+    mass: 2.3e-10,
+    radius: 0.00078,
+    speed: 1.8,
+    obliquity: 0.45,
+    distance: 1.5,
+    arrival: 14,
+    view: 3.6,
+    pace: 0.25,
+    slow: 1 / 96,
   },
   {
     id: 'destruction',
@@ -50,6 +76,8 @@ export const ENCOUNTERS: readonly Encounter[] = [
     speed: 4.5,
     obliquity: 0.2,
     distance: 1.3,
+    arrival: -24,
+    view: 10,
     pace: 0.1,
     slow: 1 / 48,
   },
@@ -62,15 +90,30 @@ export const ENCOUNTERS: readonly Encounter[] = [
     speed: 1.6,
     obliquity: 0.5,
     distance: 1.6,
+    arrival: -24,
+    view: 7,
     pace: 0.25,
     count: 100,
+    spread: 0.75,
+  },
+  {
+    id: 'comet',
+    target: 'jupiter',
+    type: 'small-asteroid',
+    mass: 8e-16,
+    radius: 1.3e-5,
+    speed: 1.02,
+    obliquity: 0.5,
+    distance: 1.6,
+    arrival: 10,
+    view: 4,
+    pace: 1,
+    slow: 1 / 24,
+    count: 21,
+    spread: 0.1,
+    chain: true,
   },
 ];
-
-/** The angle between the arrival and the light: the impact is on the lit side, near the edge. */
-const ARRIVAL = (-24 * Math.PI) / 180;
-/** The bodies of a rain arrive during this part of the time that the first one needs. */
-const RAIN_LENGTH = 0.75;
 
 const add = (a: Triple, b: Triple): Triple => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const unit = (a: Triple): Triple => a.map((v) => v / Math.hypot(...a)) as unknown as Triple;
@@ -117,7 +160,7 @@ export async function arrange(world: World, encounter: Encounter): Promise<numbe
   const size = seenRadius(sizeLaw(model), model.radius, scale.mode);
   const contact = { real: target.radius + model.radius, seen: (radii[slot] ?? 0) + size };
   const light = Math.atan2(sun[1] - target.position[1], sun[0] - target.position[0]);
-  const angle = light + ARRIVAL;
+  const angle = light + (encounter.arrival * Math.PI) / 180;
   const count = encounter.count ?? 1;
   if (count === 1) {
     const from: Triple = [Math.cos(angle), Math.sin(angle), 0.12];
@@ -139,9 +182,12 @@ export async function arrange(world: World, encounter: Encounter): Promise<numbe
   // Like the pieces of a broken comet, they have the same velocity and do not touch each other.
   const random = createRandom(7);
   const rain = Array.from({ length: count }, (_, i) => {
-    const turn = 2 * Math.PI * random();
-    const far = 1 + (RAIN_LENGTH * i) / count;
-    const obliquity = 0.92 * Math.sqrt(random());
+    const { chain } = encounter;
+    // Side by side, because two pieces that touch would become one.
+    const [a, b] = [((i * 0.618) % 1) - 0.5, ((i * 0.7549) % 1) - 0.5];
+    const turn = chain ? 0.6 * a - Math.PI / 2 : 2 * Math.PI * random();
+    const far = 1 + ((encounter.spread ?? 0) * i) / count;
+    const obliquity = chain ? encounter.obliquity + 0.2 * b : 0.92 * Math.sqrt(random());
     const given = { ...encounter, distance: encounter.distance * far, obliquity };
     const { position, velocity } = approach(
       given,

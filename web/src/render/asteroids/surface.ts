@@ -1,6 +1,7 @@
 import type { Data3DTexture, Node, TextureNode, UniformNode, Vector3 } from 'three/webgpu';
 import {
   Fn,
+  If,
   abs,
   atan,
   cross,
@@ -20,6 +21,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
+import { blackbody } from '../blackbody';
 import { readWaves } from '../noise-cube';
 import { bend, ground, metalShine } from './ground';
 import type { ShapeMaps } from './shapes';
@@ -105,6 +107,8 @@ export interface SurfacePoint {
   readonly seed: Node<'vec3'>;
   /** Kind of surface: its index in `SURFACES`. */
   readonly kind: Node<'float'>;
+  /** From 0, cold, to 1, molten. */
+  readonly heat: Node<'float'>;
   /** The maps come from a spacecraft, so the invented ground is only smaller than their details. */
   readonly measured: boolean;
   readonly starColor: UniformNode<'vec3', Vector3>;
@@ -124,6 +128,28 @@ function brightness(
   };
   return float(1).add(layer(1.7, 0.2)).add(layer(7, 0.16)).max(0.3);
 }
+
+/** Light of a hot rock: its crust breaks, and the inside and the hollows cool later. */
+const moltenLight = (
+  noise: Data3DTexture,
+  position: Node<'vec3'>,
+  heat: Node<'float'>,
+  hollow: Node<'float'>,
+): Node<'vec3'> => {
+  const rough = readWaves(noise, position, 2.6)
+    .x.mul(0.5)
+    .add(readWaves(noise, position, 9).y.mul(0.4));
+  const shown = heat
+    .mul(1.55)
+    .sub(0.55)
+    .add(rough.mul(0.6))
+    .add(hollow.oneMinus().mul(0.5))
+    .clamp(0, 1)
+    .mul(smoothstep(0.01, 0.15, heat));
+  return blackbody(mix(900, 1850, shown))
+    .xyz.mul(shown.pow(2))
+    .mul(2.7);
+};
 
 /** Light reflected by an asteroid, with the shadows that it casts on itself. */
 export const shadeSurface = (point: SurfacePoint): Node<'vec3'> =>
@@ -207,5 +233,16 @@ export const shadeSurface = (point: SurfacePoint): Node<'vec3'> =>
       .mul(smoothstep(-0.1, 0.5, height))
       .mul(BOUNCE * LIGHT);
     const reflection = albedo.mul(2.4).mul(point.starColor).mul(shine.mul(LIGHT));
-    return albedo.mul(light.add(point.starColor.mul(bounce)).add(map.w.mul(NIGHT))).add(reflection);
+    const cold = albedo
+      .mul(light.add(point.starColor.mul(bounce)).add(map.w.mul(NIGHT)))
+      .add(reflection)
+      .toVar();
+    If(point.heat.greaterThan(0.01), () => {
+      cold.assign(
+        cold
+          .mul(point.heat.mul(0.85).oneMinus())
+          .add(moltenLight(point.noise, point.position.add(seed.mul(5)), point.heat, map.w)),
+      );
+    });
+    return cold;
   })();
