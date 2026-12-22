@@ -6,13 +6,19 @@ Distances range from meters to billions of kilometers. Single precision cannot r
 
 - positions stay in double precision until the camera position is subtracted;
 - the camera is always at the origin of the rendered scene;
-- the depth strategy must work on both the WebGPU and WebGL 2 paths.
+- depth is stored reversed, in 32-bit floating point: 1 at the near plane and 0 at infinity. Its relative precision is the same at any distance, so two bodies are drawn in the right order when their distances differ by more than about one part in a million. A normal depth buffer cannot tell the moons of Jupiter from the planet when the camera is next to the Earth.
+
+The three rules are in `web/src/render/stage.ts` and `engine.ts`. On WebGL 2, reversed depth needs the extension `EXT_clip_control`. Browsers without it write a logarithmic depth for each pixel, which is slower.
+
+`npm run check:scales` opens the scene `scales` in Chrome on both graphics interfaces. It has bodies from 50 to 16 million km and a surface 100 km from the camera. The image at 30 AU from the Sun is the same as at the center, pixel by pixel, also in movement. Bodies whose distances differ by 0.005% keep their order.
 
 The visual scale belongs to the renderer. In cinematic mode it enlarges bodies and spreads moons on screen without changing masses or orbits. The visible radius is sent to the core as the collision radius. Changing mode restarts the scene.
 
 ## Image
 
-The scene is rendered in high dynamic range, followed by bloom, exposure and tone mapping. Quality levels control resolution, texture size, asteroid detail and black hole samples. Resolution also adapts automatically to the frame time.
+The scene is rendered in high dynamic range (16-bit floating point, four samples per pixel), followed by exposure, bloom and tone mapping with the AgX curve, which keeps colors natural in very bright areas. A noise smaller than one step of the screen hides bands in dark gradients.
+
+If the browser loses the graphics card, the engine creates the renderer again and the scene continues. After three losses in one minute, it stops and asks to reload the page. Quality levels control resolution, texture size, asteroid detail and black hole samples. Resolution also adapts automatically to the frame time.
 
 ## Materials
 

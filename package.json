@@ -26,7 +26,8 @@
     "screenshot": "node tools/screenshot.mjs",
     "benchmark": "node tools/benchmark.mjs",
     "check:black-hole": "node tools/check-black-hole.mjs",
-    "check:simulation": "node tools/check-simulation.mjs"
+    "check:simulation": "node tools/check-simulation.mjs",
+    "check:scales": "node tools/check-scales.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -37,7 +37,15 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
     void (async () => {
       try {
         const definition = await scene.load();
+        const showControls = (started: Engine) => {
+          setToggles(started.toggles);
+          setClock(started.clock);
+          setInspector(started.inspector);
+        };
         const started = await startEngine(element, definition, options, {
+          onRestart() {
+            if (engine.current) showControls(engine.current);
+          },
           onReport(result) {
             window.geodesicReport = result;
             setReport(result);
@@ -50,9 +58,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
         }
         engine.current = started;
         window.geodesicReady = true;
-        setToggles(started.toggles);
-        setClock(started.clock);
-        setInspector(started.inspector);
+        showControls(started);
         setStatus('running');
       } catch (error) {
         console.error(error);
