@@ -3,12 +3,13 @@
  *
  * All small bodies share a regular grid of steps. Inside each step, a body close to something
  * that attracts it strongly divides its own step by powers of two. Positions of the massive
- * bodies come from the IAS15 series, so both groups see the same trajectory.
+ * bodies come from the IAS15 series, so both groups see the same trajectory. Bodies near a black
+ * hole use another method inside the same grid, see near.h.
  */
 #ifndef GEODESIC_SRC_LEAPFROG_H
 #define GEODESIC_SRC_LEAPFROG_H
 
-#include "ias15.h"
+#include "near.h"
 
 /* Position, velocity, acceleration and how fast the situation changes, see measure in the code. */
 #define LEAPFROG_VALUES 10
@@ -22,6 +23,13 @@
 /* Shorter steps remembered inside one step of the grid, for all the bodies together. */
 #define LEAPFROG_NODES 32768
 
+/*
+ * The same for the bodies near a black hole, whose steps take much longer, so that no step of the
+ * grid keeps the computer busy for long. Each body can always make some.
+ */
+#define NEAR_NODES 4096
+#define NEAR_NODES_EACH 2
+
 typedef struct {
     double values[LEAPFROG_VALUES][LEAPFROG_GROUP];
 } leapfrog_group;
@@ -32,13 +40,6 @@ typedef struct {
     double values[9]; /* position, velocity and acceleration */
 } leapfrog_node;
 
-/* What attracts the small bodies. */
-typedef struct {
-    const ias15 *trajectory;
-    const double *radius;
-    const geo_traits *traits; /* of the small bodies, in their order */
-} attractors;
-
 typedef struct {
     int32_t count;
     int32_t capacity;
@@ -46,6 +47,8 @@ typedef struct {
     double step; /* of the grid, in days */
     /* Largest product of a step and the rate of change of a body. */
     double precision;
+    /* Largest error of each step near a black hole, compared with the distance and the speed. */
+    double tolerance;
     double origin;
     int64_t tick; /* end of the last step, in parts of the grid step from the origin */
 
@@ -65,6 +68,10 @@ typedef struct {
     int32_t *owner; /* in the list of refined bodies */
     int32_t *order;
     int32_t node_count;
+    /* Length of the next step of each body near a black hole, or zero for the other bodies. */
+    double *near;
+    int32_t near_count;
+    int32_t near_nodes;
     /* Divisions of the grid step that keep the nodes within their room. */
     int32_t extra;
 
@@ -99,6 +106,9 @@ bool leapfrog_step(leapfrog *s, int32_t divisions, const attractors *massive);
 
 /* The same until any time, outside of the grid. Only leapfrog_start can follow it. */
 bool leapfrog_step_to(leapfrog *s, double end, const attractors *massive);
+
+/* True if the last step was so easy that the next one can be twice as long. */
+bool leapfrog_has_room(const leapfrog *s);
 
 /* Writes the position and velocity of every body at a time inside the last step. */
 void leapfrog_evaluate(const leapfrog *s, double time, double *const fields[GEO_FIELD_COUNT]);

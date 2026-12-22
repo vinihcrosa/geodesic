@@ -63,7 +63,7 @@ What nobody has measured is estimated. Each value carries a mark with its origin
 | Examples | Stars, planets, moons, black holes | Asteroids, fragments |
 | Expected count | Up to about 100 | At least 10,000 |
 | Attract others | Yes | No |
-| Integrator | IAS15 | Leapfrog |
+| Integrator | IAS15 | Leapfrog, and Runge-Kutta near a black hole |
 
 Ignoring gravity between small bodies keeps the cost proportional to *massive × small*. Their total mass is too low to visibly change the motion in the planned scenes. A small body that grows above a scene-defined mass becomes a massive body.
 
@@ -123,7 +123,21 @@ What the page says about them:
 
 **Time on screen is independent of the steps.** Both integrators calculate slightly ahead and the state at the requested time is read between steps. Advancing in one call or in thousands of small intervals gives exactly the same state, bit by bit. A position read between two steps can differ from the trajectory of the integrator by up to 1e-6 AU (150 km); measured differences are below 1e-7 AU. Only a change made by the user turns the state between steps into a new start.
 
-**Small bodies near a black hole** switch to an adaptive integrator that supports velocity-dependent forces.
+### Near a black hole
+
+**Small bodies near a black hole use a Runge-Kutta method of order 8** by Dormand and Prince, with the coefficients and the error estimate of Hairer, Nørsett and Wanner (`core/src/near.c`). Leapfrog needs the velocity of the middle of a step to calculate a force that depends on it, and makes 888 steps in a circular orbit. This method only needs the state at one moment, and makes 18 steps of 12 forces each.
+
+| Question | Answer |
+|---|---|
+| Which bodies? | Those that can come within 300 `rs` of a hole during the longest step of the grid, if leapfrog would have to divide that step. Around a hole so large that an orbit takes centuries, leapfrog is already precise |
+| When do they return to leapfrog? | When they cannot come within 400 `rs`, or when half of that precision is enough. The two limits are different, so a body at the border does not change all the time: an orbit that crosses it twice in each turn changes twice |
+| How long is a step? | Each body chooses its own. The estimated error of a step stays below 1e-9 of the distance to the hole and of the speed (`geo_set_near_tolerance`), and no step covers more than about 1/18 of a turn, because the position between two steps is read from a curve of fifth degree |
+| When does a body change? | Only at the end of a step of the grid, where both integrators know its complete state. Nothing is moved or corrected |
+| What do the steps see? | The same trajectories of the massive bodies as leapfrog, and their attraction, not only the one of the hole |
+
+**The work of each piece is limited.** All the bodies near holes can make 4,096 steps together in one step of the grid, or two each if there are more bodies. If they need more, the step of the grid is divided. The worker therefore returns often enough to notice that its time for a frame is over, and the simulated time goes slower. The time bar then shows the speed that was reached.
+
+**Collisions** are found along the same curves. As a body moves far in one of these steps, its steps are examined in eight parts, which keeps the number of pairs low.
 
 ## Black hole
 
@@ -290,6 +304,10 @@ Every pull request checks the limits that have a result. `npm run test:accuracy`
 | IAS15, turn of the plane of an orbit caused by J2 and by J4 | 0.004% and 0.001% from the first-order theory |
 | Leapfrog, comets around the Sun, 1,000 years, eccentricity 0.6, 0.9 and 0.98 | Energy error 1.9e-5, 1.4e-4 and 9.0e-4 |
 | Leapfrog, passage at 0.009 AU from Jupiter, 200 days, compared with IAS15 | 3.2e-6 AU, and 16 times less when steps are 4 times shorter |
+| Near a hole, 10 turns between 4 and 20 `rs`, tolerance of 1e-5, 1e-7, 1e-9 and 1e-11, compared with 1e-13 | Position error of 0.31, 4.8e-3, 2.9e-5 and 5.7e-8 `rs` |
+| Near a hole, 100 circular turns at 3.2, 6, 30 and 250 `rs` | Energy error below 1e-7, and angle below 2e-4 of 628 radians |
+| Three orbits that enter and leave the zone, 5 turns, compared with IAS15 | Exactly two changes of integrator in each turn, no jump above 2e-10 of the distance, and a difference of 3e-4 of the size of the orbit, as leapfrog alone has |
+| Three passages at 20 `rs` from a hole of 10 Suns, from 0.05 AU | 2.9e-6 AU from IAS15 |
 
 Orbits with eccentricities of 0.9 or more are therefore outside the 1e-4 limit, which applies to asteroids.
 

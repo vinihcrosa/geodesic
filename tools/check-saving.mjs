@@ -59,6 +59,18 @@ const step = async (page) => {
   await page.locator('.time-bar').getByRole('button', { name: 'Single step' }).click();
   await page.waitForTimeout(1600);
 };
+/** The first values that are different, to know where to look. */
+function describeDifference(a, b, path = '') {
+  if (typeof a !== 'object' || a === null) {
+    if (a === b) return '';
+    if (typeof a !== 'string') return `; ${path}: ${a} and ${b}`;
+    const at = [...a].findIndex((letter, i) => letter !== b[i]);
+    return `; ${path}: from letter ${at} of ${a.length}`;
+  }
+  return Object.keys(a)
+    .map((key) => describeDifference(a[key], b?.[key], `${path}.${key}`))
+    .join('');
+}
 const look = (page) =>
   page.evaluate(() => ({
     date: document.querySelector('.date')?.textContent,
@@ -67,7 +79,8 @@ const look = (page) =>
     address: window.location.search,
   }));
 
-async function checkScene(backend) {
+/** Gives false if the computer was too slow for the comparison, which then says nothing. */
+async function checkScene(backend, last) {
   const { browser, page } = await openPage({ width: 1440, height: 900 });
   page.setDefaultTimeout(10_000);
   const errors = [];
@@ -115,10 +128,17 @@ async function checkScene(backend) {
     await save(page, 'Copy later');
     const copy = await exported(page, 'Copy later');
     const days = copy.snapshot.time - first.snapshot.time;
+    // A state that is not ready in time is sent before it reaches the end of the step, so a slow
+    // moment changes when the scene stops. Only the same moment can be compared.
+    if (copy.snapshot.time !== original.snapshot.time && !last) {
+      console.log('again  the two scenes stopped at different moments, as the computer was late');
+      return false;
+    }
     expect(
       'it continues with the same bits',
       JSON.stringify(copy.snapshot) === JSON.stringify(original.snapshot) && days > 0,
-      `${copy.snapshot.small.count} small bodies, ${(24 * days).toFixed(2)} hours later`,
+      `${copy.snapshot.small.count} small bodies, ${(24 * days).toFixed(2)} hours later` +
+        describeDifference(original.snapshot, copy.snapshot),
     );
 
     const damaged = structuredClone(first);
@@ -171,13 +191,16 @@ async function checkScene(backend) {
     expect('a ready-made scene starts', ready === 6, `${ready} of them`);
     expect('the scenes about gravity are there too', lessons === 3, `${lessons} of them`);
     expect('no errors in the page', errors.length === 0, errors.join('; '));
+    return true;
   } finally {
     await browser.close();
   }
 }
 
 try {
-  for (const backend of ['webgpu', 'webgl']) await checkScene(backend);
+  for (const backend of ['webgpu', 'webgl']) {
+    for (let tries = 3; tries > 0 && !(await checkScene(backend, tries === 1)); tries -= 1);
+  }
 } catch (error) {
   console.error(error);
   failures.push(String(error));

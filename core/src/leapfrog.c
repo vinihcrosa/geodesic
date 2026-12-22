@@ -50,6 +50,7 @@ bool leapfrog_reserve(leapfrog *s, int32_t bodies) {
     const int32_t capacity = grown_capacity(s->capacity, bodies);
     bool ok = resize_array((void **)&s->refined, (size_t)capacity, sizeof(int32_t)) &&
               resize_array((void **)&s->place, (size_t)capacity, sizeof(int32_t)) &&
+              resize_doubles(&s->near, (size_t)capacity) &&
               resize_array((void **)&s->first, (size_t)capacity + 1, sizeof(int32_t));
     for (int32_t f = 0; ok && f < LEAPFROG_VALUES; ++f) {
         ok = resize_doubles(&s->from[f], (size_t)capacity) &&
@@ -80,6 +81,7 @@ void leapfrog_free(leapfrog *s) {
     }
     free(s->refined);
     free(s->place);
+    free(s->near);
     free(s->first);
     free(s->nodes);
     free(s->owner);
@@ -92,12 +94,15 @@ void leapfrog_copy(leapfrog *target, const leapfrog *source) {
     target->count = source->count;
     target->step = source->step;
     target->precision = source->precision;
+    target->tolerance = source->tolerance;
     target->origin = source->origin;
     target->tick = source->tick;
     target->start = source->start;
     target->end = source->end;
     target->refined_count = source->refined_count;
     target->node_count = source->node_count;
+    target->near_count = source->near_count;
+    target->near_nodes = source->near_nodes;
     target->extra = source->extra;
     if (source->count == 0) {
         return;
@@ -109,6 +114,7 @@ void leapfrog_copy(leapfrog *target, const leapfrog *source) {
             memcpy(target->from[f], source->from[f], bytes);
         }
     }
+    memcpy(target->near, source->near, bytes);
     const size_t refined = (size_t)source->refined_count;
     const size_t nodes = (size_t)source->node_count;
     memcpy(target->place, source->place, (size_t)source->count * sizeof(int32_t));
@@ -279,20 +285,16 @@ static void group_arrays(leapfrog_group *group, double *arrays[LEAPFROG_VALUES])
     }
 }
 
-/* Remembers the state of a body at the end of a step. Returns false without room. */
-static bool remember(leapfrog *s, int32_t body, double time, const leapfrog_group *group,
-                     int32_t index) {
+/* Room for the state of a body at the end of a step, or NULL without it. */
+static leapfrog_node *add_node(leapfrog *s, int32_t place, double time) {
     if (s->node_count == LEAPFROG_NODES) {
-        return false;
+        return NULL;
     }
     leapfrog_node *node = &s->nodes[s->node_count];
     node->time = time;
-    for (int32_t f = X; f <= AZ; ++f) {
-        node->values[f] = group->values[f][index];
-    }
-    s->owner[s->node_count] = body;
+    s->owner[s->node_count] = place;
     ++s->node_count;
-    return true;
+    return node;
 }
 
 static void copy_body(leapfrog_group *to, int32_t to_index, const leapfrog_group *from,
@@ -304,10 +306,10 @@ static void copy_body(leapfrog_group *to, int32_t to_index, const leapfrog_group
 
 /*
  * Advances a group of bodies by h days, dividing the step of each one as many times as it needs.
- * `bodies` are their places in the list of refined ones. The recursion has a limited depth and uses
- * memory reserved in advance. Returns false if the steps do not fit in the memory.
+ * `places` are the ones that they have in the list of refined ones. The recursion has a limited
+ * depth and uses memory reserved in advance. Returns false if the steps do not fit in the memory.
  */
-static bool refine(leapfrog *s, leapfrog_group *group, const int32_t *bodies, int32_t n,
+static bool refine(leapfrog *s, leapfrog_group *group, const int32_t *places, int32_t n,
                    double time, double h, int32_t depth, const attractors *massive) {
     leapfrog_group *result = &s->groups[2 * depth];
     leapfrog_group *rest = &s->groups[2 * depth + 1];
@@ -318,25 +320,30 @@ static bool refine(leapfrog *s, leapfrog_group *group, const int32_t *bodies, in
     step_bodies(from, to, 0, n, h, massive, locate_massive(s, massive, time + h));
 
     int32_t origin[LEAPFROG_GROUP];
-    int32_t rest_bodies[LEAPFROG_GROUP];
+    int32_t rest_places[LEAPFROG_GROUP];
     int32_t rest_count = 0;
     for (int32_t i = 0; i < n; ++i) {
         const double change[2] = {from[CHANGE][i], to[CHANGE][i]};
-        if (depth < LEAPFROG_MAX_DEPTH && is_too_long(s, massive, bodies[i], change, h)) {
+        if (depth < LEAPFROG_MAX_DEPTH &&
+            is_too_long(s, massive, s->refined[places[i]], change, h)) {
             copy_body(rest, rest_count, group, i);
             origin[rest_count] = i;
-            rest_bodies[rest_count] = bodies[i];
+            rest_places[rest_count] = places[i];
             ++rest_count;
         } else {
             copy_body(group, i, result, i);
-            if (!remember(s, bodies[i], time + h, result, i)) {
+            leapfrog_node *node = add_node(s, places[i], time + h);
+            if (!node) {
                 return false;
+            }
+            for (int32_t f = X; f <= AZ; ++f) {
+                node->values[f] = result->values[f][i];
             }
         }
     }
     if (rest_count > 0) {
-        if (!refine(s, rest, rest_bodies, rest_count, time, 0.5 * h, depth + 1, massive) ||
-            !refine(s, rest, rest_bodies, rest_count, time + 0.5 * h, 0.5 * h, depth + 1,
+        if (!refine(s, rest, rest_places, rest_count, time, 0.5 * h, depth + 1, massive) ||
+            !refine(s, rest, rest_places, rest_count, time + 0.5 * h, 0.5 * h, depth + 1,
                     massive)) {
             return false;
         }
@@ -373,16 +380,16 @@ static bool refine_listed(leapfrog *s, double h, const attractors *massive) {
     for (int32_t start = 0; start < s->refined_count; start += LEAPFROG_GROUP) {
         const int32_t left = s->refined_count - start;
         const int32_t n = left < LEAPFROG_GROUP ? left : LEAPFROG_GROUP;
-        int32_t bodies[LEAPFROG_GROUP];
+        int32_t places[LEAPFROG_GROUP];
         for (int32_t i = 0; i < n; ++i) {
-            bodies[i] = start + i;
+            places[i] = start + i;
         }
         for (int32_t f = 0; f < LEAPFROG_VALUES; ++f) {
             for (int32_t i = 0; i < n; ++i) {
                 group->values[f][i] = s->from[f][s->refined[start + i]];
             }
         }
-        if (!refine(s, group, bodies, n, s->start, h, 0, massive)) {
+        if (!refine(s, group, places, n, s->start, h, 0, massive)) {
             return false;
         }
         for (int32_t f = 0; f < LEAPFROG_VALUES; ++f) {
@@ -391,9 +398,106 @@ static bool refine_listed(leapfrog *s, double h, const attractors *massive) {
             }
         }
     }
-    order_nodes(s);
     return true;
 }
+
+/* ------------------------------------------------------ near a black hole */
+
+/* Place of a body near a black hole, until its movement is calculated. */
+#define NEAR (-2)
+
+/*
+ * Finds the bodies that leapfrog should not move in the next step: the ones that can come near a
+ * black hole, if they also move fast there compared with the grid. Around a hole so large that an
+ * orbit takes centuries, leapfrog is already precise. The step considered is always the longest
+ * one, so that dividing the grid because of other bodies does not change the integrator.
+ */
+static void find_near(leapfrog *s, const attractors *massive) {
+    s->near_count = 0;
+    if (massive->trajectory->hole_count == 0) {
+        for (int32_t i = 0; i < s->count; ++i) {
+            s->place[i] = -1;
+            s->near[i] = 0.0;
+        }
+        return;
+    }
+    const double *massive_state = locate_massive(s, massive, s->start);
+    for (int32_t i = 0; i < s->count; ++i) {
+        const bool already = s->near[i] > 0.0;
+        const double slow = s->precision * (already ? 0.5 : 1.0);
+        double state[6];
+        for (int32_t f = X; f <= VZ; ++f) {
+            state[f] = s->from[f][i];
+        }
+        const bool near = s->step * s->step * s->from[CHANGE][i] > slow * slow &&
+                          near_hole(massive, massive_state, state, s->step, already);
+        s->place[i] = near ? NEAR : -1;
+        s->near_count += near;
+        if (!near) {
+            s->near[i] = 0.0;
+        }
+    }
+}
+
+/* Steps that the bodies near a black hole can make together in one step of the grid. */
+static int32_t near_limit(const leapfrog *s) {
+    const int32_t each = NEAR_NODES_EACH * s->near_count;
+    return each > NEAR_NODES ? each : NEAR_NODES;
+}
+
+/* Repeats the last step for the bodies near a black hole. Returns false without room. */
+static bool follow_near(leapfrog *s, const attractors *massive) {
+    s->near_nodes = 0;
+    for (int32_t i = 0, left = s->near_count; left > 0; ++i) {
+        if (s->place[i] != NEAR) {
+            continue;
+        }
+        --left;
+        near_body body = {.time = s->start, .change = s->from[CHANGE][i]};
+        for (int32_t f = X; f <= VZ; ++f) {
+            body.state[f] = s->from[f][i];
+        }
+        for (int32_t c = 0; c < 3; ++c) {
+            body.acceleration[c] = s->from[AX + c][i];
+        }
+        /* With so many bodies that some have no room, those that make a single step can do without
+         * it. */
+        s->place[i] = -1;
+        do {
+            near_step(&body, s->end, s->tolerance, massive, s->massive_state, &s->near[i]);
+            ++s->near_nodes;
+            if (body.time >= s->end && s->place[i] < 0 && s->node_count == LEAPFROG_NODES) {
+                break;
+            }
+            if (s->place[i] < 0) {
+                s->place[i] = s->refined_count;
+                s->refined[s->refined_count] = i;
+                ++s->refined_count;
+            }
+            leapfrog_node *node = add_node(s, s->place[i], body.time);
+            if (!node || s->near_nodes > near_limit(s)) {
+                return false;
+            }
+            memcpy(node->values, body.state, sizeof body.state);
+            memcpy(node->values + AX, body.acceleration, sizeof body.acceleration);
+        } while (body.time < s->end);
+        for (int32_t f = X; f <= VZ; ++f) {
+            s->to[f][i] = body.state[f];
+        }
+        for (int32_t c = 0; c < 3; ++c) {
+            s->to[AX + c][i] = body.acceleration[c];
+        }
+        s->to[CHANGE][i] = body.change;
+    }
+    return true;
+}
+
+bool leapfrog_has_room(const leapfrog *s) {
+    /* Twice the length gives at most twice the steps. */
+    return s->node_count - s->near_nodes < LEAPFROG_NODES / 4 && 2 * s->near_nodes <= near_limit(s);
+}
+
+/* ------------------------------------------------------------------- grid */
 
 double leapfrog_next_end(const leapfrog *s, int32_t *divisions) {
     /* A longer step can only start where the grid of that length has a point. */
@@ -425,6 +529,7 @@ static bool step_until(leapfrog *s, double end, double h, const attractors *mass
     s->end = end;
     s->refined_count = 0;
 
+    find_near(s, massive);
     const double *massive_state = locate_massive(s, massive, end);
     for (int32_t start = 0; start < s->count; start += BLOCK) {
         const int32_t left = s->count - start;
@@ -432,21 +537,21 @@ static bool step_until(leapfrog *s, double end, double h, const attractors *mass
         step_bodies(s->from, s->to, start, n, h, massive, massive_state);
         for (int32_t i = start; i < start + n; ++i) {
             const double change[2] = {s->from[CHANGE][i], s->to[CHANGE][i]};
-            const bool short_steps = is_too_long(s, massive, i, change, h);
-            s->place[i] = short_steps ? s->refined_count : -1;
-            if (short_steps) {
+            if (s->place[i] != NEAR && is_too_long(s, massive, i, change, h)) {
+                s->place[i] = s->refined_count;
                 s->refined[s->refined_count] = i;
                 ++s->refined_count;
             }
         }
     }
-    if (refine_listed(s, h, massive)) {
+    if (refine_listed(s, h, massive) && follow_near(s, massive)) {
+        order_nodes(s);
         return true;
     }
     exchange_ends(s);
     s->end = s->start;
     s->start = previous;
-    s->refined_count = s->node_count = 0;
+    s->refined_count = s->node_count = s->near_nodes = 0;
     return false;
 }
 
@@ -470,8 +575,10 @@ void leapfrog_start(leapfrog *s, double time, int32_t count, double *const field
     s->tick = 0;
     s->refined_count = 0;
     s->node_count = 0;
+    s->near_count = s->near_nodes = 0;
     for (int32_t i = 0; i < count; ++i) {
         s->place[i] = -1;
+        s->near[i] = 0.0;
     }
     for (int32_t f = X; f <= VZ; ++f) {
         if (count > 0) {

@@ -133,6 +133,7 @@ geo_simulation *geo_create(void) {
         s->massive.minimum_step = 1e-9;
         s->small.step = 1.0;
         s->small.precision = 0.01;
+        s->small.tolerance = 1e-9;
     }
     return s;
 }

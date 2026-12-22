@@ -1,8 +1,8 @@
 import { beforeAll, expect, test } from 'vitest';
 import type { SimulationClient, SimulationOptions } from '../src/sim/client';
-import type { CoreExports } from '../src/sim/core';
+import { horizonRadius, type CoreExports } from '../src/sim/core';
 import { interpolatePositions } from '../src/sim/interpolate';
-import type { BodyValues } from '../src/sim/messages';
+import { ORBIT_VALUES, type BodyValues } from '../src/sim/messages';
 import { describeSystem, planetsOnly } from '../src/sim/systems';
 import { FRAME, createBelt, defined, loadCoreFile, startSimulation } from './helpers';
 
@@ -172,4 +172,37 @@ test('a small budget slows the simulation, and it does not change the trajectori
       defined(client.timeline.latest).values.length,
     ),
   );
+});
+
+test('orbits near a black hole that are too fast for the computer slow the simulation', async () => {
+  const mass = 4.3e6;
+  const orbits = createBelt(1000, 5);
+  // From 2.1–3.3 AU to 10–16 radii of the horizon.
+  for (let i = 0; i < orbits.length; i += ORBIT_VALUES) {
+    orbits[i] = defined(orbits[i]) * 5 * horizonRadius(mass);
+  }
+  const zero = [0, 0, 0] as const;
+  const system = {
+    massive: [{ position: zero, velocity: zero, mass, radius: 0 }],
+    smallOrbits: orbits,
+    smallStep: 1,
+    matter: [{ material: 'hole' as const, spin: zero }],
+  };
+  const budget = 8;
+  const { client, frame } = await start({ system, speed: 60 * 1000, budget });
+  const times: number[] = [];
+  let last = 0;
+  for (let i = 0; i < 60; i += 1) {
+    const begin = performance.now();
+    frame();
+    times.push(performance.now() - begin);
+    const { time } = defined(client.timeline.latest);
+    expect(time).toBeGreaterThanOrEqual(last);
+    last = time;
+  }
+  // It advances all the time, much less than what was asked, and no state takes long.
+  expect(last).toBeGreaterThan(1);
+  expect(last).toBeLessThan(60 * 1000 * 0.1);
+  const median = defined(times.toSorted((a, b) => a - b)[30]);
+  expect(median).toBeLessThan(60);
 });
