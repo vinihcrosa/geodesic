@@ -34,6 +34,28 @@ Two events that do not come from Horizons check units, axes and time: the core p
 
 Phobos and Deimos are not included. Phobos orbits Mars in 7.7 hours, three times faster than any other moon in the list, and would make the whole system three times slower to calculate.
 
+## Asteroids
+
+The belt has real objects from the [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html), in `web/public/belt/`. `tools/data/asteroids.py` creates the files and `web/src/sim/belt.ts` reads them.
+
+- **Selection**: what JPL classifies as inner, main or outer belt, with an orbit of the current date and an uncertainty code from 0 to 3, from the brightest absolute magnitude H. The first 10,000 end at H 13.4 and the next 10,000 at H 14.0, diameters of about 10 and 8 km. More than 1.4 million known objects are smaller.
+- **Date**: the database gives each orbit on its own date, 159 days after the start of the scene. The script goes back by numerical integration, with the attraction of the Sun and the planets.
+- **Check**: ten known asteroids are within 8.9e-7 AU of JPL Horizons on 1 January 2026, and within 1.7e-5 AU after one year in the physics core. A test repeats it.
+- **Shape of the belt**: the Kirkwood gaps, at 2.50, 2.82, 2.96 and 3.28 AU, are in the data. Another test compares them with their sides.
+- **Reproducible**: the database changes every day. With `--answers <folder>` the script keeps the answers and creates the same files again, byte by byte.
+
+What nobody has measured is estimated. Each value carries a mark with its origin, which the interface shows:
+
+| Value | Measured, first 10,000 | Estimate for the others |
+|---|---|---|
+| Diameter | 9,183 | `1329 km / sqrt(albedo) × 10^(-H/5)` |
+| Albedo | 9,182 | Median of the measured ones in the same zone: inside 2.50 AU, up to 2.82 AU, or beyond |
+| Kind of surface | 1,593, from the spectrum | Rich in carbon below an albedo of 0.1, and stony above |
+| Mass | 11 | Sphere with the mean density of its kind: 1.38, 2.71 or 5.32 g/cm³ (carbon, stony, metal) |
+| Time of rotation | 6,367 | None. The interface says that it is unknown |
+
+"Measured" means published in the database. Most diameters come from the infrared light seen by space telescopes, with an uncertainty of some percent or more. Spectra of type X do not tell metal from other surfaces, so their albedo decides: metal between 0.09 and 0.3.
+
 ## Two kinds of bodies
 
 | | Massive bodies | Small bodies |

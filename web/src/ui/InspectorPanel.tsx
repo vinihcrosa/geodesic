@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { Estimate } from '../sim/belt';
 import type { Inspector, InspectorState } from '../sim/inspector';
 import { formatDistance, formatMass, formatScientific, formatSpeed } from './format';
 
@@ -90,7 +91,7 @@ function SelectionPanel({
 }
 
 function Values({ selection }: { selection: NonNullable<InspectorState['selection']> }) {
-  const { reading, parent } = selection;
+  const { reading, parent, asteroid } = selection;
   const mass = formatMass(reading.mass);
   return (
     <>
@@ -98,10 +99,13 @@ function Values({ selection }: { selection: NonNullable<InspectorState['selectio
         <dt>Mass</dt>
         <dd>
           {mass.kilograms}
-          <small>{mass.earths}</small>
+          <small>{asteroid ? origin(asteroid.mass) : mass.earths}</small>
         </dd>
         <dt>Radius</dt>
-        <dd>{reading.radius > 0 ? formatDistance(reading.radius) : 'None, a point'}</dd>
+        <dd>
+          {reading.radius > 0 ? formatDistance(reading.radius) : 'None, a point'}
+          {asteroid && <small>{origin(asteroid.diameter)}</small>}
+        </dd>
         <dt>Speed</dt>
         <dd>{formatSpeed(Math.hypot(...reading.velocity))}</dd>
         {AXES.map((axis, i) => (
@@ -132,6 +136,8 @@ function Values({ selection }: { selection: NonNullable<InspectorState['selectio
     </>
   );
 }
+
+const origin = ({ measured }: Estimate<unknown>) => (measured ? 'measured' : 'estimated');
 
 function PositionRow({ axis, value }: { axis: string; value: number }) {
   return (

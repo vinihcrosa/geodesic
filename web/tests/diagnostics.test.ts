@@ -3,10 +3,10 @@ import type { CoreExports } from '../src/sim/core';
 import { CoreMemory } from '../src/sim/core';
 import { ConservationTracker, findParent, locateBody, readBody } from '../src/sim/diagnostics';
 import { buildSystem } from '../src/sim/runner';
-import { createBelt, describeSystem, solarSystem } from '../src/sim/systems';
+import { describeSystem, solarSystem } from '../src/sim/systems';
 import { Trail } from '../src/sim/trail';
 import { formatDistance, formatMass, formatScientific, formatSpeed } from '../src/ui/format';
-import { FRAME, defined, loadCoreFile, startSimulation } from './helpers';
+import { FRAME, createBelt, defined, loadCoreFile, startSimulation } from './helpers';
 
 let core: CoreExports;
 beforeAll(async () => {

@@ -6,8 +6,12 @@ import { preview } from 'vite';
 
 export const root = join(import.meta.dirname, '..');
 
-/** Makes a production build, or stops with its errors. */
+/**
+ * Makes a production build, or stops with its errors. With GEODESIC_BUILT, uses the one that
+ * already exists, see check.mjs.
+ */
 export function build() {
+  if (process.env.GEODESIC_BUILT) return;
   const { status, stdout, stderr } = spawnSync('npm', ['run', 'build'], {
     cwd: root,
     encoding: 'utf8',

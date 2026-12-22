@@ -29,12 +29,12 @@ import {
   type BodyKind,
 } from '../sim/diagnostics';
 import type { InspectorState } from '../sim/inspector';
+import { LARGEST_BELT, loadBelt, loadNames } from '../sim/belt';
 import { interpolatePositions } from '../sim/interpolate';
 import type { Triple } from '../sim/messages';
 import { describeGroup, traceOrbit, type OrbitState } from '../sim/orbit-path';
 import {
   SOLAR_SYSTEM_EPOCH,
-  createBelt,
   describeSystem,
   planetsOnly,
   solarSystem,
@@ -110,11 +110,12 @@ async function create(
   const { parameters } = options;
   const { bodies: known } = definition;
   const smallCount = Math.trunc(
-    numberParameter(parameters, 'bodies', definition.smallBodies, 0, 200_000),
+    numberParameter(parameters, 'bodies', definition.smallBodies, 0, LARGEST_BELT),
   );
   const milkyWayMap = await loadMilkyWay();
+  const [belt, asteroidNames] = await Promise.all([loadBelt(smallCount), loadNames(smallCount)]);
   const simulation = await SimulationClient.start({
-    system: describeSystem(known, createBelt(smallCount, options.seed)),
+    system: describeSystem(known, belt.orbits),
     speed: numberParameter(parameters, 'speed', definition.speed, 1e-5, 1e5),
     simd: parameters.get('simd') !== '0',
     budget: numberParameter(parameters, 'budget', 8, 0.1, 1000),
@@ -208,7 +209,7 @@ async function create(
 
   const nameOf = (id: number): string => {
     const index = massiveIds.indexOf(id);
-    return known[index]?.name ?? `Asteroid ${id - firstSmallId + 1}`;
+    return known[index]?.name ?? asteroidNames[id - firstSmallId] ?? 'Asteroid';
   };
 
   /** Distance from which a body and what orbits it fill the view. */
@@ -624,6 +625,7 @@ async function create(
       selection = {
         reading,
         name: nameOf(reading.id),
+        asteroid: place.kind === 'small' ? belt.data(place.index) : null,
         canFocus: place.kind === 'massive',
         focused: place.kind === 'massive' && place.index === focus,
         parent: parent && {

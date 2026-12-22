@@ -1,0 +1,10000 @@
+4 Vesta
+1 Ceres
+2 Pallas
+3 Juno
+15 Eunomia
+6 Hebe
+10 Hygiea
+7 Iris
+532 Herculina
+29 Amphitrite
+39 Laetitia
+349 Dembowska
+354 Eleonora
+9 Metis
+16 Psyche
+471 Papagena
+704 Interamnia
+18 Melpomene
+89 Julia
+511 Davida
+20 Massalia
+14 Irene
+40 Harmonia
+8 Flora
+52 Europa
+196 Philomela
+11 Parthenope
+92 Undina
+44 Nysa
+451 Patientia
+22 Kalliope
+31 Euphrosyne
+65 Cybele
+68 Leto
+13 Egeria
+57 Mnemosyne
+87 Sylvia
+5 Astraea
+129 Antigone
+216 Kleopatra
+27 Euterpe
+23 Thalia
+107 Camilla
+48 Doris
+63 Ausonia
+324 Bamberga
+24 Themis
+28 Bellona
+69 Hesperia
+192 Nausikaa
+71 Niobe
+88 Thisbe
+37 Fides
+12 Victoria
+346 Hermentaria
+121 Hermione
+372 Palma
+423 Diotima
+674 Rachele
+230 Athamantis
+130 Elektra
+702 Alauda
+21 Lutetia
+26 Proserpina
+375 Ursula
+19 Fortuna
+387 Aquitania
+30 Urania
+41 Daphne
+148 Gallia
+185 Eunike
+334 Chicago
+154 Bertha
+409 Aspasia
+96 Aegle
+122 Gerda
+202 Chryseis
+128 Nemesis
+250 Bettina
+42 Isis
+94 Aurora
+221 Eos
+776 Berbericia
+51 Nemausa
+64 Angelina
+416 Vaticana
+61 Danae
+100 Hekate
+153 Hilda
+241 Germania
+45 Eugenia
+103 Hera
+386 Siegena
+32 Pomona
+115 Thyra
+106 Dione
+116 Sirona
+79 Eurynome
+97 Klotho
+120 Lachesis
+259 Aletheia
+385 Ilmatar
+165 Loreley
+55 Pandora
+110 Lydia
+194 Prokne
+760 Massinga
+25 Phocaea
+93 Minerva
+190 Ismene
+488 Kreusa
+980 Anacostia
+17 Thetis
+173 Ino
+43 Ariadne
+85 Io
+478 Tergeste
+54 Alexandra
+245 Vera
+389 Industria
+95 Arethusa
+595 Polyxena
+779 Nina
+108 Hecuba
+211 Isolda
+804 Hispania
+49 Pales
+76 Freia
+579 Sidonia
+747 Winchester
+790 Pretoria
+133 Cyrene
+139 Juewa
+238 Hypatia
+124 Alkeste
+144 Vibilia
+80 Sappho
+181 Eucharis
+444 Gyptis
+59 Elpis
+675 Ludmilla
+536 Merapi
+849 Ara
+47 Aglaja
+247 Eukrate
+690 Wratislavia
+117 Lomia
+70 Panopaea
+308 Polyxo
+236 Honoria
+566 Stereoskopia
+111 Ate
+480 Hansa
+485 Genua
+258 Tyche
+287 Nephthys
+82 Alkmene
+179 Klytaemnestra
+159 Aemilia
+168 Sibylla
+264 Libussa
+344 Desiderata
+895 Helio
+209 Dido
+135 Hertha
+420 Bertholda
+639 Latona
+119 Althaea
+137 Meliboea
+516 Amherstia
+152 Atala
+361 Bononia
+758 Mancunia
+67 Asia
+184 Dejopeja
+187 Lamberta
+356 Liguria
+393 Lampetia
+508 Princetonia
+141 Lumen
+381 Myrrha
+563 Suleika
+78 Diana
+101 Helena
+174 Phaedra
+509 Iolanda
+145 Adeona
+466 Tisiphone
+176 Iduna
+233 Asterope
+483 Seppina
+487 Venetia
+90 Antiope
+410 Chloris
+762 Pulcova
+114 Kassandra
+140 Siwa
+200 Dynamene
+350 Ornamenta
+772 Tanete
+33 Polyhymnia
+212 Medea
+705 Erminia
+584 Semiramis
+360 Carlova
+146 Lucina
+38 Leda
+56 Melete
+925 Alphonsina
+46 Hestia
+104 Klymene
+199 Byblis
+36 Atalante
+113 Amalthea
+198 Ampella
+127 Johanna
+618 Elfriede
+201 Penelope
+426 Hippo
+276 Adelheid
+419 Aurelia
+521 Brixia
+77 Frigga
+150 Nuwa
+279 Thule
+712 Boliviana
+338 Budrosa
+268 Adorea
+489 Comacina
+654 Zelinda
+175 Andromache
+246 Asporina
+369 Aeria
+631 Philippina
+60 Echo
+171 Ophelia
+665 Sabine
+441 Bathilde
+469 Argentina
+602 Marianna
+81 Terpsichore
+218 Bianca
+366 Vincentina
+490 Veritas
+224 Oceana
+35 Leukothea
+599 Luisa
+476 Hedwig
+86 Semele
+388 Charybdis
+147 Protogeneia
+172 Baucis
+266 Aline
+83 Beatrix
+814 Tauris
+306 Unitas
+371 Bohemia
+505 Cava
+909 Ulla
+34 Circe
+105 Artemis
+374 Burgundia
+1269 Rollandia
+164 Eva
+283 Emma
+382 Dodona
+1467 Mashona
+225 Henrietta
+481 Emita
+537 Pauly
+788 Hohensteina
+405 Thia
+545 Messalina
+156 Xanthippe
+683 Lanzia
+446 Aeternitas
+498 Tokio
+739 Mandeville
+305 Gordonia
+472 Roma
+786 Bredichina
+53 Kalypso
+270 Anahita
+570 Kythera
+62 Erato
+74 Galatea
+482 Petrina
+737 Arequipa
+399 Persephone
+118 Peitho
+125 Liberatrix
+203 Pompeja
+206 Hersilia
+596 Scheila
+325 Heidelberga
+751 Faina
+98 Ianthe
+455 Bruchsalia
+312 Pierretta
+123 Brunhild
+134 Sophrosyne
+337 Devosa
+506 Marion
+204 Kallisto
+347 Pariana
+357 Ninina
+582 Olympia
+109 Felicitas
+235 Carolina
+692 Hippodamia
+780 Armenia
+328 Gudrun
+491 Carina
+138 Tolosa
+522 Helga
+1021 Flammario
+58 Concordia
+275 Sapientia
+363 Padua
+403 Cyane
+558 Carmen
+714 Ulula
+73 Klytia
+345 Tercidina
+774 Armor
+1093 Freda
+447 Valentine
+186 Celuta
+286 Iclea
+432 Pythia
+914 Palisana
+72 Feronia
+182 Elsa
+303 Josephina
+335 Roberta
+431 Nephele
+713 Luscinia
+748 Simeisa
+162 Laurentia
+191 Kolga
+213 Lilaea
+863 Benkoela
+160 Una
+362 Havnia
+379 Huenna
+402 Chloe
+456 Abnoba
+234 Barbara
+377 Campania
+91 Aegina
+358 Apollonia
+1268 Libya
+227 Philosophia
+240 Vanadis
+373 Melusina
+404 Arsinoe
+412 Elisabetha
+519 Sylvania
+567 Eleutheria
+679 Pax
+773 Irmintraud
+237 Coelestina
+322 Phaeo
+663 Gerlinde
+740 Cantabia
+351 Yrsa
+407 Arachne
+709 Fringilla
+769 Tatjana
+1390 Abastumani
+313 Chaldaea
+695 Bella
+660 Crescentia
+365 Corduba
+514 Armida
+1304 Arosa
+297 Caecilia
+507 Laodica
+75 Eurydike
+195 Eurykleia
+528 Rezia
+626 Notburga
+126 Velleda
+628 Christine
+818 Kapteynia
+694 Ekard
+208 Lacrimosa
+830 Petropolitana
+1113 Katja
+260 Huberta
+445 Edna
+494 Virtus
+554 Peraga
+161 Athor
+503 Evelyn
+635 Vundtia
+701 Oriola
+754 Malabar
+784 Pickeringia
+170 Maria
+188 Menippe
+214 Aschera
+589 Croatia
+691 Lehigh
+733 Mocia
+796 Sarita
+143 Adria
+151 Abundantia
+158 Koronis
+229 Adelinda
+462 Eriphyla
+583 Klotilde
+597 Bandusia
+640 Brambilla
+791 Ani
+1028 Lydina
+1902 Shaposhnikov
+84 Klio
+550 Senta
+593 Titania
+678 Fredegundis
+1102 Pepita
+397 Vienna
+653 Berenike
+927 Ratisbona
+931 Whittemora
+408 Fama
+888 Parysatis
+1177 Gonnessia
+167 Urda
+189 Phthia
+530 Turandot
+542 Susanna
+219 Thusnelda
+278 Paulina
+384 Burdigala
+326 Tamara
+454 Mathesis
+667 Denise
+940 Kordula
+210 Isabella
+339 Dorothea
+359 Georgia
+721 Tabora
+886 Washingtonia
+912 Maritima
+1180 Rita
+986 Amelia
+205 Martha
+834 Burnhamia
+976 Benjamina
+50 Virginia
+102 Miriam
+906 Repsolda
+401 Ottilia
+1015 Christa
+500 Selinur
+577 Rhea
+785 Zwetana
+99 Dike
+318 Magdalena
+415 Palatia
+670 Ottegebe
+1303 Luthera
+183 Istria
+501 Urhixidur
+611 Valeria
+543 Charlotte
+696 Leonora
+781 Kartvelia
+952 Caia
+178 Belisana
+323 Brucia
+513 Centesima
+1031 Arctica
+242 Kriemhild
+556 Phyllis
+576 Emanuela
+803 Picka
+1266 Tone
+573 Recha
+693 Zerbinetta
+586 Thekla
+66 Maja
+559 Nanon
+578 Happelia
+983 Gunila
+1107 Lictoria
+169 Zelia
+261 Prymno
+411 Xanthe
+1512 Oulu
+197 Arete
+680 Genoveva
+729 Watsonia
+376 Geometria
+535 Montague
+984 Gretia
+215 Oenone
+333 Badenia
+538 Friederike
+648 Pippa
+697 Galilea
+1069 Planckia
+348 May
+499 Venusia
+604 Tekmessa
+924 Toni
+1162 Larissa
+222 Lucia
+742 Edisona
+380 Fiducia
+177 Irma
+329 Svea
+414 Liriope
+727 Nipponia
+893 Leopoldina
+1212 Francette
+552 Sigelinde
+676 Melitta
+686 Gersuind
+787 Moskva
+1264 Letaba
+517 Edith
+978 Aidamina
+987 Wallia
+534 Nassovia
+598 Octavia
+677 Aaltje
+601 Nerthus
+972 Cohnia
+1086 Nata
+1243 Pamela
+332 Siri
+417 Suevia
+764 Gedania
+1048 Feodosia
+257 Silesia
+568 Cheruskia
+592 Bathseba
+866 Fatme
+484 Pittsburghia
+720 Bohlinia
+850 Altona
+269 Justitia
+394 Arduina
+636 Erika
+718 Erida
+755 Quintilla
+1241 Dysona
+231 Vindobona
+289 Nenetta
+464 Megaira
+546 Herodias
+731 Sorga
+798 Ruth
+392 Wilhelmina
+424 Gratia
+661 Cloelia
+894 Erda
+425 Cornelia
+458 Hercynia
+510 Mabella
+859 Bouzareah
+943 Begonia
+136 Austria
+300 Geraldina
+317 Roxane
+418 Alemannia
+1567 Alikoski
+112 Iphigenia
+163 Erigone
+193 Ambrosia
+777 Gutemberga
+1004 Belopolskya
+861 Aida
+551 Ortrud
+844 Leontina
+949 Hel
+378 Holmia
+479 Caprera
+1043 Beate
+1085 Amaryllis
+439 Ohio
+497 Iva
+533 Sara
+892 Seeligeria
+979 Ilsewa
+1116 Catriona
+1167 Dubiago
+1256 Normannia
+465 Alekto
+1001 Gaussia
+1062 Ljuba
+1345 Potomac
+226 Weringia
+468 Lina
+524 Fidelio
+805 Hormuthia
+1323 Tugela
+613 Ginevra
+766 Moguntia
+1087 Arabis
+277 Elvira
+288 Glauke
+627 Charis
+1796 Riga
+271 Penthesilea
+619 Triberga
+643 Scheherezade
+735 Marghanna
+957 Camelia
+977 Philippa
+166 Rhodope
+223 Rosa
+778 Theobalda
+1146 Biarmia
+217 Eudora
+449 Hamburga
+634 Ute
+862 Franzia
+1248 Jugurtha
+1754 Cunningham
+256 Walpurga
+364 Isara
+1175 Margo
+368 Haidea
+907 Rhoda
+252 Clementina
+331 Etheridgea
+529 Preziosa
+664 Judith
+336 Lacadiera
+746 Marlu
+1140 Crimea
+1469 Linzia
+1529 Oterma
+251 Sophia
+442 Eichsfeldia
+734 Benda
+966 Muschi
+1042 Amazone
+1245 Calvinia
+928 Hildrun
+1746 Brouwer
+607 Jenny
+625 Xenia
+808 Merxia
+891 Gunhild
+921 Jovita
+1115 Sabauda
+1186 Turnera
+1189 Terentia
+429 Lotis
+492 Gismonda
+547 Praxedis
+633 Zelima
+645 Agrippina
+945 Barcelona
+1118 Hanskya
+1144 Oda
+1424 Sundmania
+1659 Punkaharju
+274 Philagoria
+340 Eduarda
+562 Salome
+756 Lilliana
+1306 Scythia
+655 Briseis
+1210 Morosovia
+523 Ada
+544 Jetta
+581 Tauntonia
+738 Alagasta
+1574 Meyer
+304 Olga
+327 Columbia
+436 Patricia
+852 Wladilena
+860 Ursina
+1109 Tata
+1171 Rusthawelia
+2104 Toronto
+932 Hooveria
+947 Monterosa
+1911 Schubart
+131 Vala
+295 Theresia
+383 Janina
+413 Edburga
+569 Misa
+590 Tomyris
+656 Beagle
+715 Transvaalia
+982 Franklina
+1157 Arabia
+1202 Marina
+1328 Devota
+1353 Maartje
+1765 Wrubel
+292 Ludovica
+307 Nike
+311 Claudia
+470 Kilia
+605 Juvisia
+669 Kypria
+741 Botolphia
+1112 Polonia
+1712 Angola
+243 Ida
+629 Bernardina
+757 Portlandia
+795 Fini
+840 Zenobia
+321 Florentina
+971 Alsatia
+638 Moira
+847 Agnia
+1005 Arago
+642 Clara
+1280 Baillauda
+1321 Majuba
+352 Gisela
+845 Naema
+872 Holda
+903 Nealley
+1317 Silvretta
+1723 Klemola
+396 Aeolia
+504 Cora
+526 Jena
+1114 Lorraine
+2760 Kacha
+651 Antikleia
+968 Petunia
+995 Sternberga
+1461 Jean-Jacques
+314 Rosalia
+443 Photographica
+673 Edda
+723 Hammonia
+792 Metcalfia
+954 Li
+1023 Thomana
+316 Goberta
+1051 Merope
+1578 Kirkwood
+319 Leona
+427 Galene
+767 Bondia
+1013 Tombecka
+1105 Fragaria
+1240 Centenaria
+1351 Uzbekistania
+438 Zeuxo
+934 Thuringia
+310 Margarita
+390 Alma
+965 Angelica
+994 Otthild
+1197 Rhodesia
+1284 Latvia
+1735 ITA
+448 Natalie
+793 Arizona
+973 Aralia
+1196 Sheba
+1263 Varsavia
+1315 Bronislawa
+1628 Strobel
+2312 Duboshin
+3259 Brownlee
+768 Struveana
+1330 Spiridonia
+267 Tirza
+342 Endymion
+539 Pamina
+824 Anastasia
+1398 Donnera
+263 Dresda
+293 Brasilia
+541 Deborah
+752 Sulamitis
+874 Rotraut
+899 Jokaste
+1148 Rarahu
+207 Hedda
+799 Gudula
+1074 Beljawskya
+1282 Utopia
+1488 Aura
+477 Italia
+838 Seraphina
+1129 Neujmina
+600 Musa
+743 Eugenisis
+1142 Aetolia
+1356 Nyanza
+1428 Mombasa
+1605 Milankovitch
+2892 Filipenko
+294 Felicia
+355 Gabriella
+1262 Sniadeckia
+1436 Salonta
+2196 Ellicott
+248 Lameia
+775 Lumiere
+2443 Tomeileen
+284 Amalia
+1032 Pafuri
+1041 Asta
+1585 Union
+180 Garumna
+753 Tiflis
+1232 Cortusa
+671 Carnegia
+1099 Figneria
+1199 Geldonia
+1819 Laputa
+622 Esther
+806 Gyldenia
+1572 Posnania
+828 Lindemannia
+1255 Schilowa
+253 Mathilde
+459 Signe
+953 Painleva
+2951 Perepadin
+744 Aguntina
+846 Lipperta
+958 Asplinda
+2311 El Leoncito
+820 Adriana
+1075 Helina
+1309 Hyperborea
+606 Brangane
+1434 Margot
+3025 Higson
+580 Selene
+1291 Phryne
+1771 Makover
+527 Euryanthe
+797 Montana
+858 El Djezair
+1022 Olympiada
+1040 Klumpkea
+1283 Komsomolia
+609 Fulvia
+662 Newtonia
+1359 Prieska
+1625 The NORC
+2246 Bowell
+406 Erna
+450 Brigitta
+1095 Tulipa
+1637 Swings
+2008 Konstitutsiya
+2091 Sampo
+564 Dudu
+868 Lova
+904 Rockefellia
+1481 Tubingia
+1952 Hesburgh
+435 Ella
+437 Rhodia
+771 Libera
+1030 Vitja
+1366 Piccolo
+1459 Magnya
+1558 Jarnefelt
+658 Asteria
+816 Juliana
+1242 Zambesia
+585 Bilkis
+615 Roswitha
+3134 Kostinsky
+3578 Carestia
+301 Bavaria
+461 Saskia
+890 Waltraut
+897 Lysistrata
+910 Anneliese
+1556 Wingolfia
+2906 Caltech
+239 Adrastea
+2617 Jiangxi
+3036 Krat
+3577 Putilin
+3754 Kathleen
+273 Atropos
+1223 Neckar
+1731 Smuts
+142 Polana
+255 Oppavia
+395 Delia
+1035 Amata
+1149 Volga
+936 Kunigunde
+992 Swasey
+1154 Astronomia
+1903 Adzhimushkaj
+149 Medusa
+708 Raphaela
+1054 Forsytia
+1098 Hakone
+1641 Tana
+3300 McGlasson
+1334 Lundmarka
+1609 Brenda
+453 Tea
+1082 Pirola
+1111 Reinmuthia
+1520 Imatra
+1542 Schalen
+2111 Tselina
+2375 Radek
+3694 Sharon
+232 Russia
+1049 Gotho
+1101 Clematis
+1127 Mimi
+745 Mauritia
+946 Poesia
+975 Perseverantia
+1166 Sakuntala
+1259 Ogyalla
+1547 Nele
+616 Elly
+726 Joella
+1271 Isergina
+1421 Esperanto
+2320 Blarney
+2634 James Bradley
+367 Amicitia
+926 Imhilde
+1332 Marconia
+1701 Okavango
+2052 Tamriko
+520 Franziska
+807 Ceraskia
+1305 Pongola
+1312 Vassar
+591 Irmgard
+842 Kerstin
+1000 Piazzia
+1349 Bechuana
+1503 Kuopio
+1604 Tombaugh
+1679 Nevanlinna
+2697 Albina
+3614 Tumilty
+3906 Chao
+974 Lioba
+1038 Tuckia
+1071 Brita
+1194 Aletta
+1633 Chimay
+309 Fraternitas
+422 Berolina
+732 Tjilaki
+1289 Kutaissi
+1439 Vogtia
+817 Annika
+1294 Antwerpia
+1331 Solvejg
+1336 Zeelandia
+1416 Renauxa
+1579 Herrick
+370 Modestia
+1247 Memoria
+1254 Erfordia
+1319 Disa
+1010 Marlene
+1137 Raissa
+1748 Mauderli
+2067 Aksnes
+3104 Durer
+398 Admete
+666 Desdemona
+908 Buda
+1350 Rosselia
+1369 Ostanina
+1546 Izsak
+2235 Vittore
+882 Swetlana
+885 Ulrike
+1165 Imprinetta
+1463 Nordenmarkia
+2208 Pushkin
+2582 Harimaya-Bashi
+502 Sigune
+1252 Celestia
+6984 Lewiscarroll
+681 Gorgo
+839 Valborg
+918 Itha
+1341 Edmee
+3431 Nakano
+400 Ducrosa
+1596 Itzigsohn
+1755 Lorbach
+3237 Victorplatt
+460 Scania
+540 Rosamunde
+959 Arne
+1687 Glarona
+1780 Kippes
+5603 Rausudake
+644 Cosima
+1227 Geranium
+1003 Lilofee
+1364 Safara
+3843 OISCA
+13832
+1064 Aethusa
+1068 Nofretete
+1135 Colchis
+1191 Alfaterna
+3731 Hancock
+1072 Malva
+1209 Pumma
+2193 Jackson
+2266 Tchaikovsky
+5192 Yabuki
+811 Nauheima
+1524 Joensuu
+1533 Saimaa
+964 Subamara
+1276 Ucclia
+1457 Ankara
+1584 Fuji
+1669 Dagmar
+2025 Nortia
+2393 Suzuki
+759 Vinifera
+1532 Inari
+1961 Dufour
+320 Katharina
+761 Brendelia
+1067 Lunaria
+1258 Sicilia
+1484 Postrema
+1612 Hirose
+608 Adolfine
+1124 Stroobantia
+1385 Gelria
+1614 Goldschmidt
+1985 Hopmann
+2315 Czechoslovakia
+272 Antonia
+565 Marbachia
+623 Chimaera
+1295 Deflotte
+1838 Ursa
+2090 Mizuho
+2152 Hannibal
+3062 Wren
+1070 Tunica
+1379 Lomonosowa
+2291 Kevo
+2494 Inge
+3028 Zhangguoxi
+549 Jessonda
+612 Veronika
+815 Coppelia
+955 Alstede
+1008 La Paz
+1096 Reunerta
+1320 Impala
+1853 McElroy
+2043 Ortutay
+2345 Fucik
+684 Hildburg
+1046 Edwin
+1163 Saga
+1654 Bojeva
+1711 Sandrine
+2624 Samitchell
+716 Berkeley
+999 Zachia
+1027 Aesculapia
+572 Rebekka
+717 Wisibada
+856 Backlunda
+1100 Arnica
+1200 Imperatrix
+1251 Hedera
+1617 Alschmitt
+1859 Kovalevskaya
+2376 Martynov
+3139 Shantou
+467 Laura
+493 Griseldis
+1024 Hale
+1215 Boyer
+1339 Desagneauxa
+1642 Hill
+1877 Marsden
+3141 Buchar
+1059 Mussorgskia
+1084 Tamariwa
+1158 Luda
+1286 Banachiewicza
+2264 Sabrina
+2829 Bobhope
+285 Regina
+353 Ruperto-Carola
+515 Athalia
+555 Norma
+770 Bali
+1234 Elyna
+1246 Chaka
+1326 Losaka
+1368 Numidia
+1423 Jose
+1794 Finsen
+2813 Zappala
+560 Delila
+876 Scott
+1308 Halleria
+2326 Tololo
+474 Prudentia
+1092 Lilium
+1275 Cimbria
+1278 Kenya
+1302 Werra
+1357 Khama
+1361 Leuschneria
+1540 Kevola
+1691 Oort
+2356 Hirons
+2731 Cucula
+3210 Lupishko
+575 Renate
+688 Melanie
+1603 Neva
+2239 Paracelsus
+2288 Karolinum
+2483 Guinevere
+29943
+280 Philia
+877 Walkure
+1091 Spiraea
+1786 Raahe
+2421 Nininger
+3310 Patsy
+4223 Shikoku
+620 Drakonia
+1044 Teutonia
+1057 Wanda
+1207 Ostenia
+1464 Armisticia
+2531 Cambridge
+2725 David Bender
+2976 Lautaro
+1029 La Plata
+1285 Julietta
+1297 Quadea
+1354 Botha
+1564 Srbija
+1635 Bohrmann
+1684 Iguassu
+1841 Masaryk
+4317 Garibaldi
+652 Jubilatrix
+942 Romilda
+1211 Bressole
+1411 Brauna
+1426 Riviera
+1732 Heike
+2957 Tatsuo
+698 Ernestina
+1407 Lindelof
+1678 Hveen
+3248 Farinella
+3415 Danby
+3557 Sokolsky
+3990 Heimdal
+1237 Genevieve
+1329 Eliane
+2145 Blaauw
+2448 Sholokhov
+2621 Goto
+3024 Hainan
+3925 Tret'yakov
+614 Pia
+889 Erynia
+2670 Chuvashia
+3318 Blixen
+3776 Vartiovuori
+5914 Kathywhaler
+12920
+1482 Sebastiana
+1926 Demiddelaer
+2120 Tyumenia
+3140 Stellafane
+3655 Eupraksia
+4460 Bihoro
+1690 Mayrhofer
+2271 Kiso
+2379 Heiskanen
+1018 Arnolda
+1184 Gaea
+1443 Ruppina
+1626 Sadeya
+1811 Bruwer
+2569 Madeline
+3425 Hurukawa
+4196 Shuya
+6505 Muzzio
+1017 Jacqueline
+2103 Laverna
+2407 Haug
+6419 Susono
+1343 Nicole
+430 Hybris
+1409 Isko
+1702 Kalahari
+2151 Hadwiger
+2332 Kalm
+3012 Minsk
+3202 Graff
+3346 Gerla
+5661 Hildebrand
+457 Alleghenia
+879 Ricarda
+1128 Astrid
+1287 Lorcia
+1655 Comas Sola
+1999 Hirayama
+2612 Kathryn
+2891 McGetchin
+3419 Guth
+3683 Baumann
+282 Clorinde
+518 Halawe
+706 Hirundo
+783 Nora
+981 Martina
+1079 Mimosa
+1410 Margret
+1599 Giomus
+1844 Susilva
+1930 Lucifer
+1963 Bezovec
+2269 Efremiana
+2397 Lappajarvi
+3368 Duncombe
+1002 Olbersia
+1581 Abanderada
+1904 Massevitch
+3736 Rokoske
+621 Werdandi
+710 Gertrud
+1372 Haremari
+1470 Carla
+1471 Tornio
+2115 Irakli
+4959 Niinoama
+5368 Vitagliano
+1298 Nocturna
+1348 Michel
+1388 Aphrodite
+1456 Saldanha
+1887 Virton
+2378 Pannekoek
+155 Scylla
+1826 Miller
+1939 Loretta
+700 Auravictrix
+996 Hilaritas
+1081 Reseda
+1152 Pawona
+1686 De Sitter
+3631 Sigyn
+5711 Eneev
+5849 Bhanji
+495 Eulalia
+829 Academia
+1213 Algeria
+1639 Bower
+1645 Waterfield
+1721 Wells
+1847 Stobbe
+1848 Delvaux
+2802 Weisell
+2959 Scholl
+3560 Chenqian
+4077 Asuka
+157 Dejanira
+486 Cremona
+647 Adelgunde
+1033 Simona
+1618 Dawn
+1760 Sandra
+2962 Otto
+3015 Candy
+4112 Hrabal
+1352 Wawel
+2525 O'Steen
+3118 Claytonsmith
+3561 Devine
+3571 Milanstefanik
+220 Stephania
+298 Baptistina
+434 Hungaria
+630 Euphemia
+823 Sisigambis
+832 Karin
+875 Nymphe
+1569 Evita
+1758 Naantali
+3171 Wangshouguan
+1132 Hollandia
+1340 Yvette
+2650 Elinor
+2909 Hoshi-no-ie
+4159 Freeman
+5833 Peterson
+1222 Tina
+1337 Gerarda
+1342 Brabantia
+1539 Borrelly
+1680 Per Brahe
+1737 Severny
+1742 Schaifers
+1753 Mieke
+2967 Vladisvyat
+3642 Frieden
+3747 Belinskij
+991 McDonalda
+1362 Griqua
+1417 Walinskia
+1670 Minnaert
+2179 Platzeck
+2249 Yamamoto
+2524 Budovicium
+4628 Laplace
+1776 Kuiper
+2323 Zverev
+3176 Paolicchi
+6785
+7394 Xanthomalitia
+1616 Filipoff
+1693 Hertzsprung
+1874 Kacivelia
+2137 Priscilla
+2180 Marjaleena
+2301 Whitford
+2543 Machado
+3262 Miune
+4041 Miyamotoyohko
+4078 Polakis
+1408 Trusanda
+1832 Mrkos
+2009 Voloshina
+3150 Tosa
+3469 Bulgakov
+5920 Davidbell
+6052 Junichi
+11388
+1845 Helewalda
+2826 Ahti
+3774 Megumi
+6475 Refugium
+11861 Teruhime
+302 Clarissa
+1214 Richilde
+1984 Fedynskij
+2219 Mannucci
+3066 McFadden
+3167 Babcock
+6794 Masuisakura
+1487 Boda
+1674 Groeneveld
+2127 Tanya
+3675 Kemstach
+4169 Celsius
+8551 Daitarabochi
+938 Chlosinde
+1063 Aquilegia
+1277 Dolores
+1347 Patria
+1817 Katanga
+2358 Bahner
+3396 Muazzez
+4446 Carolyn
+9033 Kawane
+848 Inna
+880 Herba
+1136 Mercedes
+1801 Titicaca
+1834 Palach
+1889 Pakhmutova
+657 Gunlod
+2144 Marietta
+2865 Laurel
+4045 Lowengrub
+4212 Sansyu-Asuke
+800 Kressmannia
+930 Westphalia
+950 Ahrensa
+1088 Mitaka
+1265 Schweikarda
+1425 Tuorla
+1458 Mineura
+1576 Fabiola
+2307 Garuda
+2804 Yrjo
+3254 Bus
+3772 Piaf
+782 Montefiore
+789 Lena
+833 Monica
+1787 Chiny
+1828 Kashirina
+1947 Iso-Heikkila
+2209 Tianjin
+3223 Forsius
+299 Thora
+548 Kressida
+920 Rogeria
+1363 Herberta
+2191 Uppsala
+2216 Kerch
+2293 Guernica
+1181 Lilith
+1728 Goethe Link
+1940 Whipple
+2000 Herschel
+2248 Kanda
+2416 Sharonov
+2453 Wabash
+4617 Zadunaisky
+5262 Brucegoldberg
+9121 Stefanovalentini
+3803 Tuchkova
+6372 Walker
+20898 Fountainhills
+341 California
+1161 Thessalia
+1229 Tilia
+1346 Gotha
+1413 Roucarie
+1462 Zamenhof
+1824 Haworth
+1908 Pobeda
+1954 Kukarkin
+2856 Roser
+3092 Herodotus
+5488 Kiyosato
+736 Harvard
+1292 Luce
+1491 Balduinus
+1681 Steinmetz
+1762 Russell
+1805 Dirikis
+1815 Beethoven
+2089 Cetacea
+2136 Jugta
+2165 Young
+2303 Retsina
+2364 Seillier
+3115 Baily
+3570 Wuyeesun
+249 Ilse
+1007 Pawlowia
+1288 Santa
+1419 Danzig
+1517 Beograd
+1692 Subbotina
+1958 Chandra
+2263 Shaanxi
+3250 Martebo
+3971 Voronikhin
+4208 Kiselev
+5687 Yamamotoshinobu
+794 Irenaea
+1006 Lagrangea
+1397 Umtata
+1554 Yugoslavia
+1957 Angara
+2413 van de Hulst
+6862 Virgiliomarcon
+561 Ingwelde
+993 Moultona
+1261 Legia
+1591 Baize
+2774 Tenojoki
+8917 Tianjindaxue
+1176 Lucidor
+1249 Rutherfordia
+1400 Tirela
+1427 Ruvuma
+1505 Koranna
+1624 Rabe
+1764 Cogshall
+2020 Ukko
+2218 Wotho
+2309 Mr. Spock
+2349 Kurchenko
+2476 Andersen
+3967 Shekhtelia
+962 Aslog
+1145 Robelmonte
+1299 Mertona
+1499 Pori
+1588 Descamisada
+1725 CrAO
+2140 Kemerovo
+3278 Behounek
+3608 Kataev
+3786 Yamada
+4461 Sayama
+4505 Okamura
+4730 Xingmingzhou
+1119 Euboea
+1333 Cevenola
+1373 Cincinnati
+1375 Alfreda
+1561 Fricke
+2068 Dangreen
+2217 Eltigen
+2222 Lermontov
+2523 Ryba
+4140 Branham
+4493 Naitomitsu
+1557 Roehla
+1623 Vivian
+2105 Gudy
+2576 Yesenin
+2793 Valdaj
+5480
+632 Pyrrha
+1121 Natascha
+1160 Illyria
+1607 Mavis
+1881 Shao
+2032 Ethel
+2297 Daghestan
+2347 Vinata
+3955 Bruckner
+4381 Uenohara
+4436 Ortizmoreno
+17428 Charleroi
+23301
+941 Murray
+948 Jucunda
+1360 Tarka
+1497 Tampere
+1502 Arenda
+3003 Koncek
+3162 Nostalgia
+4003 Schumann
+4930 Rephiltim
+4967 Glia
+8838
+951 Gaspra
+1174 Marmara
+1228 Scabiosa
+1395 Aribeda
+1672 Gezelle
+1799 Koussevitzky
+1901 Moravia
+2713 Luxembourg
+3330 Gantrisch
+3475 Fichte
+7895 Kaseda
+8721 AMOS
+15638
+873 Mechthild
+1301 Yvonne
+1442 Corvina
+1552 Bessel
+1698 Christophe
+1724 Vladimir
+2270 Yazhi
+2425 Shenzhen
+4163 Saaremaa
+4236 Lidov
+4649 Sumoto
+7124 Glinos
+1233 Kobresia
+1406 Komppa
+1615 Bardwell
+2027 Shen Guo
+2646 Abetti
+2677 Joan
+3089 Oujianquan
+3095 Omarkhayyam
+3625 Fracastoro
+4732 Froeschle
+5374 Hokutosei
+5567 Durisen
+7588
+1582 Martir
+4224 Susa
+5489 Oberkochen
+6137 Johnfletcher
+9661 Hohmann
+867 Kovacia
+916 America
+2185 Guangdong
+2578 Saint-Exupery
+3222 Liller
+3784 Chopin
+3896 Pordenone
+4209 Briggs
+14669 Beletic
+291 Alice
+440 Theodora
+835 Olivia
+1201 Strenua
+1224 Fantasia
+1519 Kajaani
+1553 Bauersfelda
+2562 Chaliapin
+3899 Wichterle
+4103 Chahine
+4186 Tamashima
+4712 Iwaizumi
+4717 Kaneko
+5042 Colpa
+5670 Rosstaylor
+637 Chrysothemis
+851 Zeissia
+923 Herluga
+961 Gunnie
+1389 Onnie
+1541 Estonia
+1587 Kahrstedt
+1658 Innes
+2046 Leningrad
+2387 Xi'an
+11542 Solikamsk
+857 Glasenappia
+998 Bodea
+1403 Idelsonia
+1438 Wendeline
+1630 Milet
+1849 Kresak
+1852 Carpenter
+2058 Roka
+2550 Houssay
+2690 Ristiina
+3727 Maxhell
+5222 Ioffe
+6025 Naotosato
+11410
+421 Zahringia
+672 Astarte
+801 Helwerthia
+1138 Attica
+1535 Paijanne
+1812 Gilgamesh
+2010 Chebyshev
+2365 Interkosmos
+2452 Lyot
+2729 Urumqi
+2846 Ylppo
+3339 Treshnikov
+3911 Otomo
+4768 Hartley
+2228 Soyuz-Apollo
+2434 Bateson
+2522 Triglav
+3507 Vilas
+4059 Balder
+5528
+16785
+749 Malzovia
+813 Baumeia
+1078 Mentha
+1777 Gehrels
+1913 Sekanina
+2808 Belgrano
+3106 Morabito
+3767 DiMaggio
+3992 Wagner
+6574 Gvishiani
+24127
+1110 Jaroslawa
+1187 Afra
+1477 Bonsdorffia
+2428 Kamenyar
+2724 Orlov
+2740 Tsoj
+3197 Weissman
+3332 Raksha
+901 Brunsia
+988 Appella
+1147 Stavropolis
+1206 Numerowia
+1220 Crocus
+1653 Yakhontovia
+1660 Wood
+2138 Swissair
+2433 Sootiyo
+2534 Houzeau
+2553 Viljev
+2889 Brno
+3151 Talbot
+3366 Godel
+3985 Raybatson
+4672 Takuboku
+4714 Toyohiro
+5886 Rutger
+23186 Knauss
+825 Tanina
+853 Nansenia
+1244 Deira
+1300 Marcelle
+1384 Kniertje
+1882 Rauma
+2206 Gabrova
+2396 Kochi
+2459 Spellmann
+2591 Dworetsky
+2601 Bologna
+2661 Bydzovsky
+2836 Sobolev
+2983 Poltava
+3273 Drukar
+3761 Romanskaya
+8915 Sawaishujiro
+15278 Paquet
+687 Tinette
+898 Hildegard
+919 Ilsebill
+1431 Luanda
+1638 Ruanda
+1910 Mikhailov
+2040 Chalonge
+2107 Ilmari
+2123 Vltava
+2173 Maresjev
+3088 Jinxiuzhonghua
+3308 Ferreri
+3328 Interposita
+6067 Donutil
+1039 Sonneberga
+1644 Rafita
+2324 Janice
+2599 Veseli
+2613 Plzen
+4916 Brumberg
+9247
+12559
+19752
+1203 Nanna
+1495 Helsinki
+1741 Giclas
+2197 Shanghai
+2352 Kurchatov
+2715 Mielikki
+3032 Evans
+3099 Hergenrother
+3325 TARDIS
+3471 Amelin
+3647 Dermott
+3787 Aivazovskij
+5928 Pindarus
+6237 Chikushi
+6359 Dubinin
+8660 Sano
+21904
+865 Zubaida
+1094 Siberia
+1159 Granada
+1571 Cesco
+1662 Hoffmann
+2184 Fujian
+2492 Kutuzov
+2655 Guangxi
+2752 Wu Chien-Shiung
+2787 Tovarishch
+4288 Tokyotech
+4368 Pillmore
+4542 Mossotti
+4870 Shcherban'
+4973 Showa
+4976 Choukyongchol
+262 Valda
+1125 China
+1313 Berna
+1560 Strattonia
+1719 Jens
+2051 Chang
+2573 Hannu Olavi
+2587 Gardner
+3093 Bergholz
+3615 Safronov
+3712 Kraft
+3779 Kieffer
+3812 Lidaksum
+4201 Orosz
+7605 Cindygraber
+905 Universitas
+929 Algunde
+1089 Tama
+1188 Gothlandia
+1568 Aisleen
+1860 Barbarossa
+2141 Simferopol
+2251 Tikhov
+3214 Makarenko
+3479 Malaparte
+3876 Quaide
+4914 Pardina
+5483 Cherkashin
+6655 Nagahama
+343 Ostara
+1548 Palomaa
+1650 Heckmann
+2069 Hubble
+2132 Zhukov
+3277 Aaronson
+3506 French
+3641 Williams Bay
+3702 Trubetskaya
+3902 Yoritomo
+4058 Cecilgreen
+4495 Dassanowsky
+4576 Yanotoyohiko
+4716 Urey
+4958 Wellnitz
+5471 Tunguska
+7284
+8743 Keneke
+19852 Jamesalbers
+27396 Shuji
+29538
+473 Nolli
+1123 Shapleya
+1528 Conrada
+1809 Prometheus
+2203 van Rhijn
+2699 Kalinin
+3157 Novikov
+3638 Davis
+5140 Kida
+5162 Piemonte
+6031 Ryokan
+900 Rosalinde
+915 Cosette
+1056 Azalea
+1219 Britta
+1677 Tycho Brahe
+1683 Castafiore
+1802 Zhang Heng
+1835 Gajdariya
+2330 Ontake
+2386 Nikonov
+2414 Vibeke
+2505 Hebei
+2842 Unsold
+2932 Kempchinsky
+3045 Alois
+3582 Cyrano
+3860 Plovdiv
+4100 Sumiko
+4170 Semmelweis
+4226 Damiaan
+4352 Kyoto
+4438 Sykes
+4663 Falta
+7476 Ogilsbie
+1510 Charlois
+1708 Polit
+1840 Hus
+1987 Kaplan
+2600 Lumme
+2903 Zhuhai
+2934 Aristophanes
+3224 Irkutsk
+3329 Golay
+3442 Yashin
+3713 Pieters
+3939 Huruhata
+4162 SAF
+5651 Traversa
+6136 Gryphon
+6392 Takashimizuno
+7174 Semois
+7217 Dacke
+8563
+20038 Arasaki
+1447 Utra
+1597 Laugier
+2182 Semirot
+2353 Alva
+2374 Vladvysotskij
+3078 Horrocks
+3312 Pedersen
+3768 Monroe
+4290 Heisei
+6222
+32253
+463 Lola
+812 Adele
+826 Henrika
+896 Sphinx
+1117 Reginita
+1182 Ilona
+1394 Algoa
+1465 Autonoma
+1489 Attila
+1613 Smiley
+2305 King
+3830 Trelleborg
+3923 Radzievskij
+4896 Tomoegozen
+5685 Sanenobufukui
+6619 Kolya
+496 Gryphia
+855 Newcombia
+917 Lyka
+1890 Konoshenkova
+2192 Pyatigoriya
+2632 Guizhou
+2659 Millis
+2882 Tedesco
+4158 Santini
+4537 Valgrirasp
+8086 Peterthomas
+15161
+1073 Gellivara
+1106 Cydonia
+1296 Andree
+1433 Geramtina
+1444 Pannonia
+1590 Tsiolkovskaja
+2507 Bobone
+2666 Gramme
+3080 Moisseiev
+3120 Dangrania
+3232 Brest
+3650 Kunming
+3828 Hoshino
+3883 Verbano
+4575 Broman
+5358 Meineko
+571 Dulcinea
+870 Manto
+1371 Resi
+1761 Edmondson
+1861 Komensky
+2426 Simonov
+2461 Clavel
+3904 Honda
+3976 Lise
+4091 Lowe
+4271 Novosibirsk
+5263 Arrius
+15505
+725 Amanda
+1281 Jeanne
+1380 Volodia
+1391 Carelia
+1555 Dejan
+1632 Siebohme
+1936 Lugano
+2149 Schwambraniya
+2310 Olshaniya
+2381 Landi
+2519 Annagerman
+2767 Takenouchi
+3687 Dzus
+4002 Shinagawa
+4207 Chernova
+4405 Otava
+1767 Lampland
+1912 Anubis
+1968 Mehltretter
+1977 Shura
+1996 Adams
+2450 Ioannisiani
+2928 Epstein
+3037 Alku
+3156 Ellington
+5316 Filatov
+6924 Fukui
+1504 Lappeenranta
+1545 Thernoe
+1689 Floris-Jan
+1833 Shmakova
+2118 Flagstaff
+2158 Tietjen
+2245 Hekatostos
+2542 Calpurnia
+2626 Belnika
+5281 Lindstrom
+5438 Lorre
+18996 Torasan
+989 Schwassmannia
+1193 Africa
+1236 Thais
+1745 Ferguson
+2268 Szmytowna
+2355 Nei Monggol
+2904 Millman
+2938 Hopi
+3844 Lujiaxi
+4131 Stasik
+4673 Bortle
+5495 Rumyantsev
+6019 Telford
+6916 Lewispearce
+10672 Kostyukova
+10889
+1445 Konkolya
+1531 Hartmut
+2684 Douglas
+2907 Nekrasov
+2929 Harris
+3132 Landgraf
+3505 Byrd
+3866 Langley
+4119 Miles
+4291 Kodaihasu
+5357 Sekiguchi
+10765
+13244 Dannymeyer
+23099
+254 Augusta
+1621 Druzhba
+2023 Asaph
+2412 Wil
+2475 Semenov
+2953 Vysheslavia
+3492 Petra-Pepi
+4423 Golden
+5942 Denzilrobert
+7143 Haramura
+7857 Lagerros
+8130 Seeberg
+12713
+23174
+1485 Isa
+1773 Rumpelstilz
+1825 Klare
+2688 Halley
+2730 Barks
+3246 Bidstrup
+3357 Tolstikov
+3495 Colchagua
+3501 Olegiya
+4230 van den Bergh
+4327 Ries
+5293 Bentengahama
+6355 Univermoscow
+6379 Vrba
+16970
+1058 Grubba
+1665 Gaby
+1941 Wild
+2292 Seili
+2405 Welch
+2521 Heidi
+2651 Karen
+2686 Linda Susan
+3017 Petrovic
+3334 Somov
+3514 Hooke
+3816 Chugainov
+4318 Bata
+4498 Shinkoyama
+4613 Mamoru
+5361 Goncharov
+6103
+6905 Miyazaki
+452 Hamiltonia
+603 Timandra
+711 Marmulla
+1498 Lahti
+1782 Schneller
+1791 Patsayev
+2022 West
+2214 Carol
+2226 Cunitza
+2734 Hasek
+3261 Tvardovskij
+4554 Fanynka
+5022 Roccapalumba
+6383 Tokushima
+8376
+25869 Jacoby
+821 Fanny
+1534 Nasi
+1611 Beyer
+1734 Zhongolovich
+1843 Jarmila
+2451 Dollfus
+2502 Nummela
+2683 Brian
+2702 Batrakov
+2911 Miahelena
+3914 Kotogahama
+5070 Arai
+5215 Tsurui
+5742
+5755
+5839 GOI
+6810 Juanclaria
+7027 Toshihanda
+265 Anna
+937 Bethgea
+1016 Anitra
+1052 Belgica
+1122 Neith
+1473 Ounas
+1550 Tito
+1675 Simonida
+1953 Rupertwildt
+2302 Florya
+2344 Xizang
+2520 Novorossijsk
+2848 ASP
+3395 Jitka
+3476 Dongguan
+3724 Annenskij
+4357 Korinthos
+4573 Piestany
+4955 Gold
+5337 Aoki
+881 Athene
+1061 Paeonia
+1365 Henyey
+1714 Sy
+1778 Alfven
+1888 Zu Chong-Zhi
+2117 Danmark
+2215 Sichuan
+2296 Kugultinov
+2574 Ladoga
+2636 Lassell
+3054 Strugatskia
+3219 Komaki
+3327 Campins
+3682 Welther
+3730 Hurban
+3907 Kilmartin
+4449 Sobinov
+6463 Isoda
+7797 Morita
+15514
+18331
+26382 Charlieduke
+26821 Baehr
+587 Hypsipyle
+1479 Inkeri
+1878 Hughes
+1893 Jakoba
+2188 Orlenok
+2294 Andronikov
+2463 Sterpin
+2474 Ruby
+2933 Amber
+2988 Korhonen
+3660 Lazarev
+3932 Edshay
+5006 Teller
+5461 Autumn
+6338 Isaosato
+7131 Longtom
+10608 Mameta
+29564
+1126 Otero
+1274 Delportia
+1892 Lucienne
+2114 Wallenquist
+2159 Kukkamaki
+2470 Agematsu
+2546 Libitina
+2718 Handley
+3637 O'Meara
+4748 Tokiwagozen
+4837 Bickerton
+6546 Kaye
+7331 Balindblad
+1589 Fanatica
+1788 Kiess
+2183 Neufang
+2563 Boyarchuk
+2707 Ueferji
+2833 Radishchev
+3502 Huangpu
+3597 Kakkuri
+5403 Takachiho
+5629 Kuwana
+12214 Miroshnikov
+13035
+2085 Henan
+2382 Nonie
+2404 Antarctica
+2706 Borovsky
+2737 Kotka
+3568 ASCII
+3751 Kiang
+4547 Massachusetts
+5092 Manara
+5435 Kameoka
+5439 Couturier
+5977
+6697 Celentano
+10938 Lorenzalevy
+11911 Angel
+990 Yerkes
+1501 Baade
+1544 Vinterhansenia
+2053 Nuki
+2244 Tesla
+2372 Proskurin
+2498 Tsesevich
+2931 Mayakovsky
+3622 Ilinsky
+4349 Tiburcio
+4502 Elizabethann
+4568 Menkaure
+4800 Veveri
+7458
+9072
+10513 Mackie
+26220
+1014 Semphyra
+2163 Korczak
+2255 Qinghai
+2354 Lavrov
+2533 Fechtig
+2622 Bolzano
+2757 Crisser
+3026 Sarastro
+3182 Shimanto
+3811 Karma
+4144 Vladvasil'ev
+4379 Snelling
+4424 Arkhipova
+4431 Holeungholee
+4843 Megantic
+5134 Ebilson
+5336 Kley
+6039 Parmenides
+13504
+15417 Babylon
+1047 Geisha
+1108 Demeter
+1813 Imhotep
+1918 Aiguillon
+2092 Sumiana
+2501 Lohja
+2606 Odessa
+3044 Saltykov
+3333 Schaber
+3978 Klepesta
+4211 Rosniblett
+4840 Otaynang
+10331 Peterbluhm
+16009
+17252
+17297
+1097 Vicia
+1667 Pels
+1937 Locarno
+2308 Schilt
+2444 Lederle
+2471 Ultrajectum
+2630 Hermod
+2747 Cesky Krumlov
+2811 Stremchovi
+2866 Hardy
+2898 Neuvo
+2908 Shimoyama
+3152 Jones
+3177 Chillicothe
+3438 Inarradas
+3550 Link
+3910 Liszt
+5231 Verne
+5362 Johnyoung
+5778 Jurafrance
+5814
+14195
+15102
+2016 Heinemann
+2177 Oliver
+2439 Ulugbek
+2878 Panacea
+2982 Muriel
+4455 Ruriko
+4509 Gorbatskij
+4925 Zhoushan
+5186 Donalu
+7067 Kiyose
+7574
+244 Sita
+428 Monachia
+1521 Seinajoki
+1594 Danjon
+2038 Bistro
+2240 Tsai
+2695 Christabel
+2711 Aleksandrov
+3347 Konstantin
+3729 Yangzhou
+4952 Kibeshigemaro
+5295 Masayo
+5883 Josephblack
+6307 Maiztegui
+7942
+10415 Mali Losinj
+17305 Caniff
+17871
+20762 Wargnier
+43815
+1420 Radcliffe
+1663 van den Bos
+2224 Tucson
+2300 Stebbins
+2338 Bokhan
+2504 Gaviola
+2567 Elba
+2741 Valdivia
+2742 Gibson
+3468 Urgenta
+3693 Barringer
+3735 Trebon
+3845 Neyachenko
+3895 Earhart
+4448 Phildavis
+4485 Radonezhskij
+5594 Jimmiller
+5749 Urduja
+5940 Feliksobolev
+8901
+12352 Jepejacobsen
+12562 Briangrazer
+29595
+913 Otila
+1155 Aenna
+1367 Nongoma
+1483 Hakoila
+1792 Reni
+2325 Chernykh
+2394 Nadeev
+2834 Christy Carol
+2950 Rousseau
+4110 Keats
+4772 Frankdrake
+5024 Bechmann
+5292 Mackwell
+6174 Polybius
+7253 Nara
+19748
+902 Probitas
+1396 Outeniqua
+1969 Alain
+1986 Plaut
+2258 Viipuri
+2732 Witt
+2803 Vilho
+4609 Pizarro
+4998 Kabashima
+5360 Rozhdestvenskij
+6734 Benzenberg
+13567 Urabe
+16461
+20713 Sheward
+819 Barnardiana
+1055 Tynka
+1592 Mathieu
+1595 Tanga
+1649 Fabre
+1716 Peter
+1839 Ragazza
+2013 Tucapel
+2124 Nissen
+2164 Lyalya
+3721 Widorn
+4192 Breysacher
+4202 Minitti
+4557 Mika
+5563 Yuuri
+6057 Robbia
+6439 Tirol
+8059 Deliyannis
+11004 Stenmark
+14691
+15751
+30482
+37286
+281 Lucretia
+290 Bruna
+685 Hermia
+854 Frostia
+1130 Skuld
+1432 Ethiopia
+1562 Gondolatsch
+1756 Giacobini
+2250 Stalingrad
+2295 Matusovskij
+2333 Porthan
+2597 Arthur
+3168 Lomnicky Stit
+3759 Piironen
+3870 Mayre
+3935 Toatenmongakkai
+4044 Erikhog
+4122 Ferrari
+4378 Voigt
+5632 Ingelehmann
+5922 Shouichi
+7037 Davidlean
+7905 Juzoitami
+8316 Wolkenstein
+8804 Eliason
+11358
+25808
+531 Zerlina
+939 Isberga
+1083 Salvia
+1178 Irmela
+1392 Pierre
+1527 Malmquista
+1543 Bourgeois
+1751 Herget
+1775 Zimmerwald
+2384 Schulhof
+2879 Shimizu
+2905 Plaskett
+3230 Vampilov
+3316 Herzberg
+3937 Bretagnon
+4071 Rostovdon
+5623 Iwamori
+10840
+31817
+869 Mellena
+1225 Ariane
+1382 Gerti
+1559 Kustaanheimo
+1965 van de Kamp
+2097 Galle
+2277 Moreau
+2342 Lebedev
+2430 Bruce Helin
+2455 Somville
+2555 Thomas
+2667 Oikawa
+2837 Griboedov
+2869 Nepryadva
+3319 Kibi
+3565 Ojima
+3728 IRAS
+4266 Waltari
+5116 Korsor
+5571 Lesliegreen
+6974 Solti
+7635 Carolinesmith
+10766
+11221
+11739 Baton Rouge
+11949 Kagayayutaka
+17175
+822 Lalage
+1648 Shajna
+2517 Orma
+2560 Siegma
+2801 Huygens
+3324 Avsyuk
+3406 Omsk
+3543 Ningbo
+3796 Lene
+3819 Robinson
+3950 Yoshida
+4512 Sinuhe
+4611 Vulkaneifel
+5074 Goetzoertel
+5193 Tanakawataru
+6341
+7215 Gerhard
+10583 Kanetugu
+18365 Shimomoto
+30724 Peterburgtrista
+1516 Henry
+1774 Kulikov
+2125 Karl-Ontjes
+2816 Pien
+2819 Ensor
+3179 Beruti
+3196 Maklaj
+5972 Harryatkinson
+8030 Williamknight
+11616
+13808 Davewilliams
+15231 Ehdita
+956 Elisa
+1449 Virtanen
+1703 Barry
+1806 Derice
+1816 Liberia
+1880 McCrosky
+1927 Suvanto
+2237 Melnikov
+2464 Nordenskiold
+2631 Zhejiang
+2660 Wasserman
+3019 Kulin
+3174 Alcock
+4106 Nada
+4118 Sveta
+4402 Tsunemori
+4532 Copland
+4593 Reipurth
+4820 Fay
+4932 Texstapa
+5036 Tuttle
+5216 Cannizzo
+5750 Kandatai
+6476
+7612
+20635 Robinandrews
+1238 Predappia
+1646 Rosseland
+1894 Haffner
+1967 Menzel
+2225 Serkowski
+2917 Sawyer Hogg
+2924 Mitake-mura
+3061 Cook
+3847 Sindel
+4174 Pikulia
+4176 Sudek
+4380 Geyer
+4600 Meadows
+4749 Ledzeppelin
+4963 Kanroku
+5834 Kasai
+6609
+7596 Yumi
+1120 Cannonia
+1401 Lavonne
+1493 Sigrid
+1730 Marceline
+1808 Bellerophon
+2506 Pirogov
+2544 Gubarev
+2649 Oongaq
+2781 Kleczek
+2884 Reddish
+3432 Kobuchizawa
+3766 Junepatterson
+3977 Maxine
+4744 Rovereto
+4848 Tutenchamun
+5133 Phillipadams
+5136 Baggaley
+5139 Rumoi
+6733
+9219
+12690 Kochimiraikagaku
+12849
+12918
+557 Violetta
+668 Dora
+809 Lundia
+1034 Mozartia
+1153 Wallenbergia
+1506 Xosa
+1575 Winifred
+1836 Komarov
+1962 Dunant
+2122 Pyatiletka
+2429 Schurer
+2638 Gadolin
+2687 Tortali
+2927 Alamosa
+3532 Tracie
+3903 Kliment Ohridski
+4254 Kamel
+5256 Farquhar
+5441 Andymurray
+5592 Oshima
+5650 Mochihito-o
+5780 Lafontaine
+5826 Bradstreet
+10258 Sarneczky
+16915 Bredthauer
+18052
+18219
+1257 Mora
+1418 Fayeta
+1490 Limpopo
+1570 Brunonia
+2153 Akiyama
+2336 Xinjiang
+3021 Lucubratio
+3131 Mason-Dixon
+3894 Williamcooke
+4911 Rosenzweig
+5190 Fry
+5199 Dortmund
+5855 Yukitsuna
+6400 Georgealexander
+6724
+7322 Lavrentina
+16041
+19352
+20602 Qichengzhang
+1671 Chaika
+1722 Goffin
+1886 Lowell
+1891 Gondola
+1907 Rudneva
+1955 McMath
+2157 Ashbrook
+2321 Luznice
+2400 Derevskaya
+2458 Veniakaverin
+2700 Baikonur
+3159 Prokof'ev
+4471 Graculus
+4507 Petercollins
+4856 Seaborg
+5153 Gierasch
+5294 Onnetoh
+5354 Hisayo
+5808 Babel'
+5936 Khadzhinov
+6890 Savinykh
+7498 Blanik
+7616 Sadako
+8226
+11569 Virgilsmith
+13355
+18895
+23129
+24388
+594 Mireille
+922 Schlutia
+1253 Frisia
+1325 Inanda
+1327 Namaqua
+1783 Albitskij
+2045 Peking
+2786 Grinevia
+2918 Salazar
+3623 Chaplin
+3909 Gladys
+3981 Stodola
+4286 Rubtsov
+6364 Casarini
+7291 Hyakutake
+18488
+31818
+1185 Nikko
+1430 Somalia
+1858 Lobachevskij
+2361 Gogol
+2369 Chekhov
+2692 Chkalov
+2835 Ryoma
+2919 Dali
+2995 Taratuta
+3348 Pokryshkin
+3504 Kholshevnikov
+3877 Braes
+3961 Arthurcox
+4167 Riemann
+4250 Perun
+5104 Skripnichenko
+6260 Kelsey
+6362 Tunis
+7485 Changchun
+8866 Tanegashima
+10007 Malytheatre
+10426 Charlierouse
+11875 Rhone
+13096 Tigris
+13290
+13488 Savanov
+15092 Beegees
+16592
+21128 Chapuis
+66187
+1226 Golia
+1668 Hanna
+2142 Landau
+2230 Yunnan
+2232 Altaj
+3303 Merta
+3420 Standish
+3497 Innanen
+4324 Bickel
+5704 Schumacher
+6000 United Nations
+12115 Robertgrimm
+14631 Benbryan
+16927
+27226
+32259
+1076 Viola
+1673 van Houten
+2181 Fogelin
+2548 Leloir
+2708 Burns
+2900 Lubos Perek
+3049 Kuzbass
+3457 Arnenordheim
+3979 Brorsen
+3995 Sakaino
+4457 van Gogh
+4513 Louvre
+5931 Zhvanetskij
+5976 Kalatajean
+6570 Tomohiro
+12235 Imranakperov
+14409
+15269
+17814
+33800 Gross
+44443
+707 Steina
+967 Helionape
+1103 Sequoia
+1415 Malautra
+1795 Woltjer
+2160 Spitzer
+2319 Aristides
+2901 Bagehot
+3511 Tsvetaeva
+3829 Gunma
+4588 Wislicenus
+4770 Lane
+4961 Timherder
+5068 Cragg
+5944 Utesov
+6371 Heinlein
+8294 Takayuki
+10314
+13968
+14625
+19369
+38701
+52692 Johnscalzi
+1784 Benguella
+1975 Pikelner
+2337 Boubin
+2490 Bussolini
+2541 Edebono
+3290 Azabu
+3846 Hazel
+3859 Borngen
+4107 Rufino
+4417 Lecar
+4467 Kaidanovskij
+4725 Milone
+5314 Wilkickia
+6866 Kukai
+7496 Miroslavholub
+10043 Janegann
+10551 Goteborg
+525 Adelaide
+1133 Lugduna
+1393 Sofala
+1960 Guisan
+2007 McCuskey
+2094 Magnitka
+2679 Kittisvaara
+3109 Machin
+3667 Anne-Marie
+4695 Mediolanum
+5232 Jordaens
+7102 Neilbone
+7192 Cieletespace
+9798
+12112 Sprague
+13249 Marcallen
+25977
+29555 MACEK
+44566
+1020 Arcadia
+1231 Auricula
+1452 Hunnia
+1606 Jekhovsky
+1770 Schlesinger
+1895 Larink
+2003 Harding
+2726 Kotelnikov
+3342 Fivesparks
+3363 Bowen
+3409 Abramov
+3575 Anyuta
+3649 Guillermina
+4369 Seifert
+4681 Ermak
+5301 Novobranets
+5565 Ukyounodaibu
+5994 Yakubovich
+6345 Hideo
+6374 Beslan
+9096 Tamotsu
+12006 Hruschka
+16843
+38548
+38613
+1322 Coppernicus
+1586 Thiele
+1631 Kopff
+1956 Artek
+2109 Dhotel
+2256 Wisniewski
+2377 Shcheglov
+2478 Tokai
+3071 Nesterov
+3422 Reid
+3662 Dezhnev
+3780 Maury
+3966 Cherednichenko
+4004 List'ev
+4052 Crovisier
+4194 Sweitzer
+4511 Rembrandt
+5001 EMP
+5107 Laurenbacall
+7183
+8174
+13568
+13936
+14720
+15951
+19590
+31062
+46564
+682 Hagar
+963 Iduberga
+1066 Lobelia
+1636 Porter
+2466 Golson
+2627 Churyumov
+2936 Nechvile
+2986 Mrinalini
+2996 Bowman
+3094 Chukokkala
+3136 Anshan
+3856 Lutskij
+4258 Ryazanov
+4521 Akimov
+4756 Asaramas
+4804 Pasteur
+4879 Zykina
+5234 Sechenov
+5457 Queen's
+5900 Jensen
+7113 Ostapbender
+9829 Murillo
+10611 Yanjici
+10795 Babben
+11021 Fodera
+11705
+22044
+28938
+56326
+689 Zita
+970 Primula
+1318 Nerina
+1383 Limburgia
+1803 Zwicky
+1884 Skip
+1914 Hartbeespoortdam
+2147 Kharadze
+2814 Vieira
+3128 Obruchev
+3380 Awaji
+4866 Badillo
+4873 Fukaya
+5644 Maureenbell
+8340 Mumma
+8941 Junsaito
+8981
+10142 Sakka
+10293 Pribina
+13176 Kobedaitenken
+15249 Capodimonte
+15540
+16924
+54808
+1998 Titius
+2657 Bashkiria
+2769 Mendeleev
+2796 Kron
+3345 Tarkovskij
+3371 Giacconi
+3453 Dostoevsky
+3791 Marci
+3974 Verveer
+4235 Tatishchev
+4580 Child
+4897 Tomhamilton
+5913
+6072 Hooghoudt
+6662
+6869 Funada
+8175 Boerhaave
+9936 Al-Biruni
+10388 Zhuguangya
+12395 Richnelson
+14394
+15677
+16786
+228 Agathe
+1050 Meta
+1573 Vaisala
+1601 Patry
+1602 Indiana
+1726 Hoffmeister
+1946 Walraven
+2304 Slavia
+2390 Nezarka
+2408 Astapovich
+2645 Daphne Plane
+2717 Tellervo
+3598 Saucier
+4152 Weber
+4164 Shilov
+4410 Kamuimintara
+4808 Ballaero
+5367 Sollenberger
+6823
+6838 Okuda
+15127
+16029
+16583 Oersted
+26187
+1551 Argelander
+1789 Dobrovolsky
+1900 Katyusha
+2167 Erin
+2685 Masursky
+2696 Magion
+2985 Shakespeare
+3178 Yoshitsune
+3428 Roberts
+3661 Dolmatovskij
+4084 Hollis
+4182 Mount Locke
+4452 Ullacharles
+4679 Sybil
+4746 Doi
+4905 Hiromi
+5815 Shinsengumi
+6665 Kagawa
+7029
+8889 Mockturtle
+9092 Nanyang
+10262 Samoilov
+11549
+12743
+18827
+26482
+28861
+40246
+1267 Geertruida
+1494 Savo
+2015 Kachuevskaya
+2205 Glinka
+2570 Porphyro
+2993 Wendy
+3166 Klondike
+3194 Dorsey
+3208 Lunn
+3335 Quanzhou
+3447 Burckhalter
+3750 Ilizarov
+3987 Wujek
+4132 Bartok
+4466 Abai
+4560 Klyuchevskij
+4598 Coradini
+4683 Veratar
+5105 Westerhout
+5115 Frimout
+5413 Smyslov
+5574 Seagrave
+5647 Sarojininaidu
+5947 Bonnie
+6366 Rainerwieler
+6424 Ando
+6464 Kaburaki
+6720 Gifu
+7167 Laupheim
+7305 Ossakajusto
+7611 Hashitatsu
+7746
+8132 Vitginzburg
+8747 Asahi
+10094 Eijikato
+10644
+11249 Etna
+12003 Hideosugai
+21557 Daniellitt
+1994 Shane
+2417 McVittie
+2592 Hunan
+2743 Chengdu
+2827 Vellamo
+2872 Gentelec
+3313 Mendel
+3405 Daiwensai
+3591 Vladimirskij
+3616 Glazunov
+3799 Novgorod
+3852 Glennford
+3871 Reiz
+4893 Seitter
+5106 Mortensen
+5299 Bittesini
+5372 Bikki
+5505 Rundetaarn
+6992 Minano-machi
+12316
+28079
+29931
+31542
+750 Oskar
+1080 Orchis
+1715 Salli
+1793 Zoya
+1804 Chebotarev
+2176 Donar
+2978 Roudebush
+3001 Michelangelo
+3296 Bosque Alegre
+3584 Aisha
+4073 Ruianzhongxue
+4569 Baerbel
+4615 Zinner
+4874 Burke
+4940 Polenov
+5622 Percyjulian
+7585
+8830
+9552
+10064 Hirosetamotsu
+10885 Horimasato
+22177 Saotome
+29769
+32460
+51959
+1537 Transylvania
+1827 Atkinson
+1925 Franklin-Adams
+2084 Okayama
+2161 Grissom
+2489 Suvorov
+2877 Likhachev
+3285 Ruth Wolfe
+3369 Freuchen
+3491 Fridolin
+3588 Kirik
+4193 Salanave
+4358 Lynn
+4426 Roerich
+4999 MPC
+5191 Paddack
+5212 Celiacruz
+5852 Nanette
+5885 Apeldoorn
+7466
+8028 Joeengle
+9228 Nakahiroshi
+12742 Delisle
+13860 Neely
+14962 Masanoriabe
+15877
+18952
+19608
+26645
+26649
+30545
+43354
+1104 Syringa
+1857 Parchomenko
+2172 Plavsk
+2530 Shipka
+2698 Azerbajdzhan
+3204 Lindgren
+3252 Johnny
+3383 Koyama
+3545 Gaffey
+3916 Maeva
+3958 Komendantov
+4745 Nancymarie
+4782 Gembloux
+5122 Mucha
+5401 Minamioda
+5550
+6309 Elsschot
+6358 Chertok
+6880 Hayamiyu
+6925 Susumu
+8380 Tooting
+8835 Annona
+10111 Fresnel
+14885 Paskoff
+18161 Koshiishi
+19615
+21842
+1053 Vigdis
+1250 Galanthus
+1478 Vihuri
+1652 Herge
+2403 Sumava
+3788 Steyaert
+5247 Krylov
+5714 Krasinsky
+5975 Otakemayumi
+6086 Vrchlicky
+6199 Yoshiokayayoi
+6350 Schluter
+6996 Alvensleben
+7338
+7749 Jackschmitt
+7950 Berezov
+8250 Cornell
+11078
+12193
+17254
+25306
+26718
+31227
+34700
+1429 Pemba
+1922 Zulu
+2585 Irpedina
+2589 Daniel
+2722 Abalakin
+2761 Eddington
+3191 Svanetia
+3523 Arina
+3525 Paul
+3606 Pohjola
+3835 Korolenko
+4139 Ul'yanin
+5029 Ireland
+5167 Joeharms
+5176 Yoichi
+5624 Shirley
+5696 Ibsen
+5919 Patrickmartin
+6301 Bohumilruprecht
+6425
+6839 Ozenuma
+7275 Earlcarpenter
+7468 Anfimov
+11200
+20704
+21652 Vasishtha
+22123
+24866
+62128
+1216 Askania
+1279 Uganda
+1549 Mikko
+1736 Floirac
+2262 Mitidika
+2595 Gudiachvili
+2675 Tolkien
+2763 Jeans
+2832 Lada
+3785 Kitami
+3915 Fukushima
+3965 Konopleva
+4061 Martelli
+4389 Durbin
+4522 Britastra
+4668 Rayjay
+4813 Terebizh
+4880 Tovstonogov
+4907 Zoser
+5014 Gorchakov
+5757 Ticha
+5788
+5902 Talima
+6071 Sakitama
+6613 Williamcarl
+6959 Mikkelkocha
+6983 Komatsusakyo
+7036 Kentarohirata
+7536 Fahrenheit
+7694 Krasetin
+8087 Kazutaka
+9628 Sendaiotsuna
+10632
+11110
+15512 Snyder
+15562
+18958
+20097
+20718 Silha
+20743 Sunhojin
+39282
+1077 Campanula
+1651 Behrens
+2436 Hatshepsut
+2653 Principia
+2721 Vsekhsvyatskij
+2956 Yeomans
+3020 Naudts
+3311 Podobed
+3726 Johnadams
+4292 Aoba
+4353 Onizaki
+4981 Sinyavskaya
+5249 Giza
+5322 Ghaffari
+5917 Chibasai
+6139 Naomi
+6393
+7286
+8184 Luderic
+10610
+11065
+11889
+15783 Briancox
+19028
+19848 Yeungchuchiu
+27219
+36274
+55538
+1378 Leonce
+1622 Chacornac
+2528 Mohler
+2727 Paton
+2913 Horta
+3142 Kilopi
+3522 Becker
+3666 Holman
+3960 Chaliubieju
+4076 Dorffel
+4293 Masumi
+4545 Primolevi
+5183 Robyn
+5890 Carlsberg
+6214 Mikhailgrinev
+6548 Maxalexander
+6683 Karachentsov
+6714 Montreal
+7472 Kumakiri
+7718 Desnoux
+8360
+8550 Hesiodos
+8851 Okudamasataka
+8983 Rayakazakova
+10195 Nebraska
+11825
+13859 Fredtreasure
+16936
+17164
+19197 Akasaki
+25302 Niim
+39294
+70104
+553 Kundry
+574 Reginhild
+641 Agnes
+1307 Cimmeria
+1472 Muonio
+1619 Ueta
+1717 Arlon
+1898 Cowell
+1970 Sumeria
+2056 Nancy
+2445 Blazhko
+2963 Chen Jiageng
+3372 Bratijchuk
+3670 Northcott
+3924 Birch
+4093 Bennett
+4115 Peternorton
+4574 Yoshinaka
+4603 Bertaud
+4751 Alicemanning
+4975 Dohmoto
+6073 Tahtiseuraursa
+6166 Univsima
+6351 Neumann
+6677 Renoir
+7875
+8278 Ooyanagi
+9175 Graun
+13817 Genobechetti
+14902 Miyairi
+17994
+21967
+23101
+23120 Paulallen
+29945
+31822
+51852
+2420 Ciurlionis
+2765 Dinant
+3016 Meuse
+3065 Sarahill
+3148 Grechko
+3534 Sax
+4863 Yasutani
+6349 Acapulco
+6357 Glushko
+6663 Tatebayashi
+7198 Montelupo
+12440 Koshigayaboshi
+14207
+15671 Suzannedebarbat
+17626
+18901
+51790
+1156 Kira
+1522 Kokkola
+1875 Neruda
+2005 Hencke
+2121 Sevastopol
+2875 Lagerkvist
+3215 Lapko
+3509 Sanshui
+3546 Atanasoff
+3609 Liloketai
+3626 Ohsaki
+3664 Anneres
+4046 Swain
+4049 Noragal'
+4074 Sharkov
+4102 Gergana
+4421 Kayor
+4889 Praetorius
+5039 Rosenkavalier
+5832 Martaprincipe
+6354 Vangelis
+7582
+8369 Miyata
+8606
+8737 Takehiro
+10489 Keinonen
+16413 Abulghazi
+18399 Tentoumushi
+19731 Tochigi
+22070
+22097
+25316 Comnick
+28029
+36156
+41283
+47735
+2768 Gorky
+2851 Harbin
+3341 Hartmann
+3861 Lorenz
+4249 Kremze
+4757 Liselotte
+4758 Hermitage
+4763 Ride
+5213 Takahashi
+5385 Kamenka
+5411 Liia
+5889 Mickiewicz
+7353 Kazuya
+7494 Xiwanggongcheng
+7755 Haute-Provence
+8593 Angustirostris
+9067 Katsuno
+9083 Ramboehm
+10143 Kamogawa
+11017 Billputnam
+11424
+14039
+16628
+18769
+19501
+19966
+20653
+27496
+31801
+33794
+74487
+1311 Knopfia
+1376 Michelle
+1466 Mundleria
+1518 Rovaniemi
+1563 Noel
+2019 van Albada
+2306 Bauschinger
+3632 Grachevka
+3689 Yeates
+3707 Schroter
+3947 Swedenborg
+3975 Verdi
+4083 Jody
+4149 Harrison
+4175 Billbaum
+4337 Arecibo
+5959 Shaklan
+6770 Fugate
+8739 Morihisa
+9711 Zeletava
+12583 Buckjean
+12896 Geoffroy
+17264
+23318 Salvadorsanchez
+25312 Asiapossenti
+26369
+27229
+27484
+32395
+46992
+1090 Sumida
+1239 Queteleta
+1643 Brown
+2415 Ganesa
+2566 Kirghizia
+2987 Sarabhai
+4101 Ruikou
+4153 Roburnham
+4156 Okadanoboru
+4350 Shibecha
+4366 Venikagan
+4642 Murchie
+4685 Karetnikov
+4803 Birkle
+5296 Friedrich
+5317 Verolacqua
+5458 Aizman
+6254
+6730 Ikeda
+6975 Hiroaki
+6993
+7046 Reshetnev
+7151
+8085
+9536 Statler
+11514 Tsunenaga
+14390
+15848
+16038
+20210 Athanasopoulos
+20617 Richardgreenwood
+25583
+27561
+27911
+28343 Florcalandra
+1260 Walhalla
+1700 Zvezdara
+1766 Slipher
+2220 Hicks
+3008 Nojiri
+3164 Prast
+3526 Jeffbell
+4014 Heizman
+4130 Ramanujan
+4566 Chaokuangpiu
+4891 Blaga
+5197 Rottmann
+5330 Senrikyu
+5434 Tomwhitney
+5468 Hamatonbetsu
+5520 Natori
+5771 Somerville
+6979 Shigefumi
+7887 Bratfest
+8427
+8578 Shojikato
+8813 Leviathan
+9297 Marchuk
+13010 Germantitov
+16446
+17859 Galinaryabova
+17890
+18045
+20001 Marinakoren
+22058
+23142
+32240
+42237
+74412
+1523 Pieksamaki
+1829 Dawson
+1973 Colocolo
+2014 Vasilevskis
+2155 Wodan
+2346 Lilio
+2465 Wilson
+2535 Hameenlinna
+2785 Sedov
+3126 Davydov
+3305 Ceadams
+4135 Svetlanov
+4206 Verulamium
+5445 Williwaw
+5851 Inagawa
+6124 Mecklenburg
+6299 Reizoutoyoko
+7024 Impey
+9039
+10096 Colleenohare
+11151 Oodaigahara
+11188
+13812
+14339 Knorre
+15939 Fessenden
+16467
+21597
+27109
+43202
+59079
+59915
+722 Frieda
+837 Schwarzschilda
+1412 Lagrula
+1971 Hagihara
+2373 Immo
+2681 Ostrovskij
+3097 Tacitus
+3184 Raab
+3385 Bronnina
+3717 Thorenia
+4151 Alanhale
+4553 Doncampbell
+5017 Tenchi
+5084 Gnedin
+5769 Michard
+6079 Gerokurat
+6420 Riheijyaya
+6723 Chrisclark
+6861
+8027 Robertrushworth
+9021 Fagus
+12740
+13378
+15416
+17711
+19285
+19911 Rigaux
+20412 Josemariamadiedo
+22972
+24030
+31805
+39525
+65871
+1025 Riema
+2065 Spicer
+2791 Paradise
+3041 Webb
+3393 Stur
+3418 Izvekov
+3439 Lebofsky
+4104 Alu
+4260 Yanai
+4559 Strauss
+4644 Oumu
+5059 Saroma
+5541 Seimei
+7303
+7530 Mizusawa
+8538 Gammelmaja
+8661 Ratzinger
+8951
+12882
+15410
+15615
+31539
+33753
+43231
+54428
+54444
+703 Noemi
+1453 Fennia
+1699 Honkasalo
+1743 Schmidt
+1906 Naef
+2499 Brunk
+2618 Coonabarabran
+2672 Pisek
+3051 Nantong
+3117 Niepce
+3207 Spinrad
+3297 Hong Kong
+3518 Florena
+4085 Weir
+4462 Vaughan
+4571 Grumiaux
+4577 Chikako
+4696 Arpigny
+5155 Denisyuk
+5492 Thoma
+6408 Saijo
+8188 Okegaya
+9402
+10217 Richardcook
+10227 Izanami
+12552
+13754
+13813
+13815 Furuya
+14012 Amedee
+14446 Kinkowan
+17867
+19793
+20734 Sriramsaran
+21062 Iasky
+22754 Olympus
+25743 Serrato
+33830
+49651
+1168 Brandia
+1831 Nicholson
+2081 Sazava
+2108 Otto Schmidt
+2112 Ulyanov
+3155 Lee
+3599 Basov
+3645 Fabini
+3814 Hoshi-no-mura
+3815 Konig
+3946 Shor
+4259 McCoy
+4528 Berg
+4934 Rhoneranger
+5241 Beeson
+5346 Benedetti
+5446 Heyler
+5548 Thosharriot
+6642 Henze
+6980 Kyusakamoto
+7233 Majella
+7451 Verbitskaya
+7965 Katsuhiko
+9241 Rosfranklin
+13295
+13977 Frisch
+15105
+19910
+23512
+26761 Stromboli
+330 Adalberta
+960 Birgit
+1450 Raimonda
+2002 Euler
+2233 Kuznetsov
+2254 Requiem
+3367 Alex
+3376 Armandhammer
+4157 Izu
+4526 Konko
+4529 Webern
+4962 Vecherka
+5033 Mistral
+5117 Mokotoyama
+6094 Hisako
+6340 Kathmandu
+6459 Hidesan
+6701 Warhol
+9222 Chubey
+9789
+10239 Hermann
+14569
+15082
+17154
+18083
+18150 Lopez-Moreno
+22289
+33776
+36289
+38042
+610 Valeska
+765 Mattiaca
+810 Atossa
+997 Priska
+1270 Datura
+1790 Volkov
+2050 Francis
+2234 Schmadel
+2753 Duncan
+3242 Bakhchisaraj
+3516 Rusheva
+3686 Antoku
+3696 Herald
+4602 Heudier
+4747 Jujo
+5508 Gomyou
+5854
+5957 Irina
+6910 Ikeguchi
+7191
+7302
+7366 Agata
+7662
+8585 Purpurea
+10259 Osipovyurij
+10422 Yizhaohua
+10478 Alsabti
+10653 Witsen
+11536
+11750
+16261 Iidemachi
+18108
+18153
+22870 Rosing
+51291
+296 Phaetusa
+1629 Pecker
+2098 Zyskin
+2116 Mtskheta
+2211 Hanuman
+2477 Biryukov
+3264 Bounty
+3537 Jurgen
+3620 Platonov
+3781 Dufek
+3820 Sauval
+4217 Engelhardt
+4382 Stravinsky
+4409 Kissling
+5182 Bray
+5356 Neagari
+5845 Davidbrewster
+5971 Tickell
+6062 Vespa
+6432 Temirkanov
+6557 Yokonomura
+6955 Ekaterina
+7278 Shtokolov
+7593 Cernuschi
+8908
+9338
+10555 Tagaharue
+11181
+11477
+15626
+28373
+29944
+33074
+33818
+49591
+56820
+2086 Newell
+2243 Lonnrot
+2526 Alisary
+2605 Sahade
+2863 Ben Mayer
+3315 Chant
+3436 Ibadinov
+3482 Lesnaya
+4075 Sviridov
+4133 Heureka
+4315 Pronik
+4347 Reger
+4453 Bornholm
+4484 Sif
+5170 Sissons
+5290 Langevin
+5339 Desmars
+5576 Albanese
+5676 Voltaire
+5979
+6156 Dall
+6241 Galante
+7231 Porco
+10069 Fontenelle
+10864 Yamagatashi
+11052
+13039 Awashima
+13388
+13851
+16792
+17430
+26579
+26997
+27000
+32125
+36256
+2590 Mourao
+3256 Daguerre
+3280 Gretry
+3962 Valyaev
+3970 Herran
+4741 Leskov
+4937 Lintott
+5325 Silver
+5547 Acadiau
+6670 Wallach
+6989 Hoshinosato
+7667
+8048 Andrle
+8330 Fitzroy
+9659
+11053
+11375
+11658
+14005 Ferrinmoreiras
+16156
+17619
+17840
+26086
+36772
+315 Constantia
+1183 Jutta
+1496 Turku
+1709 Ukraina
+1729 Beryl
+2748 Patrick Gene
+2958 Arpetito
+3127 Bagration
+3337 Milos
+3365 Recogne
+3445 Pinson
+3544 Borodino
+4117 Wilke
+5450 Sokrates
+5692 Shirao
+5730 Yonosuke
+5875 Kuga
+6051 Anaximenes
+7118 Kuklov
+8496 Jandlsmith
+9805
+10020 Bagenal
+10465 Olkin
+10579 Diluca
+11732
+12150 De Ruyter
+13897 Vesuvius
+21581 Ernestoruiz
+22074
+23026
+26206
+26325
+28385
+33323 Lucaspaganini
+33717
+34119
+43173
+46670
+51327
+1440 Rostia
+1695 Walbeck
+1807 Slovakia
+1989 Tatry
+2231 Durrell
+2830 Greenwich
+2965 Surikov
+3011 Chongqing
+3116 Goodricke
+3213 Smolensk
+3276 Porta Coeli
+3933 Portugal
+4664 Hanner
+4759 Aretta
+5057 Weeks
+5147 Maruyama
+5157 Hindemith
+5187 Domon
+5371 Albertoaccomazzi
+5398 Jennifergannon
+5406 Jonjoseph
+6499 Michiko
+6850
+6886 Grote
+6937 Valadon
+7710 Ishibashi
+7836
+10085 Jekennedy
+10505 Johnnycash
+11232
+11617
+11943 Davidhartley
+12600
+14274 Landstreet
+15498
+19646
+26984 Fernand-Roland
+27621
+1012 Sarema
+2611 Boyce
+2658 Gingerich
+2790 Needham
+3542 Tanjiazhen
+3705 Hotellasilla
+3760 Poutanen
+4126 Mashu
+4203 Brucato
+4210 Isobelthompson
+4384 Henrybuhl
+4779 Whitley
+4931 Tomsk
+5555 Wimberly
+5709 Tamyeunleung
+6343
+6477
+6534 Carriepeterson
+6797 Ostersund
+7577
+7999 Nesvorny
+8415
+8532
+9262 Bordovitsyna
+10386 Romulus
+11610
+11733
+13381
+15066
+16935
+17111
+17617 Takimotoikuo
+17686
+19288 Egami
+22185 Stiavnica
+1842 Hynek
+2195 Tengstrom
+2486 Metsahovi
+2536 Kozyrev
+2771 Polzunov
+3170 Dzhanibekov
+3618 Kuprin
+5035 Swift
+5447 Lallement
+5715 Kramer
+6328
+6656 Yokota
+7626 Iafe
+8000 Isaac Newton
+8570
+8584
+10837 Yuyakekoyake
+11301
+13093 Wolfgangpauli
+14362
+14692
+16257
+17973
+22805
+28918
+42783
+88230
+1019 Strackea
+1694 Kaiser
+1934 Jeffers
+2615 Saito
+2977 Chivilikhin
+3241 Yeshuhua
+3387 Greenberg
+5132 Maynard
+5519 Lellouch
+6116 Still
+6462 Myougi
+6590 Barolo
+7993 Johnbridges
+8247 Cherylhall
+8787 Ignatenko
+9840
+10048 Gronbech
+10410 Yangguanghua
+11787 Baumanka
+13220 Kashiwagura
+13386
+13811
+14227
+15488
+17212
+18067
+19774 Diamondback
+25011
+25858 Donherbert
+26571
+27723
+28281
+29422
+57108
+1707 Chantal
+1785 Wurm
+2106 Hugo
+2274 Ehrsson
+2371 Dimitrov
+3640 Gostin
+3701 Purkyne
+4043 Perolof
+4361 Nezhdanova
+4427 Burnashev
+4447 Kirov
+4497 Taguchi
+5101 Akhmerov
+5542 Moffatt
+5546 Salavat
+5595 Roth
+5798 Burnett
+5805 Glasgow
+6725 Engyoji
+6837 Bressi
+7021 Tomiokamachi
+7106 Kondakov
+7307 Takei
+8090
+8285
+8354
+8537 Billochbull
+8582 Kazuhisa
+8701
+9609 Ponomarevalya
+9670 Magni
+11515 Oshijyo
+13384
+14220 Alexgibbs
+15444
+15451
+18059 Cavalieri
+18897
+19932
+20427 Hjalmar
+24076
+32230
+1358 Gaika
+2559 Svoboda
+2673 Lossignol
+2738 Viracocha
+3441 Pochaina
+3487 Edgeworth
+3549 Hapke
+4399 Ashizuri
+4860 Gubbio
+4980 Magomaev
+5286 Haruomukai
+5303 Parijskij
+5765 Izett
+5793 Ringuelet
+6553 Seehaus
+7446 Hadrianus
+7650 Kaname
+8045 Kamiyama
+8374 Horohata
+8795 Dudorov
+9141 Kapur
+9986 Hirokun
+10109 Sidhu
+11505
+14451
+16272
+16942
+18081
+18134
+18778
+19370 Yukyung
+19513
+41488 Sindbad
+646 Kastalia
+1810 Epimetheus
+1938 Lausanna
+2238 Steshenko
+2290 Helffrich
+2395 Aho
+2551 Decabrina
+2603 Taylor
+2810 Lev Tolstoj
+3039 Yangel
+3617 Eicher
+3700 Geowilliams
+3832 Shapiro
+4831 Baldwin
+5113 Kohno
+5289 Niemela
+5320 Lisbeth
+5321 Jagras
+5824 Inagaki
+5840 Raybrown
+6033 Southwood
+6423 Harunasan
+6511 Furmanov
+7193 Yamaoka
+8988 Hansenkoharcheck
+9191 Hokuto
+9633 Cotur
+10095 Carlloewe
+10112 Skookumjim
+11589
+12442 Beltramemass
+13123 Tyson
+13833
+15078
+18835
+20628
+20707
+23076
+25270
+28335
+29819
+38577
+70005
+650 Amalasuntha
+1060 Magnolia
+1460 Haltia
+2512 Tavastia
+2749 Walterhorn
+2979 Murmansk
+3161 Beadell
+3423 Slouka
+3460 Ashkova
+3901 Nanjingdaxue
+4342 Freud
+4865 Sor
+5118 Elnapoul
+6321 Namuratakao
+6422 Akagi
+6538 Muraviov
+6750 Katgert
+6941 Dalgarno
+7082 La Serena
+7181
+7481 San Marcello
+8041 Masumoto
+8189 Naruke
+9006 Voytkevych
+9203 Myrtus
+9714 Piazzismyth
+9834 Kirsanov
+10141 Gotenba
+10265 Gunnarsson
+11738
+12844
+13482 Igorfedorov
+13823
+14316 Higashichichibu
+15376 Martak
+15427 Shabas
+15777
+15969 Charlesgreen
+20395 Jacquet
+20569 Oscarrodriguez
+23305
+26895
+29080 Astrocourier
+31368
+41276
+45502
+1509 Esclangona
+1823 Gliese
+2236 Austrasia
+2283 Bunke
+2857 NOT
+3046 Moliere
+3143 Genecampbell
+3892 Dezso
+4407 Taihaku
+4601 Ludkewycz
+4665 Muinonen
+5229 Irurita
+5288 Nankichi
+5572 Bliskunov
+5583 Braunerova
+6377 Cagney
+6960
+9522 Schlichting
+9562 Memling
+10791 Uson
+10937 Ferris
+11205
+13436 Enid
+17230
+17445 Avatcha
+18047
+18156 Kamisaibara
+23025
+23823
+24418
+26722
+27220
+27476
+31340
+33997
+49630
+51328
+1830 Pogson
+1992 Galvarino
+2041 Lancelot
+2275 Cuitlahuac
+2469 Tadjikistan
+2616 Lesya
+2822 Sacajawea
+3055 Annapavlova
+3056 INAG
+3389 Sinzot
+3569 Kumon
+3704 Gaoshiqi
+4420 Alandreev
+4499 Davidallen
+4535 Adamcarolla
+4904 Makio
+5198 Fongyunwah
+5221 Fabribudweis
+5382 McKay
+5405 Neverland
+5497 Sararussell
+6077 Messner
+6388
+7949
+8409 Valentaugustus
+8968 Europaeus
+9414 Masamimurakami
+10637 Heimlich
+10814 Gnisvard
+11726 Edgerton
+12657 Bonch-Bruevich
+13561 Kudogou
+16154 Dabramo
+17156 Kennethseitz
+17591
+17861
+19148 Alaska
+20725 Juliuscsotonyi
+22298
+24314
+28016
+30503
+30534 Holler
+30594
+31828 Martincordiner
+32536
+33748 Davegault
+39266
+45850
+67157
+763 Cupido
+1150 Achaia
+2034 Bernoulli
+2169 Taiwan
+2259 Sofievka
+2840 Kallavesi
+3158 Anga
+3440 Stampfer
+3868 Mendoza
+3874 Stuart
+4234 Evtushenko
+4316 Babinkova
+4530 Smoluchowski
+4540 Oriani
+4711 Kathy
+4844 Matsuyama
+5454 Kojiki
+6729 Emiko
+6938 Soniaterk
+7075 Sadovnichij
+7609
+8195 Tamkin
+8387 Fujimori
+8694
+9043
+14717
+15519
+16162
+16895
+18922
+19565
+20520
+21054 Ojmjakon
+21587 Christopynn
+24743
+29936
+32528
+36735
+38005
+43390
+58879
+871 Amneris
+1600 Vyssotsky
+1768 Appenzella
+2515 Gansu
+2642 Vesale
+3508 Pasternak
+4346 Whitney
+4516 Pugovkin
+5055 Opekushin
+5083 Irinara
+5464 Weller
+5570 Kirsan
+6576 Kievtech
+6827 Wombat
+6879 Hyogo
+6898 Saint-Marys
+7487 Toshitanaka
+8150 Kaluga
+8219
+8292
+8478
+8573 Ivanka
+8860 Rohloff
+9057
+9173 Viola Castello
+11062
+13166
+13311
+13678 Shimada
+14379
+14424 Laval
+14994 Uppenkamp
+15591
+15732 Vitusbering
+16433
+16937
+16955
+17839
+17854
+19721 Wray
+23782
+24440
+25917
+28024
+28546
+30401
+32558
+34726
+1381 Danubia
+1797 Schaumasse
+2678 Aavasaksa
+2939 Coconino
+3195 Fedchenko
+3243 Skytel
+3499 Hoppe
+3515 Jindra
+3748 Tatum
+4013 Ogiria
+4419 Allancook
+4470 Sergeev-Censkij
+4826 Wilhelms
+5088 Tancredi
+5399 Awa
+5449
+5521 Morpurgo
+5534
+5697 Arrhenius
+5974
+6415
+6532 Scarfe
+6634
+6759
+7261 Yokootakeo
+8010 Bohnhardt
+9034 Oleyuria
+9257 Kunisuke
+11513
+12080
+12122
+13487 Novosyadlyj
+16018
+17271
+17800
+27225
+28340 Yukihiro
+28922
+34670
+37203
+51178 Geraintjones
+1454 Kalevala
+1682 Karel
+1738 Oosterhoff
+1854 Skvortsov
+2457 Rublyov
+3430 Bradfield
+3450 Dommanget
+3458 Boduognat
+3510 Veeder
+3710 Bogoslovskij
+4124 Herriot
+4345 Rachmaninoff
+4702 Berounka
+4941 Yahagi
+5010 Amenemhet
+5089 Nadherna
+5740 Toutoumi
+5779 Schupmann
+5881 Akashi
+6668
+7145 Linzexu
+7300 Yoshisada
+7834
+8186
+8712 Suzuko
+9180 Samsagan
+10451
+10490
+10645 Brac
+11020 Orwell
+11734
+12104 Chesley
+13883
+14031 Rozyo
+14877 Zauberflote
+15457
+15737
+17282
+20102 Takasago
+21564 Widmanstatten
+22095
+23997
+24324
+25453
+27508 Johncompton
+31762
+46302
+67202
+1772 Gagarin
+2252 CERGA
+2401 Aehlita
+2981 Chagall
+3181 Ahnert
+3377 Lodewijk
+3804 Drunina
+3945 Gerasimenko
+4037 Ikeya
+4298 Jorgenunez
+4301 Boyden
+5185 Alerossi
+5996 Julioangel
+6297
+7429 Hoshikawa
+7551 Edstolper
+7964
+8133 Takanochoei
+8674
+9544 Scottbirney
+9827
+10934 Pauldelvaux
+11314 Charcot
+11528 Mie
+12765
+12949 Milogrootjen
+13143
+13446 Almarkim
+14342 Iglika
+15222
+15532
+15861 Ispahan
+17817
+17864
+20543 Michaelfauerbach
+20733 Sophiejacquinod
+20736 Sultana
+24478
+26563
+28352
+30656
+31402 Negishi
+1192 Prisma
+1666 van Gent
+2728 Yatskiv
+3399 Kobzon
+3407 Jimmysimms
+3539 Weimar
+4009 Drobyshevskij
+4127 Kyogoku
+4351 Nobuhisa
+4506 Hendrie
+5080 Oja
+5091 Isakovskij
+5138 Gyoda
+5677 Aberdonia
+5733
+5777 Hanaki
+6030 Zolensky
+6484 Barthibbs
+6572 Carson
+8128 Nicomachus
+9356 Elineke
+10113 Alantitle
+10269 Tusi
+10487 Danpeterson
+11394
+13399
+13687
+14938
+14999 Karasaki
+15276 Diebel
+16565
+16815
+17701
+18868
+18881
+21586 Pourkaviani
+23479
+26628
+28064
+29861
+41365
+43722 Carloseduardo
+43812
+47055
+51324
+57518
+70008
+1514 Ricouxa
+1598 Paloque
+2331 Parvulesco
+2701 Cherson
+2943 Heinrich
+3621 Curtis
+4178 Mimeev
+4181 Kivi
+5021 Krylania
+5347 Orestelesca
+5654 Terni
+5803 Otzi
+6038
+6173 Jimwestphal
+6210 Hyunseop
+7061 Pieri
+7245
+7581 Yudovich
+7770 Siljan
+7808 Bagould
+7896 Svejk
+8560 Tsubaki
+13500 Viscardy
+14917 Taco
+15136
+17283 Ustinov
+18863
+18871 Grauer
+20820
+21903 Wallace
+24178
+24691
+24701 Elyu-Ene
+27142
+28959
+31751
+32251
+32569 Deming
+36215
+38582
+46231
+48881
+60377
+933 Susi
+1026 Ingrid
+1446 Sillanpaa
+1500 Jyvaskyla
+1664 Felix
+1688 Wilkens
+2156 Kate
+2460 Mitlincoln
+2945 Zanstra
+3002 Delasalle
+3034 Climenhaga
+3227 Hasegawa
+3349 Manas
+3886 Shcherbakovia
+4051 Hatanaka
+4195 Esambaev
+4308 Magarach
+4325 Guest
+4627 Pinomogavero
+5433 Kairen
+5532 Ichinohe
+5578 Takakura
+5588 Jennabelle
+6161 Vojno-Yasenetsky
+6746 Zagar
+6929 Misto
+7388 Marcomorelli
+7483 Sekitakakazu
+7499 L'Aquila
+8067 Helfenstein
+8180
+8284 Cranach
+8726 Masamotonasu
+9410
+9549 Akplatonov
+9889
+10148 Shirase
+10688 Haghighipour
+10813 Masterby
+11226
+11479
+12005 Delgiudice
+12109
+14672
+16784
+16893
+16943
+21078
+21555 Levary
+21867
+23030 Jimkennedy
+24260 Krivan
+28292
+29254
+29311 Lesire
+29567
+32135
+33808
+34777
+38573
+1855 Korolev
+3129 Bonestell
+3869 Norton
+3957 Sugie
+4190 Kvasnica
+4365 Ivanova
+4623 Obraztsova
+5219 Zemka
+5619 Shair
+5671 Chanal
+5725 Nordlingen
+6143 Pythagoras
+7272 Darbydyar
+7308 Hattori
+7522
+8066 Poldimeri
+9557
+10235
+10817
+12279 Laon
+12902
+13810
+15637
+16045
+16133
+17683 Kanagawa
+18481
+19694 Dunkelman
+21600
+22046
+23078
+33750 Davehiggins
+60381
+2054 Gawain
+2467 Kollontai
+2511 Patterson
+2831 Stevin
+2969 Mikula
+3125 Hay
+3260 Vizbor
+3358 Anikushin
+3809 Amici
+4143 Huziak
+4422 Jarre
+4687 Brunsandrej
+4771 Hayashi
+5061 McIntosh
+5081 Sanguin
+5154 Leonov
+5306 Fangfen
+5701 Baltuck
+6594 Tasman
+7170 Livesey
+7318 Dyukov
+7754 Gopalan
+8397 Chiakitanaka
+10565
+11082 Spilliaert
+12693
+13081
+13684 Borbona
+14198
+14237
+14338 Shibakoukan
+16546
+16686
+17587
+19086
+20679
+22108
+23134
+23408 Beijingaoyun
+24282
+25282
+25699
+27222
+28489
+29408 Katoyuko
+30497
+36204
+38516
+40429
+41051
+41211
+52723
+883 Matterania
+969 Leocadia
+1405 Sibelius
+2410 Morrison
+2628 Kopal
+2860 Pasacentennium
+2896 Preiss
+2948 Amosov
+3921 Klement'ev
+4340 Dence
+4343 Tetsuya
+4719 Burnaby
+4729 Mikhailmil'
+5161 Wightman
+5235 Jean-Loup
+5465 Chumakov
+5698 Nolde
+6001 Thales
+6465 Zvezdotchet
+6588
+6798 Couperin
+7814
+8345 Ulmerspatz
+8364
+8618 Sethjacobson
+9449 Petrbondy
+9543 Nitra
+10727 Akitsushima
+11029
+12387 Tomokofujiwara
+13297
+14254
+15730
+16449 Kigoyama
+17109
+17543 Sosva
+17809
+18169 Amaldi
+18847
+20505 Makadia
+22714
+23544
+25846
+26607
+27182 Korinotenmondai
+27789 Astrakhan
+39427 Charlottebronte
+41349
+43342
+43940
+45739
+1314 Paula
+2075 Martinez
+2847 Parvati
+3778 Regge
+3999 Aristarchus
+4473 Sears
+5816 Potsdam
+6238 Septimaclark
+6353 Semper
+6882 Sormano
+7085 Franksienkiewicz
+8891 Irokawa
+10353 Momotaro
+11140 Yakedake
+11440 Massironi
+11652 Johnbrownlee
+11909
+11927 Mount Kent
+12555
+12569
+17117
+22279
+23973
+25000 Astrometria
+26346
+27259
+27359
+34698
+49628
+49662
+51814
+60288
+70027
+78935
+115440
+1338 Duponta
+1402 Eri
+1455 Mitchella
+1905 Ambartsumian
+2079 Jacchia
+2194 Arpola
+2284 San Juan
+2411 Zellner
+2894 Kakhovka
+3007 Reaves
+3444 Stepanian
+3563 Canterbury
+3853 Haas
+3898 Curlewis
+3918 Brel
+3940 Larion
+4006 Sandler
+4050 Mebailey
+4056 Timwarner
+4088 Baggesen
+4305 Clapton
+4657 Lopez
+5208 Royer
+5304 Bazhenov
+5494 Johanmohr
+5680 Nasmyth
+5747 Williamina
+5770 Aricam
+5813 Eizaburo
+6026 Xenophanes
+6262 Javid
+6346 Syukumeguri
+6445 Bellmore
+6454
+6820 Buil
+6830 Johnbackus
+8042
+8913 Shohinighose
+8934 Nishimurajun
+8990 Compassion
+9132 Walteranderson
+9154 Kol'tsovo
+9316 Rhamnus
+10811 Lau
+10856 Bechstein
+12389
+13219 Cailletet
+14410
+14726
+15054
+15537
+15552 Sandashounkan
+15652
+16233
+16466 Piyashiriyama
+18715
+19648
+19726
+20688 Sandroricardo
+21161 Yamashitaharuo
+21923
+25324
+28381
+29216
+29426
+31335
+32497
+34669
+44513
+47870
+47946
+49606
+52003
+52704
+53168
+57954
+67368
+864 Aase
+1164 Kobolda
+1676 Kariba
+1945 Wesselink
+2131 Mayall
+2186 Keldysh
+2482 Perkin
+2510 Shandong
+2805 Kalle
+2970 Pestalozzi
+3211 Louispharailda
+3286 Anatoliya
+3572 Leogoldberg
+3763 Qianxuesen
+3782 Celle
+4263 Abashiri
+4592 Alkissia
+5225 Loral
+5338 Michelblanc
+5950 Leukippos
+5966 Tomeko
+6373 Stern
+6410 Fujiwara
+7158 IRTF
+7206 Shiki
+7270 Punkin
+7975
+8391 Kring
+8814 Rosseven
+8950
+9240 Nassau
+9970
+10492 Mizzi
+10511
+10582 Harumi
+11002 Richardlis
+11288 Okunohosomichi
+11412
+12046
+12397 Peterbrown
+13445
+14738
+17129
+18041
+19567
+20523
+21558 Alisonliu
+21714 Geoffreywoo
+27477
+30472
+31499
+31735
+32474
+33308
+35183
+35347 Tallinn
+38457
+47139
+48498 Murahashi
+51279
+77612
+841 Arabella
+1169 Alwine
+1344 Caubeta
+1475 Yalta
+2072 Kosmodemyanskaya
+2199 Klet
+2391 Tomita
+2602 Moore
+2800 Ovidius
+3603 Gajdusek
+4367 Meech
+4582 Hank
+4636 Chile
+4903 Ichikawa
+5067 Occidental
+5102 Benfranklin
+5397 Vojislava
+5741 Akanemaruta
+5880
+6075 Zajtsev
+6112 Ludolfschultz
+6175 Cori
+6212 Franzthaler
+6223 Dahl
+6686 Hernius
+7728 Giblin
+7991 Kaguyahime
+8443 Svecica
+8502 Bauhaus
+9090 Chirotenmondai
+9442 Beiligong
+10234 Sixtygarden
+10351 Seiichisato
+10537
+10763 Hlawka
+11497
+11745
+12554
+13581
+14666
+16356 Univbalttech
+16563 Ob
+16712
+17184 Carlrogers
+18560 Coxeter
+18674
+19254 Shojitomoko
+19445
+19686
+20098 Shibatagenji
+20676
+20708
+21065 Jamesmelka
+27920 Noguchiujo
+28056
+30512
+30768
+33743
+34440
+35656
+36237
+41042
+41460
+49513
+67340
+1536 Pielinen
+1739 Meyermann
+1928 Summa
+2171 Kiev
+2431 Skovoroda
+2442 Corbett
+2545 Verbiest
+2619 Skalnate Pleso
+2888 Hodgson
+3183 Franzkaiser
+3302 Schliemann
+3478 Fanale
+3585 Goshirakawa
+3805 Goldreich
+4221 Picasso
+4306 Dunaevskij
+4326 McNally
+4387 Tanaka
+4393 Dawe
+5013 Suzhousanzhong
+5111 Jacliff
+5141 Tachibana
+7226 Kryl
+7419
+7501 Farra
+7563
+7592 Takinemachi
+7674 Kasuga
+7692 Edhenderson
+8029 Miltthompson
+8675
+11132 Horne
+11202 Teddunham
+11971
+12039
+12662
+12888
+13018 Geoffjames
+14420 Massey
+14647
+15097
+15288
+15806 Kohei
+16232 Chijagerbs
+17011
+17239
+17807 Ericpearce
+17868
+19364 Semafor
+20101 Robsullivan
+20845
+22083
+24412 Ericpalmer
+24513
+24963
+25850
+27206
+27992
+29536
+30588
+31756
+31809
+33003
+34270
+65677
+76801
+86281
+1800 Aguilar
+2017 Wesson
+2039 Payne-Gaposchkin
+2168 Swope
+2427 Kobzar
+2647 Sova
+2652 Yabuuti
+2815 Soma
+2871 Schober
+3018 Godiva
+3096 Bezruc
+3657 Ermolova
+3663 Tisserand
+4105 Tsia
+4500 Pascal
+5239 Reiki
+5274 Degewij
+5422 Hodgkin
+5428
+5981 Kresilas
+6088 Hoshigakubo
+6607 Matsushima
+7051 Sean
+7363 Esquibel
+7411
+8131 Scanlon
+8363
+9665 Inastronoviny
+10063 Erinleeryan
+10291
+10654 Bontekoe
+11234
+12253
+12291 Gohnaumann
+12443 Paulsydney
+16194 Roderick
+19644
+26359
+27656 Aleblain
+30507
+32523
+34291
+36205
+41406
+42259
+51989
+1959 Karbyshev
+2042 Sitarski
+2113 Ehrdni
+2620 Santana
+2852 Declercq
+2947 Kippenhahn
+2997 Cabrera
+3556 Lixiaohua
+3558 Shishkin
+3678 Mongmanwai
+3746 Heyuan
+3930 Vasilev
+4243 Nankivell
+4767 Sutoku
+5168 Jenner
+5228 Maca
+5478 Wartburg
+5823 Oryo
+5955 Khromchenko
+7372 Emimar
+7576
+7843
+10025 Rauer
+10602 Masakazu
+10936
+11287
+11570
+15003 Midori
+15256
+15631 Dellorusso
+15766 Strahlenberg
+15844
+15966
+16941
+19645
+20755 Valeriegodard
+22737
+25856
+27497
+29879
+32704
+33290 Carloszuluaga
+34560
+34719
+36026
+44438
+51118
+54631
+1851 Lacroute
+2162 Anhui
+2575 Bulgaria
+2912 Lapalma
+3169 Ostro
+3424 Nusl
+3714 Kenrussell
+4191 Assesse
+4253 Marker
+4616 Batalov
+4821 Bianucci
+4950 House
+5032 Conradhirsh
+6187 Kagura
+6982 Cesarchavez
+7094 Godaisan
+7210 Darius
+7602 Yidaeam
+7736 Nizhnij Novgorod
+7756 Scientia
+8456 Davegriep
+9145 Shustov
+9423 Abt
+10164 Akusekijima
+10385 Amaterasu
+10769 Minas Gerais
+11079 Mitsunori
+11729
+12655 Benferinga
+12754
+15104
+15153
+15200 Naturalhistory
+15524
+15960 Hluboka
+16594 Sorachi
+17689
+18631 Maurogherardini
+18732
+19261
+19706
+20565 Oliviermousis
+20664 Senec
+20674
+20711 Seijisugita
+20797
+23160
+23934
+25295
+25851 Browning
+28694
+29742
+31548
+36230
+58143
+63184
+68085
+76583
+728 Leonisis
+1335 Demoulina
+1515 Perrotin
+2088 Sahlia
+2348 Michkovitch
+2500 Alascattalo
+2850 Mozhaiskij
+3010 Ushakov
+3077 Henderson
+3283 Skorina
+3374 Namur
+3404 Hinderer
+3722 Urata
+4029 Bridges
+4215 Kamo
+4285 Hulkower
+4735 Gary
+4969 Lawrence
+5240 Kwasan
+5270 Kakabadze
+5636 Jacobson
+5923 Liedeke
+6104 Takao
+6652
+6953 Davepierce
+7928 Bijaoui
+8095
+8145 Valujki
+8823
+8834 Anacardium
+9333 Hiraimasa
+9825 Oetken
+11184 Postma
+12439 Okasaki
+12445 Sirataka
+14497
+14668
+15473
+15520
+15621 Erikhovland
+16671 Tago
+16773
+22722 Timothycooper
+23692 Nandatianwenners
+24561
+26355 Grueber
+26377
+28005
+28773
+29599
+30433
+30453 Cambioni
+32442 Heejaelee
+34711
+35618 Tartu
+39510
+46678
+47907
+68130
+72911
+1217 Maximiliana
+1486 Marilyn
+1990 Pilcher
+2036 Sheragul
+2402 Satpaev
+2549 Baker
+3274 Maillen
+3433 Fehrenbach
+4277 Holubov
+5504 Lanzerotti
+5775 Inuyama
+6106 Stoss
+6279
+6356 Tairov
+6375 Fredharris
+6401 Rontgen
+6509 Giovannipratesi
+6628 Dondelia
+6721 Minamiawaji
+7544 Tipografiyanauka
+7564 Gokumenon
+7571 Weisse Rose
+7941
+7992 Yozan
+7994 Bethellen
+8228
+9460 McGlynn
+10379 Lake Placid
+10412 Tsukuyomi
+10793 Quito
+10888 Yamatano-orochi
+13501
+13923 Peterhof
+13945
+16196
+16337
+16951 Carolus Quartus
+18489
+19693
+20407 Jessicaagarwal
+23106
+25748
+25754
+26405
+28991
+30847 Lampert
+36181
+39789
+41204
+42195
+42902
+46244
+47096 Canarias
+51808
+52706
+649 Josefa
+1608 Munoz
+1704 Wachmann
+1763 Williams
+2095 Parsifal
+3033 Holbaek
+3082 Dzhalil
+3494 Purple Mountain
+3789 Zhongguo
+3887 Gerstner
+3934 Tove
+4612 Greenstein
+5071 Schoenmaker
+5149 Leibniz
+5340 Burton
+5430 Luu
+6306 Nishimura
+6639 Marchis
+6931 Kenzaburo
+7103 Wichmann
+7282
+7812 Billward
+7911 Carlpilcher
+8321 Akim
+8829 Buczkowski
+8836 Aquifolium
+9004 Peekaydee
+9657 Ucka
+9690 Houtgast
+10306 Pagnol
+11233
+11618
+12766 Paschen
+13360
+13800
+15166
+15799
+15965 Robertcox
+16666 Liroma
+17610 Riggsbee
+17818
+18285 Vladplatonov
+18860
+19600
+19668
+21089 Mochizuki
+24298
+26370
+27139
+27231
+28372
+38453
+41899
+59530
+59985
+61042 Noviello
+61197
+67246
+86061
+95952
+802 Epyaxa
+1720 Niels
+1909 Alekhin
+2409 Chapman
+2514 Taiyuan
+3165 Mikawa
+3291 Dunlap
+3500 Kobayashi
+3605 Davy
+3994 Ayashi
+4079 Britten
+4437 Yaroshenko
+4534 Rimskij-Korsakov
+4677 Hiroshi
+4738 Jimihendrix
+4816 Connelly
+4974 Elford
+4991 Hansuess
+5146 Moiwa
+5326 Vittoriosacco
+5962 Shikokutenkyo
+6671 Concari
+6722 Bunichi
+6778 Tosamakoto
+7868 Barker
+8770 Totanus
+8887 Scheeres
+8914 Nickjames
+9167 Kharkiv
+11731
+12428
+12914
+13391
+13726
+13814
+13836
+14612 Irtish
+16907
+16971
+17802
+19078
+19634
+20391 Ivantsov
+21766
+22040
+23948
+24299
+28348
+32602
+32937
+42809
+43208
+47104
+47114
+65866 Wynneozrics
+935 Clivia
+1837 Osita
+1929 Kollaa
+2057 Rosemary
+2861 Lambrecht
+3601 Velikhov
+3628 Boznemcova
+3821 Sonet
+3905 Doppler
+4039 Souseki
+4096 Kushiro
+4299 WIYN
+4313 Bouchet
+4332 Milton
+4550 Royclarke
+4622 Solovjova
+4876 Strabo
+5348 Kennoguchi
+5812 Jayewinkler
+6192 Javiergorosabel
+7076 Divnyjanko
+7139 Tsubokawa
+7269 Alprokhorov
+7333 Bec-Borsenberger
+7556 Perinaldo
+7732 Ralphpass
+7906 Melanchton
+7943
+8410 Hiroakiohno
+10116 Robertfranz
+10792 Ecuador
+10913
+11223
+11321 Tosimatumoto
+13486 Morgangibson
+14739 Edgarchavez
+15589
+17788
+17849
+18487
+18865
+19557
+21878
+22106 Tomokoarai
+24649 Balaklava
+25356
+26647 Brabham
+27146
+27552
+28610 Stephenriggs
+29948
+30490
+50330
+54514
+74477
+75757
+86113
+1190 Pelagia
+1476 Cox
+1850 Kohoutek
+2066 Palala
+2126 Gerasimovich
+2557 Putnam
+2654 Ristenpart
+2839 Annette
+3133 Sendai
+3386 Klementinum
+3734 Waland
+4121 Carlin
+4262 DeVorkin
+4344 Buxtehude
+4355 Memphis
+5093 Svirelia
+5163 Vollmayr-Lee
+5279 Arthuradel
+5287 Heishu
+5559 Beategordon
+5729
+6068 Brandenburg
+6078 Burt
+6275 Kiryu
+6288 Fouts
+6718 Beiglbock
+6773 Kellaway
+7766 Jododaira
+9512 Feijunlong
+10406
+10623
+10790
+11510 Borges
+12168 Polko
+12211 Arnoschmidt
+12528
+13365 Tenzinyama
+13621
+14213
+14315 Ogawamachi
+16153
+17518 Redqueen
+19698
+20024 Mayremartinez
+21023
+22015
+22023
+23880 Tongil
+29719
+31006 Katherine
+34230
+35539
+41308
+78815
+457175
+2004 Lexell
+2776 Baikal
+3110 Wagman
+3251 Eratosthenes
+3269 Vibert-Douglas
+3474 Linsley
+4572 Brage
+4653 Tommaso
+4700 Carusi
+4899 Candace
+5072 Hioki
+5448 Siebold
+5566
+5610 Balster
+6027 Waratah
+6376 Schamp
+6907 Harryford
+7003 Zoyamironova
+7469 Krikalev
+7628 Evgenifedorov
+8036 Maehara
+9644
+10080 Macevans
+10886 Mitsuroohba
+11107 Hakkoda
+11857
+12561 Howard
+12570
+13338
+13591
+14649
+14665
+14706
+15004 Vallerani
+15147 Siegfried
+16968
+19690
+19965
+20364 Zdenekmiler
+20370 Gkotsinas
+26702 Naber
+27124
+29574
+29922
+31005
+31616
+33278
+44026
+44511
+45468
+48242
+48462
+54523
+91304
+131429
+1634 Ndola
+2418 Voskovec-Werich
+2509 Chukotka
+2635 Huggins
+2770 Tsvet
+3189 Penza
+3587 Descartes
+3790 Raywilson
+3888 Hoyt
+4081 Tippett
+4272 Entsuji
+4302 Markeev
+4386 Lust
+4752 Myron
+5008 Miyazawakenji
+5575 Ryanpark
+5791 Comello
+5982 Polykletus
+6024 Ochanomizu
+6076 Plavec
+6560 Pravdo
+6991 Chichibu
+7064 Montesquieu
+7071
+7237 Vickyhamilton
+7360 Moberg
+8077 Hoyle
+8296 Miyama
+9381 Lyon
+9891 Stephensmith
+10337
+10509 Heinrichkayser
+11193 Merida
+11209
+11419 Donjohnson
+12868 Onken
+13739 Nancyworden
+14205
+14257
+14350
+16368 Citta di Alba
+16593
+16793
+17567 Hoshinoyakata
+18731 Vil'bakirov
+18848
+19091 Hagen
+19226 Peiresc
+19548
+19685
+20722 Aaronclevenson
+25263
+25859
+27223
+29172
+29895 Sarafaggi
+32219
+34476
+38631
+39212
+55476
+55956
+67134
+67226
+70009
+1179 Mally
+1272 Gefion
+1511 Dalera
+1525 Savonlinna
+1814 Bach
+2554 Skiff
+3228 Pire
+4099 Wiggins
+4274 Karamanov
+4851 Vodop'yanova
+5242 Kenreimonin
+5552 Studnicka
+5963 Terryalfriend
+6006 Anaximandros
+6220 Stepanmakarov
+6289 Lanusei
+6326 Idamiyoshi
+6605 Carmontelle
+6644 Jugaku
+6894 Macreid
+7028 Tachikawa
+7065 Fredschaaf
+7397
+8062 Okhotsymskij
+8329 Speckman
+9742 Worpswede
+10638 McGlothlin
+10996 Armandspitz
+11183
+11644
+11785 Migaic
+12000
+12243
+12254
+12275 Marcelgoffin
+12357 Toyako
+13012
+13348
+13364
+13643 Takushi
+13925
+16024
+16408
+18474
+18977
+19149 Boccaccio
+19485
+19688
+19696
+20705
+23328
+24689
+26967
+27169 Annelabruzzo
+31724
+34704
+36151
+37275
+37306
+43139
+57276
+91191
+1577 Reiss
+1879 Broederstroom
+2389 Dibaj
+2493 Elmer
+2854 Rawson
+2944 Peyo
+3322 Lidiya
+3595 Gallagher
+3775 Ellenbeth
+3865 Lindbloom
+3882 Johncox
+4005 Dyagilev
+4418 Fredfranklin
+4597 Consolmagno
+5128 Wakabayashi
+5526 Kenzo
+6084 Bascom
+6281 Strnad
+6402 Holstein
+6437 Stroganov
+6479 Leoconnolly
+6541 Yuan
+7561 Patrickmichel
+8076 Foscarini
+8431 Haseda
+8498 Ufa
+8564 Anomalocaris
+8653
+8902
+9155 Verkhodanov
+9293 Kamogata
+9853 l'Epee
+10859
+10945
+11177
+11421 Cardano
+12281 Chaumont
+12365 Yoshitoki
+12557 Caracol
+14997
+15722
+16559
+18568 Thuillot
+18898
+19291 Karelzeman
+20735 Stetzler
+20866
+23576
+24533 Kokhirova
+25791
+26998 Iriso
+27667
+28387
+28904
+28962
+29665
+30529
+31967
+33792
+36093
+36243
+36730
+38029
+49650
+52068
+54513
+73363
+1230 Riceia
+2704 Julian Loewe
+2862 Vavilov
+2964 Jaschek
+3047 Goethe
+3186 Manuilova
+3266 Bernardus
+3758 Karttunen
+4094 Aoshima
+4148 McCartney
+4252 Godwin
+4917 Yurilvovia
+5043 Zadornov
+5459 Saraburger
+5557 Chimikeppuko
+5609 Stroncone
+5835 Mainfranken
+5964 Johnjunkins
+6168 Isnello
+6169 Sashakrot
+6582 Flagsymphony
+6739 Tarendo
+7128 Misawa
+7597 Shigemi
+7731
+8055 Arnim
+8170
+8185
+8429
+8774 Viridis
+10114 Greifswald
+10316 Williamturner
+10420
+10564
+10631 Koppes
+10656 Albrecht
+11147 Delmas
+11568
+12753 Povenmire
+15688
+15811 Nusslein-Volhard
+16035 Sasandford
+16081
+16270
+16358 Plesetsk
+16720
+16964
+17137
+18900
+20389 Imkedepater
+20489 Lissauer
+20675
+20740 Semery
+21021
+21216
+23707 Chambliss
+25532
+25982
+26724
+31790
+31879
+33732
+36741
+48165
+55946
+1993 Guacolda
+2360 Volgo-Don
+2762 Fowler
+3321 Dasha
+4187 Shulnazaria
+4188 Kitezh
+4398 Chiara
+5379 Abehiroshi
+5416 Estremadoyro
+5431 Maxinehelin
+5613 Donskoj
+5662 Wendycalvin
+5785 Fulton
+6191 Eades
+6510 Tarry
+6606 Makino
+6868 Seiyauyeda
+6950 Simonek
+7035 Gomi
+7838 Feliceierman
+8333 Medina
+8501 Wachholz
+8517
+8586 Epops
+8619
+8839 Novichkova
+8995 Rachelstevenson
+9859 Van Lierde
+10098 Jaymiematthews
+10708 Richardspalding
+10890
+11163 Milesovka
+11409 Horkheimer
+11717
+12113 Hollows
+12249 Hannorein
+12307
+13224 Takamatsuda
+13228
+13289
+14241
+14465
+15143
+15426
+16689 Vistula
+17308
+17485
+17519 Pritsak
+18148 Bellier
+18831
+19712
+20745 Sylvainlodiot
+24497
+26610
+28388
+29529
+30517
+31267 Kuldiga
+31610
+32222 Charlesvest
+32353
+32385
+32486 Leospohl
+34668
+36198
+40227 Tahiti
+41397
+45602
+47219 Heatherkoehler
+48475
+49367
+60042
+77895
+92233
+1492 Oppolzer
+1982 Cline
+2139 Makharadze
+2316 Jo-Ann
+2447 Kronstadt
+2784 Domeyko
+3281 Maupertuis
+3527 McCord
+3885 Bogorodskij
+3913 Chemin
+3993 Sorm
+4000 Hipparchus
+4040 Purcell
+4694 Festou
+4766 Malin
+5129 Groom
+5196 Bustelli
+5486
+5695 Remillieux
+5754
+5811 Keck
+5842 Cancelli
+6011 Tozzi
+6028
+6583 Destinn
+6653 Feininger
+6821 Ranevskaya
+7137 Ageo
+7554 Johnspencer
+7807 Grier
+8073 Johnharmon
+8700 Gevaert
+8962 Noctua
+9166
+9709 Chrisnell
+10500 Nishi-koen
+10920
+11048
+11235
+11890
+13291
+14038
+14204
+14705
+14889
+16126
+17194
+20409 Joeychatelain
+20765 Yifeijiao
+21018
+26594
+27189
+28022
+28261
+28913
+29189 Udinsk
+29423
+29865
+29877
+31296 Matthewclement
+33719
+33796
+34060
+35175
+35630
+42273
+46442 Keithtritton
+59909
+60186 Las Cruces
+63087
+63249
+66048
+71547
+73429
+1948 Kampala
+2024 McLaughlin
+2298 Cindijon
+2341 Aoluta
+2432 Soomana
+2777 Shukshin
+2880 Nihondaira
+3426 Seki
+3613 Kunlun
+3711 Ellensburg
+3738 Ots
+3825 Nurnberg
+4020 Dominique
+4242 Brecher
+4395 Danbritt
+4523 MIT
+4608 Wodehouse
+4645 Tentaikojo
+4726 Federer
+4814 Casacci
+5142 Okutama
+5414 Sokolov
+5607
+6129 Demokritos
+6385 Martindavid
+6390 Hirabayashi
+6530 Adry
+6555
+6678 Seurat
+7142 Spinoza
+7392 Kowalski
+7652
+8202 Gooley
+8400 Tomizo
+8469
+8865 Yakiimo
+9042
+9855 Thomasdick
+9967 Awanoyumi
+10391
+11104 Airion
+13023
+13390 Bouska
+13917 Correggia
+14931
+16439 Yamehoshinokawa
+16507 Fuuren
+17296
+19898
+20490 Longobardo
+21366
+21578 Davidgillette
+25755
+26387
+28949
+30346
+32412
+34414 MacLennan
+34868
+39301
+40165
+40207
+45875
+47608
+51919
+76831
+99877
+831 Stateira
+1273 Helma
+3382 Cassidy
+3437 Kapitsa
+3842 Harlansmith
+3982 Kastel'
+4067 Mikhel'son
+4120 Denoyelle
+4166 Pontryagin
+4533 Orth
+4737 Kiladze
+5876
+5935 Ostankino
+6080 Lugmair
+6147 Straub
+6150 Neukum
+6327 Tijn
+7194 Susanrose
+8346
+8850 Bignonia
+8906 Yano
+8910
+9759
+10045 Dorarussell
+10296 Rominadisisto
+10759
+10808 Digerrojr
+11303
+11921 Mitamasahiro
+12129
+12359 Cajigal
+12983 Mattcox
+14617 Lasvergnas
+14789 GAISH
+15110
+15117
+15172
+15551 Paddock
+16054
+16788 Alyssarose
+16953 Besicovitch
+17135
+17152
+17370
+18049
+18677
+19515
+19681
+20402
+21583 Caropietsch
+24414 Anzhenhosp
+24510
+26565
+28041
+28754
+29918
+31341
+32244
+33724
+33821
+34532
+44549
+47786 Michaelleinbach
+48842 Alexmazzanti
+49965
+51920
+51965
+55183
+88094
+1781 Van Biesbroeck
+1798 Watts
+2359 Debehogne
+2380 Heilongjiang
+2676 Aarhus
+2766 Leeuwenhoek
+3029 Sanders
+3035 Chambers
+3087 Beatrice Tinsley
+3234 Hergiani
+3600 Archimedes
+3837 Carr
+3951 Zichichi
+3986 Rozhkovskij
+4283 Stoffler
+4585 Ainonai
+4846 Tuthmosis
+4850 Palestrina
+4892 Chrispollas
+5260 Philveron
+5467
+6119 Hjorth
+6194 Denali
+6732
+7056 Kierkegaard
+7165 Pendleton
+7396 Rosa-Brusin
+7578 Georgbohm
+9171 Carolyndiane
+9675
+9963 Sandage
+10179 Ishigaki
+10357
+10944
+11064 Dogen
+11191 Paskvic
+12044 Fabbri
+13030
+13326 Ferri
+13772 Livius
+15953
+15980
+16528 Terakado
+16791
+17206
+17276
+17730
+18724
+18743
+19001
+19366 Sudingqiang
+19918 Stavby
+20867
+21996
+22069
+22680
+24417
+24433
+27321
+27788
+29546
+30434
+31097 Nucciomula
+31300
+31361
+32479
+33017 Wronski
+42284
+44295
+44892
+47678
+49389
+52743
+69014
+73457
+1942 Jablunka
+2073 Janacek
+2261 Keeler
+2485 Scheffler
+2874 Jim Young
+3294 Carlvesely
+3295 Murakami
+3403 Tammy
+3533 Toyota
+3673 Levy
+4150 Starr
+4294 Horatius
+4454 Kumiko
+4624 Stefani
+4727 Ravel
+4809 Robertball
+5452
+5706 Finkelstein
+5965 Meisel
+5998 Sitensky
+6014 Chribrenmark
+6152 Empedocles
+6824 Mallory
+6858
+7038 Tokorozawa
+7222 Alekperov
+7348
+8187 Akiramisawa
+9193 Geoffreycopland
+9201
+11106
+11146 Kirigamine
+12098
+12531
+12536
+13441 Janmerlin
+14818 Mindeli
+15480
+16819
+17618
+17834
+17863
+18369
+18404 Kenichi
+19736
+20378 Graykowski
+20640
+20721
+20767 Younkiljung
+20816
+20825
+21055
+21373
+23617 Duna
+24413 Britneyschmidt
+26603
+29251 Hosokawa
+29869 Chiarabarbara
+30501
+31148
+33008 Tatematsu
+35165 Quebec
+38909
+39305
+41344
+43592
+45020
+45566
+48832
+51761
+52550
+54630
+55059
+56768
+74538
+77878
+77884
+1045 Michela
+1883 Rimito
+1933 Tinchen
+2641 Lipschutz
+2719 Suzhou
+2820 Iisalmi
+2870 Haupt
+3221 Changshi
+3448 Narbut
+3580 Avery
+3765 Texereau
+3795 Nigel
+3956 Caspar
+3983 Sakiko
+3998 Tezuka
+5523 Luminet
+6496 Kazuko
+6645 Arcetri
+6934
+7000 Curie
+7055 Fabiopagan
+7109 Heine
+7314 Pevsner
+7354 Ishiguro
+7562 Kagiroino-Oka
+7711 Rip
+7791 Ebicykl
+7821
+7924 Simbirsk
+7969
+7996 Vedernikov
+8049 Janvier
+8052 Novalis
+8641
+8682 Kraklingbo
+8762 Hiaticula
+9015 Coe
+9384 Aransio
+9660 Brucewillis
+11014 Svatopluk
+11250
+12377
+12908 Yagudina
+13505
+14308 Hardeman
+14658
+15123
+15408
+16450 Messerschmidt
+16663
+17157
+17432
+17645 Inarimori
+17780
+17989
+18053
+19034 Santorini
+19503
+21757
+22291 Heitifer
+23967
+24101 Cassini
+24431
+24512
+24779 Presque Isle
+25893 Sugihara
+26117
+26792 Pintado
+26853
+26919 Shoichimiyata
+28282
+28899
+31205
+31656
+31717
+33903 Youssefmoulane
+34674
+35130
+38830 Biets
+43199
+44525
+59050
+74415
+77682
+82044
+1657 Roemera
+1733 Silke
+1856 Ruzena
+1931 Capek
+1935 Lucerna
+2221 Chilton
+2438 Oleshko
+2529 Rockwell Kent
+2733 Hamina
+2807 Karl Marx
+3119 Dobronravin
+3154 Grant
+3872 Akirafujii
+4017 Disneya
+4214 Veralynn
+4633 Marinbica
+4658 Gavrilov
+4968 Suzamur
+5040 Rabinowitz
+5090 Wyeth
+5404 Uemura
+5419 Benua
+5582
+5794 Irmina
+6255 Kuma
+6399 Harada
+6535 Archipenko
+6544 Stevendick
+6826 Lavoisier
+7050 Shanekelly
+7521 Wylezalek
+7765
+7828 Noriyositosi
+8283 Edinburgh
+9080 Takayanagi
+10033 Bodewits
+10225
+10994 Fouchard
+11393
+12064 Guiraudon
+12315
+12384 Luigimartella
+12819 Susumutakahasi
+13489 Dmitrienko
+13618
+14936
+15272
+15373
+15454
+15694
+15878
+15952
+16541
+16725 Toudono
+17427 Poe
+18479
+19953 Takeo
+19979
+20110
+20350 Georgebrydon
+21368 Shiodayama
+22016
+22017
+22068
+22440 Bangsgaard
+22720
+22796
+23687
+24362
+24455 Kanuchova
+26485 Edwinpost
+27148
+28008
+29433
+30955 Weiser
+33301
+33302
+34309
+35002
+36272
+39213
+41351
+43807
+47136
+54418
+56998
+62760
+84930
+88253
+105553
+1377 Roberbauxa
+1448 Lindbladia
+1661 Granule
+2166 Handahl
+2286 Fesenkov
+2532 Sutton
+2873 Binzel
+3485 Barucci
+3573 Holmberg
+3576 Galina
+3643 Tienchanglin
+4474 Proust
+4647 Syuji
+5204 Herakleitos
+5628 Preussen
+5927 Krogh
+6458 Nouda
+6488 Drebach
+6514 Torahiko
+6813 Amandahendrix
+6914 Becquerel
+7077 Shermanschultz
+7244 Villa-Lobos
+7323 Robersomma
+7535
+7793 Mutlu-Pakdil
+7952
+8312
+9153 Chikurinji
+9312
+9772
+10004 Igormakarov
+10118 Jiwu
+10562
+11295 Gustaflarsson
+11352 Koldewey
+11903
+11931
+13005 Stankonyukhov
+13537
+13915 Yalow
+14127
+14249
+14713
+15085
+15165
+16134
+16160
+16457
+16513 Vasks
+17530
+17540
+17872
+19705
+19763 Klimesh
+19845
+23898 Takir
+23936
+23959
+25847
+26373
+26793 Bolshoi
+29870
+31284
+31743
+32248
+33256
+34439
+35454
+35534 Clementfeller
+35627
+41396
+42229
+43110
+46925 Bradyharan
+47112
+51244
+53402
+59840
+76750
+80076
+83046
+86140
+1697 Koskenniemi
+2001 Einstein
+2200 Pasadena
+2609 Kiril-Metodi
+3068 Khanina
+3459 Bodil
+3594 Scotti
+3922 Heather
+4383 Suruga
+4524 Barklajdetolli
+4562 Poleungkuk
+4992 Kalman
+5206 Kodomonomori
+5250 Jas
+5331 Erimomisaki
+5518 Mariobotta
+5776
+5918
+5986 Xenophon
+5995 Saint-Aignan
+6378
+6403 Steverin
+6719 Gallaj
+6783 Gulyaev
+6912 Grimm
+7099 Feuerbach
+7114 Weinek
+7463 Oukawamine
+7864 Borucki
+8171 Stauffenberg
+8182 Akita
+8204 Takabatake
+8356 Wadhwa
+9306 Pittosporum
+9534
+9806
+11653
+12135 Terlingen
+12362 Mumuryk
+12391 Ecoadachi
+12764
+12809
+13146 Yuriko
+13358 Revelle
+13377
+14263
+14476
+14822
+15967 Clairearmstrong
+16768
+17133
+17620
+17644
+17668
+19755
+20524 Bustersikes
+21787
+22050
+22476
+24404
+26604 Ensign
+27360
+31864
+36188
+44217 Whittle
+45119
+45378
+46590 Akabeko
+49623
+54094
+54628
+59767
+59998
+78242
+82805
+2031 BAM
+2537 Gilmore
+2604 Marshak
+2714 Matti
+2795 Lepage
+2887 Krinov
+3229 Solnhofen
+3531 Cruikshank
+3555 Miyasaka
+4141 Nintanlena
+4160 Sabrina-John
+4479 Charlieparker
+4510 Shawna
+4861 Nemirovskij
+4862 Loke
+5045 Hoyin
+5082 Nihonsyoki
+5712 Funke
+6221 Ducentesima
+7136 Yokohasuo
+7762
+7847 Mattiaorsi
+7913 Parfenov
+8205 Van Dijck
+8227
+8821
+9278 Matera
+9646
+9968 Serpe
+10222 Klotz
+10711 Pskov
+10772
+10946 Guyidong
+11933 Himuka
+12396 Amyphillips
+14201
+14664 Vandervelden
+15499 Cloyd
+15712
+16557
+17615 Takeomasaru
+17855 Geffert
+18050
+18666
+19665
+20747 Tanialepivert
+21047 Hodierna
+21542 Kennajeannet
+21930
+22116
+23072
+23100
+23405 Nisyros
+23543 Saiki
+23941
+25745 Schimmelpenninck
+26561
+27217 Mattieharrington
+28368
+28490
+29917
+29926
+31319 Vespucci
+31788
+33214
+33786
+34287
+36081
+36227
+36262
+51930
+66803
+91776
+117288
+1355 Magoeba
+1706 Dieckvoss
+2287 Kalmykia
+2370 van Altena
+2876 Aeschylus
+3190 Aposhanskij
+3484 Neugebauer
+3630 Lubomir
+4406 Mahler
+4408 Zlata Koruna
+4442 Garcia
+4565 Grossman
+4630 Chaonis
+4838 Billmclaughlin
+4854 Edscott
+4877 Humboldt
+4945 Ikenozenni
+5772 Johnlambert
+5858 Borovitskia
+6082 Timiryazev
+6782
+6800 Saragamine
+6828 Elbsteel
+6903
+7346 Boulanger
+8449 Maslovets
+8534 Knutsson
+8868 Hjorter
+9022 Drake
+9401
+10734 Wieck
+11987 Yonematsu
+12045 Klein
+12759 Joule
+12890
+13317
+13649
+13918 Tsukinada
+14105 Nakadai
+14203 Hocking
+14544 Ericjones
+14867
+15831
+16243 Rosenbauer
+16522 Tell
+17437 Stekene
+18683
+18716
+18984 Olathe
+19671
+19743
+20612
+22071
+22101
+23303
+23455 Fumi
+24688
+26625
+27158 Benedetti-Rossi
+27743
+27922 Mascheroni
+28036
+28190
+28192
+29200
+29492
+29919
+29957
+32534
+34715
+35961
+45403
+67182
+1414 Jerome
+2033 Basilea
+2082 Galahad
+2437 Amnestia
+2479 Sodankyla
+2671 Abkhazia
+3301 Jansje
+3314 Beals
+3351 Smith
+3862 Agekian
+4184 Berdyayev
+4261 Gekko
+4496 Kamimachi
+5536 Honeycutt
+5599
+5809 Kulibin
+5831 Dizzy
+6135 Billowen
+6287 Lenham
+6930
+6958
+7565 Zipfel
+7601
+7792
+7827
+7935 Beppefenoglio
+8025 Forrestpeterson
+8104 Kumamori
+8181 Rossini
+8372
+8420 Angrogna
+8518
+8693 Matsuki
+8991 Solidarity
+9040 Flacourtia
+9195
+9362 Miyajima
+9558
+10384
+10809 Majsterrojr
+11103 Miekerouppe
+11213
+12209 Jennalynn
+12625 Koopman
+12838 Adamsmith
+14555 Shinohara
+14648
+15207
+15303 Hatoyamamachi
+15489
+16037 Sheehan
+16445 Klimt
+17019 Aldo
+17112
+18993
+19278
+19684
+19715 Basodino
+20423 Juanluisrizos
+20607 Vernazza
+22955 Tibees
+24100
+24437
+25310
+25399 Vonnegut
+29898 Richardnugent
+31816
+32257
+32348
+34767
+38507
+41345
+46299
+49598
+51854
+51888
+52724
+67779
+68014
+78809
+2029 Binomi
+2864 Soderblom
+3863 Gilyarovskij
+4177 Kohman
+4385 Elsasser
+4433 Goldstone
+4666 Dietz
+4801 Ohre
+5110 Belgirate
+5188 Paine
+5515 Naderi
+5893 Coltrane
+6522 Aci
+6533 Giuseppina
+6883 Hiuchigatake
+6952 Niccolo
+7081 Ludibunda
+7176 Kuniji
+7179 Gassendi
+7182 Robinvaughan
+7502 Arakida
+7607 Billmerline
+7684 Marioferrero
+7922 Violalaurenti
+8084 Dallas
+8242 Joshemery
+8375 Kenzokohno
+8591 Excubitor
+8681 Burs
+8735 Yoshiosakai
+8833 Acer
+9227 Ashida
+10627 Ookuninushi
+11852 Shoumen
+12116
+13809
+14327 Lemke
+14995 Archytas
+15114
+16033
+16213
+16279
+16630
+16918
+17168
+17219 Gianninoto
+17569
+17838
+18295 Borispetrov
+19081 Mravinskij
+19220
+20060 Johannforster
+20365
+20714
+20885
+22043
+22629
+22864
+25792
+25800 Glukhovsky
+27394
+29470 Higgs
+31554
+31668
+32254
+32591
+33579
+33639
+33788
+34369
+35657
+43503
+49483
+51254
+88161
+145426
+1290 Albertine
+1696 Nurmela
+2087 Kochera
+2265 Verbaandert
+2388 Gaze
+2751 Campbell
+2868 Upupa
+3031 Houston
+3284 Niebuhr
+3306 Byron
+3611 Dabu
+3629 Lebedinskij
+4237 Raushenbakh
+4538 Vishyanand
+5079 Brubeck
+5418 Joyce
+5429
+5442 Drossart
+5466 Makibi
+5598 Carlmurray
+5703 Hevelius
+5903
+6418 Hanamigahara
+6704
+6833
+6972 Helvetius
+7415 Susumuimoto
+7763 Crabeels
+8146 Jimbell
+8295 Toshifukushima
+8390
+8539 Laban
+8614 Svedhem
+8932 Nagatomo
+10037 Raypickard
+10065 Greglisk
+11199
+11208
+11271
+11368
+12756
+14192
+14208
+14269
+14271
+14651
+14660
+14836 Maxfrisch
+15096
+15487
+15590
+15738
+16139
+16708
+17623
+18852
+20225 Petrunin
+20410 Joosangyou
+20732 Snedeker
+21041 Wangjinsong
+21353
+21831
+23695
+26219
+26599
+26636 Ericabroman
+27174
+29582
+31733
+32444
+41278
+43800
+44550
+47078 Llebaria
+53331
+59950
+66770
+71193
+98935
+2026 Cottrell
+2080 Jihlava
+2229 Mezzarco
+2693 Yan'an
+2849 Shklovskij
+2961 Katsurahama
+2989 Imago
+3449 Abell
+3477 Kazbegi
+3680 Sasha
+3996 Fugaku
+4036 Whitehouse
+4372 Quincy
+4676 Uedaseiji
+4773 Hayakawa
+5069 Tokeidai
+5329 Decaro
+5611
+5800 Pollock
+5898
+5941 Valencia
+6009 Yuzuruyoshii
+6093 Makoto
+7083 Kant
+7110 Johnpearse
+7412 Linnaeus
+7459 Gilbertofranco
+7559 Kirstinemeyer
+8156 Tsukada
+8659
+8911 Kawaguchijun
+9264
+9532 Abramenko
+10144 Bernardbigot
+10226 Seishika
+10257 Garecynthia
+11022 Serio
+11063 Poynting
+11129 Hayachine
+11441 Anadiego
+12436
+12820 Robinwilliams
+13401
+13942 Shiratakihime
+14036 Yasuhirotoyama
+14259
+16036 Moroz
+16144 Korsten
+16206
+16447 Vauban
+17110
+17594
+19133
+19407 Standing Bear
+20134 Yeqisun
+21573
+21961
+22673
+22728
+23080
+24229
+24391
+24749 Grebel
+26568
+27792 Fridakahlo
+29411
+31306
+33284
+34116
+40120
+40959
+41360
+42068
+42744
+45856
+46436
+51917
+60395
+69980
+76810
+1974 Caupolican
+1978 Patrice
+2006 Polonskaya
+2189 Zaragoza
+2680 Mateo
+2867 Steins
+3513 Quqinyue
+3699 Milbourn
+4028 Pancratz
+4225 Hobart
+4635 Rimbaud
+5409 Saale
+5524 Lecacheux
+5759 Zoshchenko
+5807 Mshatka
+5847 Wakiya
+6155 Yokosugano
+6308 Ebisuzaki
+6492
+6740 Goff
+6951
+6981 Chirman
+7294 Barbaraakey
+7603 Salopia
+8159 Fukuoka
+8234 Nobeoka
+8946 Yoshimitsu
+10625
+11069 Bellqvist
+12250
+13061
+13560 La Perouse
+13749
+14515 Koichisato
+14702 Benclark
+14781
+15925 Rokycany
+16010
+16940
+16963
+17261
+17796
+18114 Rosenbush
+18921
+19274
+19359
+19495 Terentyeva
+20502 Madeira
+20712 Shashiganesh
+21550 Laviolette
+21584 Polepeddi
+21888 Durech
+22691
+23141
+23946 Marcelleroux
+25731
+28033
+28059 Kiliaan
+29526
+29891
+31090
+32899 Knigge
+35605
+36030
+37187
+37590
+41358
+43087 Castegna
+44515
+50403
+51924
+52751
+56324
+62193
+65693
+68922
+77743
+85716
+827 Wolfiana
+1899 Crommelin
+2083 Smither
+2794 Kulik
+2930 Euripides
+3566 Levitan
+4307 Cherepashchuk
+4790 Petrpravec
+4926 Smoktunovskij
+5625 Jamesferguson
+5657 Groombridge
+5760 Mittlefehldt
+5853
+6188 Robertpepin
+6409
+6648
+6688 Donmccarthy
+6784 Bogatikov
+6915
+7052 Octaviabutler
+7133 Kasahara
+7186 Tomioka
+7549 Woodard
+7623 Stamitz
+8229 Kozelsky
+8512
+9093 Sorada
+9098 Toshihiko
+9444
+9738
+9864
+10187
+10628 Feuerbacher
+10929 Chenfangyun
+11427 Willemkolff
+12282 Crombecq
+12532
+12551
+12962
+13420
+13565 Yotakanashi
+13856
+14712
+15735 Andakerkhoven
+16170
+16346
+16847 Sanpoloamosciano
+16878 Tombickler
+17349
+18429
+18842
+20133
+20960 Weratschnig
+20963 Pisarenko
+21164
+21224
+21561 Masterman
+22045
+23103
+24428
+28018
+29218
+29244 Van Damme
+29580
+29903
+33228
+37977
+41298
+42250
+45671
+47676
+49351
+50545
+51349
+53420
+57034
+58721
+59795
+60266
+62036
+62269
+65244 Ianwong
+2580 Smilevskia
+2633 Bishop
+2841 Puijo
+2843 Yeti
+2881 Meiden
+3014 Huangsushu
+3268 De Sanctis
+3897 Louhi
+4639 Minox
+4875 Ingalls
+5503
+5856 Peluk
+6060 Doudleby
+6467 Prilepina
+7359 Messier
+7405
+7639 Offutt
+7772
+7926
+8453 Flaviataldini
+8475 Vsevoivanov
+9327 Duerbeck
+9540 Mikhalkov
+9672 Rosenbergerezek
+9845 Okamuraosamu
+10228
+10418
+10593 Susannesandra
+11309 Malus
+11481 Znannya
+11585 Orlandelassus
+11613
+11951 Marcoschioppa
+12567 Herreweghe
+12574 LONEOS
+12889
+13367 Jiri
+14113
+14918 Gonzalezalegre
+15090
+15302
+16184
+16498 Passau
+17209
+17284
+17812
+18616
+18723
+18813
+18845 Cichocki
+19737
+20515
+21107
+21194
+22086
+22719 Nakadori
+23899 Kornos
+25303
+25535
+26520
+26854
+26985
+32455
+33297
+34052
+34502
+34903
+35109
+35324 Orlandi
+38067
+40197
+41354
+42299
+44538
+44561
+45366
+49556
+51796
+59112
+65374
+66985
+67154
+67255
+70897
+71195
+73506
+87235
+1759 Kienle
+2276 Warck
+2313 Aruna
+2581 Radegast
+2583 Fatyanov
+2709 Sagan
+2973 Paola
+3807 Pagels
+4098 Thraen
+4463 Marschwarzschild
+4541 Mizuno
+4619 Polyakhova
+4774 Hobetsu
+4920 Gromov
+4997 Ksana
+5473 Yamanashi
+5484 Inoda
+5888 Ruders
+6404 Vanavara
+6596 Bittner
+6694
+6814 Steffl
+6990 Toya
+6994
+7342 Uchinoura
+7344 Summerfield
+8500 Hori
+8717 Richviktorov
+8844
+8994 Kashkashian
+9330
+10413 Pansecchi
+10594
+11356 Chuckjones
+11478
+11899 Weill
+12750 Berthollet
+12911 Goodhue
+14006 Sakamotofumio
+14238 d'Artagnan
+15071 Hallerstein
+15941 Stevegauthier
+17146
+17846
+17857 Hsieh
+18793
+19170
+19650
+19727 Allen
+20096 Shiraishiakihiko
+20645 Ryderstrauss
+21160 Saveriolombardi
+22087
+23278
+24605 Tsykalyuk
+25789
+25797
+26128
+26646
+27708
+27802
+28279
+29588
+29863
+32542
+33729
+34839
+41316
+41680
+45300 Thewrewk
+45680
+50684
+51298
+52713
+67193
+68287
+68933
+73983
+76672
+82043
+86435
+2723 Gorshkov
+3105 Stumpff
+3153 Lincoln
+3233 Krisbarons
+3567 Alvema
+3665 Fitzgerald
+3698 Manning
+3718 Dunbar
+3941 Haydn
+4244 Zakharchenko
+4289 Biwako
+4915 Solzhenitsyn
+5502 Brashear
+5916 van der Woude
+6337 Shiota
+6710 Apostel
+8118
+9427 Righini
+9451
+9747
+10042 Budstewart
+10077 Raykoenig
+10263 Vadimsimona
+10587 Strindberg
+10624
+10642 Charmaine
+11590
+12563
+13118 La Harpe
+13842
+14193
+14845 Hegel
+15037 Chassagne
+15605
+16494 Oka
+18864
+19010
+19287 Paronelli
+19670
+20057 Fabiorubeo
+20751 Tomnordheim
+20805
+24827 Maryphil
+25185
+26516
+26816
+27010
+28391
+31540
+34371
+35986
+38276
+38709
+45381
+49633
+51103
+54521 Aladdin
+68280
+73418
+88237
+1195 Orangia
+1983 Bok
+2279 Barto
+2584 Turkmenia
+2935 Naerum
+2942 Cordie
+3744 Horn-d'Arturo
+3797 Ching-Sung Yu
+3827 Zdenekhorsky
+4412 Chephren
+4539 Miyagino
+4985 Fitzsimmons
+5679 Akkado
+5806 Archieroy
+5877 Toshimaihara
+6643 Morikubo
+6976 Kanatsu
+7180
+7370 Krasnogolovets
+7430 Kogure
+7624 Gluck
+7923 Chyba
+8080 Intel
+8314 Tsuji
+8388
+8511
+8746
+8871 Svanberg
+8907 Takaji
+9117 Aude
+9332
+10031 Vladarnolda
+10119 Remarque
+10442 Biezenzo
+10826
+11786 Bakhchivandji
+11844 Ostwald
+11946 Bayle
+12248 Russellcarpenter
+12363 Marinmarais
+13041
+13382
+13556
+13690 Lesleymartin
+14069 Krasheninnikov
+14659 Gregoriana
+14723
+15191
+15943
+15974
+16458
+16886
+17627 Humptydumpty
+17862
+18815
+18936
+19150
+19469
+20226
+23708
+28966 Yuyingshih
+31459
+31646
+32456
+33166
+33296 Jennylarson
+34368
+34572
+36222
+38412
+38535
+39834
+43931 Yoshimi
+48823
+49671
+49900
+50864
+52016
+52677
+54657
+68147
+76312
+1324 Knysna
+1822 Waterman
+2134 Dennispalm
+2640 Hallstrom
+2812 Scaltriti
+2886 Tinkaping
+3090 Tjossem
+3488 Brahic
+3541 Graham
+3648 Raffinetti
+3849 Incidentia
+4265 Kani
+4334 Foo
+4362 Carlisle
+4492 Debussy
+5096 Luzin
+5137 Frevert
+6153 Hershey
+6336 Dodo
+6365 Nickschneider
+6495
+6867 Kuwano
+7209 Cyrus
+7431 Jettaguilar
+7443 Tsumura
+7880
+8100 Nobeyama
+8499
+8513
+8826 Corneville
+9078
+9107 Narukospa
+9503 Agrawain
+9506 Telramund
+9952
+10039 Keet Seel
+10260 Stellaseitz
+10414
+10930 Jinyong
+11175
+11196 Michanikos
+11766 Fredseares
+11780 Thunder Bay
+12922
+13019
+13330 Dondavis
+13531 Weizsacker
+13962 Delambre
+14206 Sehnal
+14232 Curtismiller
+14562
+15752 Eluard
+15963 Koeberl
+16833
+17158
+17754
+18205 Camarca
+18405
+18482
+19030
+20525
+21015 Shigenari
+21238 Panarea
+21792
+22135
+23304
+23448 Yasudatakeshi
+24014
+24195
+26095
+26818
+26830
+27418
+28371
+29199 Himeji
+29515
+31450 Stevepreston
+31685
+31703
+31799
+32209
+32246
+32526
+32896
+33310
+33820
+34348
+34384
+36273
+48830
+51997
+54906
+63118
+67037
+69930
+72667
+76646
+86385
+1480 Aunus
+1513 Matra
+1526 Mikkeli
+2540 Blok
+2665 Schrutka
+3590 Holst
+3646 Aduatiques
+3823 Yorii
+4360 Xuyi
+4434 Nikulin
+4606 Saheki
+4651 Wongkwancheng
+5007 Keay
+5470 Kurtlindstrom
+6162 Prokhorov
+6206 Corradolamberti
+6227 Alanrubin
+6649 Yokotatakao
+7285 Seggewiss
+7528 Huskvarna
+7595 Vaxjo
+8203 Jogolehmann
+8231 Tetsujiyamada
+8945 Cavaradossi
+9003 Ralphmilliken
+9838 Falz-Fein
+9999 Wiles
+10597
+11550
+11607
+11995
+12560
+13007
+13276
+13304
+14361 Boscovich
+14716
+15318 Innsbruck
+15709
+15931
+16061
+16210
+16514 Stevelia
+17207
+17804
+17845
+18226
+19284
+19804
+19921
+20020 Mipach
+20426 Fridlund
+22176
+22275 Barentsen
+23443 Kikwaya
+23972
+24808 Iwanaguchi
+26229
+26364
+26989
+27153
+27709 Orenburg
+27990
+28362
+29513
+30072
+31932
+32436 Eranofek
+33718
+33733
+36187 Travisbarman
+40157
+41185
+41363
+41545
+42701
+43014
+46616
+47692
+47918
+48447 Hingley
+51874 Alessiosquilloni
+55420
+56325
+62408
+72825
+95957
+1435 Garlena
+1976 Kaverin
+2150 Nyctimene
+2351 O'Higgins
+2798 Vergilius
+3220 Murayama
+3292 Sather
+3964 Danilevskij
+3968 Koptelov
+4022 Nonna
+4031 Mueller
+4123 Tarsila
+4137 Crabtree
+4199 Andreev
+4710 Wade
+4720 Tottori
+4778 Fuss
+5352 Fujita
+5355 Akihiro
+5517 Johnerogers
+5608 Olmos
+6111 Davemckay
+6300 Hosamu
+6473 Winkler
+6786 Doudantsutsuji
+6805 Abstracta
+6832 Kawabata
+7022
+7279 Hagfors
+7347
+7378 Herbertpalme
+7583 Rosegger
+7599 Munari
+7679 Asiago
+7715 Leonidarosino
+7750 McEwen
+7881 Schieferdecker
+8117 Yuanlongping
+8290
+8403 Minorushimizu
+8520
+8643 Quercus
+8698 Bertilpettersson
+8741 Suzukisuzuko
+8755 Querquedula
+8862 Takayukiota
+8940 Yakushimaru
+9164 Colbert
+9208 Takanotoshi
+9252 Goddard
+9837 Jerryhorow
+9888
+10006 Sessai
+10120 Ypres
+10569 Kinoshitamasao
+10716 Olivermorton
+10807 Uggarde
+10935
+10998
+11508 Stolte
+11700
+11801 Frigeri
+12096
+12492 Tanais
+12550
+12789 Salvadoraguirre
+12892
+13009 Voloshchuk
+13322
+13342
+13619
+13837
+14553
+14722
+14725
+15100
+15292
+15676 Almoisheev
+16551
+16713 Airashi
+16885
+18036
+18093
+18640
+19283
+19651
+21017
+21152
+21222
+22053
+23711
+23918
+24237
+24439 Yanney
+25572
+25844
+25879
+26363
+26378
+27064
+27557
+27669
+27730
+27759
+28138
+28304
+28369
+28932 Izidoro
+29821
+30915
+30981
+31020 Skarupa
+32303
+32361
+34480
+40097
+40661
+40738
+41444
+42190
+42797
+43114
+45453
+45653
+47073
+49463
+53364
+54423
+57655
+66003
+69294
+92272
+101890
+102492
+111743
+1218 Aster
+2446 Lunacharsky
+2586 Matson
+2639 Planman
+2823 van der Laan
+2949 Kaverznev
+3455 Kristensen
+3583 Burdett
+3973 Ogilvie
+4430 Govorukhin
+4610 Kajov
+4742 Caliumi
+4869 Piotrovsky
+4943 Lac d'Orient
+5046 Carletonmoore
+5549 Bobstefanik
+5672 Libby
+5956 d'Alembert
+5978 Kaminokuni
+6048
+6276 Kurohone
+6772
+7329 Bettadotto
+7853 Confucius
+8197 Mizunohiroshi
+8965 Citrinella
+9310
+9611 Anouck
+10865 Thelmaruby
+11465 Fulvio
+11699
+12050 Humecronyn
+12284 Pohl
+12767
+12884
+13423 Bobwoolley
+13582 Tominari
+14070
+14494
+14548
+14685
+14796 Emmabullock
+14989 Tutte
+15258 Alfilipenko
+15580
+16579
+18122 Forestamartin
+18841 Hruska
+19333
+20320 Eloypena
+22060
+22464
+23933
+24075
+25842
+25860
+27151
+28188
+28743 Schuitemaker
+28956
+29591
+31315
+32162
+32621 Talcott
+33292
+33802
+34825
+34865
+36203
+37287
+37578
+37669 Haragentaro
+38031
+41310
+43152
+43857 Tanijinzan
+48465
+51332
+54644
+54650
+55940
+57125
+59982
+67059
+92326
+1995 Hajek
+2487 Juhani
+2571 Geisei
+2596 Vainu Bappu
+2637 Bobrovnikoff
+2792 Ponomarev
+2853 Harvill
+3344 Modena
+3528 Counselman
+3644 Kojitaku
+3884 Alferov
+3936 Elst
+3980 Hviezdoslav
+3991 Basilevsky
+4089 Galbraith
+5223 McSween
+5425 Vojtech
+6650 Morimoto
+6708 Bobbievaile
+6755 Solov'yanenko
+6775 Giorgini
+7402
+7813 Anderserikson
+8882 Sakaetamura
+9053 Hamamelis
+9065
+9079 Gesner
+9299 Vinceteri
+9340 Williamholden
+9977 Kentakunimoto
+10332 Defi
+10409
+10449 Takuma
+10536
+11277 Ballard
+11609
+12004
+13145 Cavezzo
+13296
+13354
+13900
+14009
+15077 Edyalge
+15227
+15785 de Villegas
+16285
+16722
+16890
+16892 Vaissiere
+17397
+17738
+17751
+18820
+19504 Vladalekseev
+20717 Shogotachibana
+22731
+22744 Esterantonucci
+26161
+27488
+27736 Ekaterinburg
+29185 Reich
+29949
+31175 Erikafuchs
+31432
+32567
+35649
+36163
+36208
+36225
+36254
+37244
+37623 Valmiera
+40238
+43460
+44530 Horakova
+45467
+45572
+46629
+47061
+51786
+52000
+54293
+54556
+54908
+58042
+65236
+73844
+77679
+91849
+92194
+105339
+1451 Grano
+2154 Underhill
+2468 Repin
+2648 Owa
+2669 Shostakovich
+3060 Delcano
+3172 Hirst
+3279 Solon
+3878 Jyoumon
+4008 Corbin
+4198 Panthera
+4713 Steel
+4753 Phidias
+4839 Daisetsuzan
+5094 Seryozha
+5333 Kanaya
+5380 Sprigg
+5584 Izenberg
+6777 Balakirev
+6829 Charmawidor
+7155
+7211 Xerxes
+7473
+7776 Takeishi
+7856 Viktorbykov
+8006 Tacchini
+8293
+8322 Kononovich
+8909 Ohnishitaka
+9446 Cicero
+9826 Ehrenfreund
+10117 Tanikawa
+11587
+11615 Naoya
+11793 Chujkovia
+11898 Dedeyn
+12540 Picander
+14190 Soldan
+14667
+14715
+14912
+15213
+15314 Stenbergwieser
+16159
+16622
+16909 Miladejager
+16959
+17161
+17279 Jeniferevans
+17829
+18206
+18547
+18690
+18850
+19079 Hernandez
+19610
+19647
+19720
+20680
+20985
+21036 Nakamurayoshi
+21536
+21772
+22119
+23051
+23956
+23969
+25459
+25581
+25631
+25681
+25700
+25835 Tomzega
+29071
+29547 Yurimazzanti
+29951
+29956
+30572
+31178
+31776
+32553
+32791
+34350
+36112
+36145
+36314
+38019 Jeanmariepelt
+39969
+40282
+41405
+42776 Casablanca
+43568
+45068
+45408
+45591
+47105
+47556
+50379
+54342
+111525
+115788
+1441 Bolyai
+2328 Robeson
+2367 Praha
+2736 Ops
+3048 Guangzhou
+3173 McNaught
+3586 Vasnetsov
+4300 Marg Edmondson
+4482 Frerebasile
+5152 Labs
+5202 Charleseliot
+5386 Bajaja
+5768 Pittich
+5837 Hedin
+6128 Lasorda
+6216 San Jose
+6228 Yonezawa
+6284 Borisivanov
+6971 Omogokei
+7205 Sadanori
+7246
+7432
+7630 Yidumduma
+8172
+8334
+8565
+8580 Pinsky
+9112 Hatsulars
+9179 Satchmo
+9877
+9978
+10744 Tsuruta
+10917
+11621 Duccio
+11664 Kashiwagi
+11961
+12568 Kuffner
+12687 de Valory
+13089
+13116 Hortensia
+13376 Dunphy
+13389 Stacey
+14186 Virgiliofos
+14261
+14430
+14450
+15056 Barbaradixon
+15101
+15305
+15545
+15702 Olegkotov
+16332
+16945
+17347
+19732
+20473 Lainey
+21053
+21607 Robel
+23052
+23125
+23876
+24851
+26125
+26158
+26799
+27181
+27395
+27518
+28172
+29156
+29556
+29876
+29925
+29962
+30489
+32331
+32433
+32466
+33778
+38858
+43145
+43218
+44524
+45906
+47828
+51215
+51858
+52740
+53434
+54538
+56996
+86288
+2422 Perovskaya
+3265 Fletcher
+3356 Resnik
+3394 Banno
+4090 Risehvezd
+4147 Lennon
+4256 Kagamigawa
+4356 Marathon
+4404 Enirac
+4520 Dovzhenko
+4599 Rowan
+5087 Emel'yanov
+5485 Kaula
+6211 Tsubame
+6325
+6468 Welzenbach
+6524 Baalke
+6575 Slavov
+6699 Igaueno
+6908 Kunimoto
+7023 Heiankyo
+7120 Davidgavine
+7175 Janegoodall
+7225 Huntress
+7457 Veselov
+7927 Jamiegilmour
+8075 Roero
+8633 Keisukenagao
+8773 Torquilla
+8861 Jenskandler
+8967 Calandra
+9233 Itagijun
+9428 Angelalouise
+9776
+9912 Donizetti
+10052 Nason
+10223 Zashikiwarashi
+10485 Sarahyeomans
+10836
+11389
+12244 Werfel
+13359
+13707
+14175
+14233
+14558 Wangganchang
+15073
+15944
+16003
+16489
+16894
+17827
+18615
+19168
+19687
+19981 Bialystock
+20206 Annewellbrock
+20374 Gomesjunior
+23796
+24013
+24243
+24381
+26076
+27562 Josephmarcus
+27973
+28283
+28360
+29571
+29929
+31723
+31826
+32249
+32369
+32495
+33777
+36173
+38046 Krasnoyarsk
+38578
+40760
+41399
+47334
+47710
+49461
+54562
+56885
+57664
+58877
+65668
+67244
+72872
+78159
+104943
+1151 Ithaka
+1387 Kama
+2322 Kitt Peak
+2383 Bradley
+2473 Heyerdahl
+2883 Barabashov
+3067 Akhmatova
+3085 Donna
+3326 Agafonikov
+3942 Churivannia
+4024 Ronan
+4054 Turnov
+4701 Milani
+4724 Brocken
+4739 Tomahrens
+5044 Shestaka
+5226 Pollack
+5243 Clasien
+5658 Clausbaader
+6005
+6185 Mitsuma
+6397
+6610 Burwitz
+6792 Akiyamatakashi
+6902 Hideoasada
+6926
+7177 Melvyntaylor
+8351
+8445 Novotroitskoe
+8533 Oohira
+8597 Sandvicensis
+8677 Charlier
+8810 Johnmcfarland
+8849 Brighton
+8912 Ohshimatake
+9271 Trimble
+9411 Hitomiyamoto
+9464
+9515 Dubner
+9570
+11157
+11218
+11330
+11455 Richardstarr
+11586
+11993
+12114
+12344 Maryland
+13076
+13356
+14348 Cumming
+14630
+14695
+14700 Johnreid
+14774
+14788
+15137
+15851 Chrisfleming
+16505 Sulzer
+16948
+17721
+17853 Ronaldsayer
+18884
+19689
+19724
+19735
+19955 Holly
+20682
+20685 Sanchez-Cano
+20741 Jeanmichelreess
+21454 Chernoby
+21530 Despiau
+21873 Jindrichuvhradec
+22774
+23167
+25071
+25854
+25871
+26558
+27486
+28060
+28350
+28378
+28815
+28951
+28990 Ariheinze
+29497
+29540
+29942
+30925 Todahiroyuki
+31258
+31626
+32505
+34290
+34427
+34848
+35653
+35684
+36718
+41083
+42775 Bianchini
+48153
+49574
+50746
+51865
+66227
+71472
+77814
+79485 Stevehackett
+81887
+84103
+128059
+1821 Aconcagua
+2484 Parenago
+2508 Alupka
+3777 McCauley
+4684 Bendjoya
+4793 Slessor
+4857 Altgamia
+4882 Divari
+5159 Burbine
+5236 Yoko
+5531 Carolientje
+5690
+5784 Yoron
+6331
+6531 Subashiri
+6836 Paranal
+6906 Johnmills
+7043 Godart
+7184
+7260 Metelli
+7580 Schwabhausen
+7735 Scorzelli
+7845 Mckim
+7873 Boll
+8638
+8656 Cupressus
+8754 Leucorodia
+9205 Eddywally
+9447 Julesbordet
+9576 van der Weyden
+9612 Belgorod
+9630 Castellion
+10350 Spallanzani
+10876
+11222
+11449 Stephwerner
+12487
+12587
+12782 Mauersberger
+12905
+13088 Filipportera
+13429
+13720
+14037 Takakikasahara
+14194
+14260
+14389
+15062
+15761 Schumi
+16200
+16515 Usman'grad
+16572
+16922
+17596
+18105
+18381 Massenet
+19190 Morihiroshi
+19520
+19719 Glasser
+20764 Witasse
+21022 Ike
+21934
+22285
+22712
+22765
+23830
+26851 Sarapul
+27311 Shannongonzales
+28003
+29883
+29908
+30185
+31242
+31485
+31811
+33316
+33812
+35103
+39886
+40223
+47049
+48304
+48784
+51078
+54240
+54674
+66185
+67131
+70050
+115097
+1997 Leverrier
+2093 Genichesk
+2598 Merlin
+2890 Vilyujsk
+3263 Bligh
+3320 Namba
+4092 Tyr
+4154 Rumsey
+4662 Runk
+4982 Bartini
+5164 Mullo
+5173 Stjerneborg
+5474 Gingasen
+5544 Kazakov
+5688 Kleewyck
+5973 Takimoto
+6716 Jacobsen
+6757 Addibischoff
+7569
+8094
+8642 Shawnkerry
+8658
+8872 Ebenum
+10284 Damienlemay
+10340 Jostjahn
+10514 Harlow
+10689 Pinillaalonso
+11408 Zahradnik
+11670 Fountain
+12042 Laques
+12351
+12453
+13416 Berryman
+13566
+13679 Shinanogawa
+14183
+14246
+14346 Zhilyaev
+14495 Kazuakiwatanabe
+14835 Holdridge
+15979
+16040
+16145
+16157 Toastmasters
+16216
+16394
+17067
+17672
+19021
+19130 Tytgat
+19517 Robertocarlos
+19569
+20546 Michaelfruhauf
+20909
+21911
+21999 Disora
+22072
+23143
+23977
+24307
+24951
+25788
+26361
+30541 Delgadillo
+33281
+33795
+34210
+34459
+34854 Paquifrutos
+35558
+35654
+36018
+39263
+39302
+39415 Janeausten
+41080
+41670
+42790
+45069
+45687 Pranverahyseni
+47041
+47826
+48668
+51262
+51286
+53173
+59804 Dickjoyce
+59980 Moza
+69566
+77910
+86297
+91652
+119946
+1752 van Herk
+2779 Mary
+2855 Bastian
+2975 Spahr
+3053 Dresden
+3258 Somnium
+3519 Ambiorix
+3867 Shiretoko
+4030 Archenhold
+4675 Ohboke
+4912 Emilhaury
+5037 Habing
+5103 Divis
+5265 Schadow
+5939 Toshimayeda
+5988 Gorodnitskij
+6012 Williammurdoch
+6703
+6848 Casely-Hayford
+6995 Minoyama
+7062 Meslier
+7477 Conversiluca
+7773 Kyokuchiken
+7902 Hanff
+8110 Heath
+8126 Chanwainam
+8450 Egorov
+9453 Mallorca
+9490 Gosemeijer
+9705 Drummen
+9720 Ulfbirgitta
+9755
+10453 Banzan
+10902 Hebeishida
+11381
+11534
+12304
+13277
+14736
+15716 Narahara
+16046 Gregnorman
+16535
+17016
+19031
+19462 Ulissedini
+20063 Kanakoseki
+20521
+21560 Analyons
+21898
+22412
+22703
+22724 Byatt
+23620
+26354
+26356 Aventini
+26609
+26831
+27867
+27994
+28014
+28320
+28380
+31399 Susorney
+32143
+33272
+33289
+33876
+34036
+35404
+36150
+36587
+37595
+38543
+40235
+41448
+42784
+44506
+44543
+44551
+45585
+48300 Kronk
+49516
+51775
+53247
+54618
+62117
+72783
+73458
+1705 Tapio
+2406 Orelskaya
+2424 Tautenburg
+2527 Gregory
+2773 Brooks
+2828 Iku-Turso
+3225 Hoag
+3381 Mikkola
+3912 Troja
+4238 Audrey
+4255 Spacewatch
+4705 Secchi
+4845 Tsubetsu
+5099 Iainbanks
+5282 Yamatotakeru
+5373 Michaelkurtz
+5383 Leavitt
+5424 Covington
+6043 Aurochs
+6248 Bardon
+6503
+7104 Manyousyu
+7134 Ikeuchisatoru
+7259 Gaithersburg
+7414 Bosch
+7450 Shilling
+7584 Ossietzky
+7598
+8379 Straczynski
+8536 Mans
+8720 Takamizawa
+8870 von Zeipel
+8888 Tartaglia
+9192
+9298 Geake
+9364 Clusius
+9727 Skrutskie
+9782 Edo
+9976
+10264 Marov
+10394
+10612 Houffalize
+11446 Betankur
+11656 Lipno
+11985
+12001 Gasbarini
+12043
+12354 Hemmerechts
+13090
+13150 Paolotesi
+14251
+14255
+15290
+16115
+16372 Demichele
+17054
+17177
+17470 Mitsuhashi
+17773
+17981
+18869
+19327
+19490
+20701 Sebastiencharnoz
+20807
+25687
+25861
+26081
+26286
+26536
+26631
+28263
+28386
+28873
+28912 Sonahosseini
+29517
+30366
+31694
+31830
+31887
+32441 Youngrokkim
+32484
+32578
+33766
+34812
+36278
+37272
+42167
+43343
+44417
+45156
+45466
+45664
+47861
+49442 Kubokoichi
+53336
+54941
+58906
+66949
+77870 MOTESS
+87306
+91777
+112461
+2910 Yoshkar-Ola
+2915 Moskvina
+3226 Plinius
+3741 Rogerburns
+4371 Fyodorov
+4913 Wangxuan
+5019 Erfjord
+5268 Cernohorsky
+5818
+5848 Harutoriko
+6065 Chesneau
+6843 Heremon
+7356 Casagrande
+7444
+7651 Villeneuve
+7811 Zhaojiuzhang
+7954 Kitao
+8005 Albinadubois
+8214 Mirellalilli
+8361
+8467 Benoitcarry
+8602 Oedicnemus
+8676 Lully
+8680 Rone
+9118
+9291 Alanburdick
+9317
+9592 Clairaut
+9906 Tintoretto
+10444 de Hevesy
+10448 Schawlow
+10669 Herfordia
+10694 Lacerda
+10806 Mexico
+11047
+11385 Beauvoir
+11533 Akeback
+11768 Merrill
+11945 Amsterdam
+11986
+12252 Gwangju
+12763
+13352 Gyssens
+13536
+13555
+13683
+14014 Munchhausen
+14349 Nikitamikhalkov
+14901 Hidatakayama
+15689
+15850
+15898 Kharasterteam
+16057
+16181
+16680 Minamitanemachi
+17030 Sierks
+17068
+17403 Masciarelli
+17433
+17580
+17696 Bombelli
+18008
+18483
+18713
+18889
+18911
+18942
+19522
+22187
+22401 Egisto
+24263
+24327
+25794
+25983
+26410
+26635
+26977
+26978
+27202
+27704
+27719 Fast
+29777
+29905 Kunitaka
+30905
+33744
+33956
+34373
+35065
+36143
+37155
+37160
+37923
+42917
+44552
+47050
+47115
+51983 Honig
+59890
+63887
+69925
+71230
+74403
+76756
+77774
+84404
+92210
+94230
+118520
+836 Jole
+1740 Paavo Nurmi
+2037 Tripaxeptalis
+2119 Schwall
+2190 Coubertin
+2497 Kulikovskij
+3187 Dalian
+3604 Berkhuijsen
+3851 Alhambra
+3879 Machar
+3889 Menshikov
+4483 Petofi
+4584 Akan
+4661 Yebes
+4671 Drtikol
+4872 Grieg
+5048 Moriarty
+5121 Numazawa
+5298 Paraskevopoulos
+5655 Barney
+7288
+7382 Bozhenkova
+7920
+7944
+9026 Denevi
+9457
+9511 Klingsor
+9669 Symmetria
+9988 Erictemplebell
+10191 Scottbolton
+10338
+10417
+10518
+10746 Muhlhausen
+11093
+11310
+11650
+13363
+14099
+14657
+15495 Bogie
+15550 Sydney
+15693
+16240
+16532
+16549
+16928
+17213
+18039
+18893
+19184
+19243 Bunting
+19355 Merpalehmann
+19709
+19713 Ibaraki
+20041 Gainor
+20325 Julianoey
+20383 Hirotakasawada
+20623 Davidyoung
+20677
+20737 Sungkicho
+20896 Tiphene
+21220
+21258 Huckins
+21554 Leechaohsi
+23952
+23976
+24477
+25289
+25890 Louisburg
+25935
+25976
+27199
+27537 Dianaweintraub
+30335
+31382
+31810
+32492
+33287 Lasue
+33689
+36155
+38531
+41015
+42803
+42859
+44520
+45307
+46354
+47909
+48833
+49624
+50976
+54750
+56086
+67017
+68273
+82882
+92184
+1950 Wempe
+2299 Hanko
+2317 Galya
+2334 Cuffey
+2946 Muchachos
+2974 Holden
+3124 Kansas
+3253 Gradie
+3354 McNair
+3470 Yaronika
+3493 Stepanov
+3669 Vertinskij
+3783 Morris
+5065 Johnstone
+5174 Okugi
+5694 Berenyi
+6302 Tengukogen
+7112 Ghislaine
+7203 Sigeki
+7874
+8001 Ramsden
+8008
+8144 Hiragagennai
+8350
+8736 Shigehisa
+8828
+9378 Nancy-Lorraine
+9918 Timtrenkle
+10396 Yugao
+10570 Shibayasuo
+10681 Khture
+10686 Kaluna
+11096
+11416
+12136 Martinryle
+12165 Ringleb
+12356 Carlscheele
+12491 Musschenbroek
+13559 Werth
+13614
+14168
+14540
+15142
+15174
+15871
+16032
+16913
+16932
+20021 Kevinkell
+20997
+21100
+21655 Niklauswirth
+23573
+24759
+24959 Zielenbach
+25559
+25829
+25891
+26342
+26641
+26725
+27001
+27205
+27252
+27738
+28291
+28911 Mishacollins
+29055
+29914
+31782
+32221
+32256
+32999
+36101
+36253
+36294
+37537
+40104 Stevekerr
+40193
+42922
+44388
+44553
+45410
+47945
+49432
+50182
+51914
+53343
+54563 Kinokonasu
+54854
+62145
+62950
+66174
+71098
+71727
+77427
+78692
+79997
+117993 Zambujal
+1422 Stromgrenia
+2339 Anacreon
+2556 Louise
+2764 Moeller
+2844 Hess
+2984 Chaucer
+3463 Kaokuen
+3481 Xianglupeak
+3639 Weidenschilling
+3733 Yoshitomo
+3864 Soren
+3875 Staehle
+5350 Epetersen
+5561 Iguchi
+5586
+5591 Koyo
+6245 Ikufumi
+6360
+6416 Nyukasayama
+6472 Rosema
+6561 Gruppetta
+7091 Maryfields
+7627 Wakenokiyomaro
+7647 Etrepigny
+8064 Lisitsa
+8281
+8481
+8806 Fetisov
+9480 Inti
+9858
+10931 Ceccano
+11204
+11762 Vogel
+11845
+11974 Yasuhidefujita
+12128 Palermiti
+12912 Streator
+13512
+13933 Charleville
+14076
+14360 Ipatov
+14478
+15089
+15108
+15419
+15731
+15843 Comcom
+15981
+16056
+16679
+16766 Righi
+16797 Wilkerson
+17005
+17343
+17611 Jozkakubik
+17698 Racheldavis
+18038
+18543
+18896
+18990
+19494 Gerbs
+19570 Jessedouglas
+20547 Michimani
+21346 Marieladislav
+21580 Portalatin
+21590
+22718
+24460
+25790
+26419
+26535
+28637
+28901
+28931
+29934
+31401
+31547
+32416
+32586
+33265
+33267
+36023
+36095
+37424 Miljkovic
+39290 Landsman
+41383
+43022
+45445
+45648
+45721
+47551
+47667
+47940
+48843
+49658
+53317
+56314
+58558
+58929
+62470
+67168
+67536
+67898
+70411
+73450
+77892
+86162
+1610 Mirnaya
+2440 Educatio
+2783 Chernyshevskij
+3245 Jensch
+3247 Di Martino
+3434 Hurless
+3739 Rem
+3881 Doumergua
+4374 Tadamori
+4648 Tirion
+4784 Samcarin
+5211 Stevenson
+5344 Ryabov
+5443 Encrenaz
+5878 Charlene
+6684 Volodshevchenko
+7262 Sofue
+7387 Malbil
+7676
+8919 Ouyangziyuan
+9321 Alexkonopliv
+9352
+9573 Matsumotomas
+9608
+10171 Takaotengu
+10245 Inselsberg
+10794 Vange
+10916 Okina-Ouna
+11067 Greenancy
+11182
+12636 Padrielli
+12689
+12975 Efremov
+13959
+14177
+14265
+14376
+14384
+14479 Plekhanov
+15212 Yaroslavl'
+15428
+16066 Richardbressler
+16278
+16375
+16432
+16879 Campai
+17006
+17159
+17816
+18069
+18915
+19431
+20217 Kathyclemmer
+20692
+20891
+21367 Edwardpleva
+22092
+23005
+23766
+25281
+25730
+26623
+27019
+27278
+27331
+28885
+29169
+29198 Weathers
+32494
+32503
+32571 Brayton
+33429
+33759
+34111
+34376
+34411
+36724
+37075
+39322
+40333
+42787
+45738
+47644
+47890
+48245
+50668
+50942
+51911
+51967
+54476
+56286
+59999
+63488
+63538
+66018
+67166
+72594
+73535
+74553
+94030
+99814
+2756 Dzhangar
+2845 Franklinken
+3193 Elliot
+3379 Oishi
+4490 Bambery
+4689 Donn
+5076 Lebedev-Kumach
+5238 Naozane
+6457 Kremsmunster
+6631 Pyatnitskij
+6891 Triconia
+7320 Potter
+7373 Stashis
+7442 Inouehideo
+7456 Doressoundiram
+7512 Monicalazzarin
+7764
+7855 Tagore
+8440 Wigeon
+8559
+9294
+9335
+9607
+9653
+10376 Chiarini
+10441 van Rijckevorsel
+10504 Doga
+10601 Hiwatashi
+10748
+10818
+10897
+10908 Kallestroetzel
+10969 Perryman
+11215
+11518 Jung
+12424
+12549
+12808
+12904
+13986
+14095
+14428 Lazaridis
+14699 Klarasmi
+15600
+15972
+16050
+16105 Marksaunders
+16454
+16718 Morikawa
+16853 Masafumi
+17021
+17287
+17289
+17371
+17568
+18064
+18135
+19661
+19702
+20013 Nureyev
+20319
+20392 Mikeshepard
+22977
+23864
+23917
+24694
+26380
+26982
+27545
+28863
+29034
+29170
+30432
+31254 Totucciogrisanti
+31301
+33124
+33738
+33764
+34421
+35572
+35688
+36117
+38057
+38441
+38579
+39217
+39405 Mosigkau
+43382
+43774
+43860
+45205
+45487
+45629
+45643
+45670
+46915
+46918
+47941
+50550
+52661
+53165
+54624
+56323
+56692
+62759
+64215
+66872
+68023
+68300
+69873
+70029
+73475
+77672
+78754
+81916
+92122
+2071 Nadezhda
+2350 von Lude
+2496 Fernandus
+2572 Annschnell
+2971 Mohr
+3257 Hanzlik
+3773 Smithsonian
+4297 Eichhorn
+4607 Seilandfarm
+4830 Thomascooley
+5150 Fellini
+5479 Grahamryder
+5792 Unstrut
+6332 Vorarlberg
+6361 Koppel
+6421
+6592 Goya
+6633
+6676 Monet
+6747 Ozegahara
+7129
+7417
+7878
+8419 Terumikazumi
+8740 Vaclav
+9002 Gabrynowicz
+9038 Helensteel
+9289 Balau
+9804 Shrikulkarni
+9916 Kibirev
+10194 Tonygeorge
+10333 Portnoff
+10352 Kawamura
+10595
+10771 Ouro Preto
+10933
+11948 Justinehenin
+11989
+11996
+12523
+12573
+13013
+13222 Ichikawakazuo
+13345
+13685
+13698
+13805
+13981
+14313 Dodaira
+14991
+15050 Heddal
+15281
+15372 Agrigento
+15425 Welzl
+15534
+15636
+15748
+16208
+16804 Bonini
+16925
+16931
+16994
+17012
+17105
+17122
+17132
+17136
+17179 Codina
+17469
+17755
+18187
+18351
+18725 Atacama
+18955
+19189 Stradivari
+19667
+19759
+19919 Pogorelov
+20204 Yuudurunosato
+20388 Ihorkyrylenko
+20622
+21255
+21763
+21836
+21907
+22655
+22694 Tyndall
+23090
+24367
+24671 Frankmartin
+24958
+25284
+25494
+27177
+27185
+27355
+27500 Mandelbrot
+27767
+29768
+29953
+31002
+31748
+32173
+32205
+33601
+33785
+34635
+36936
+40184
+43341
+44496
+47801
+48878
+50758
+50983
+51369
+52668
+61226
+66050
+66765
+67248
+67834
+69971 Tanzi
+72662
+76811
+77865
+83923
+86038
+86168
+88236
+91204
+96782
+105935
+2011 Veteraniya
+2282 Andres Bello
+2480 Papanov
+2614 Torrence
+2750 Loviisa
+2824 Franke
+3388 Tsanghinchi
+3764 Holmesacourt
+3900 Knezevic
+3944 Halliday
+4027 Mitton
+4204 Barsig
+4231 Fireman
+4296 van Woerkom
+4504 Jenkinson
+5525
+5802 Casteldelpiano
+5925
+5945 Roachapproach
+6015 Paularego
+6669 Obi
+6764 Kirillavrov
+8339 Kosovichia
+8486 Asherschel
+8556 Jana
+8890 Montaigne
+8984 Derevyanko
+9456
+9475
+10359
+10707 Prunariu
+10879
+11799 Lantz
+11944 Shaftesbury
+12190 Sarkisov
+13021
+13029
+13119
+13147 Foglia
+13215
+13786
+13804 Hrazany
+14842
+15134
+16030
+16031
+16771
+17010
+17116
+17272
+18094
+20592 Payne
+22436
+23200
+23961
+23978
+24330
+24653
+25692
+25703
+25705
+26348
+26874
+28086
+29851
+30455 Joelcastro
+30468
+31586
+32355
+32438 Wonyonghan
+33275
+34781
+35592
+39453
+40462
+40766
+40940
+43179
+44510
+47592
+47888
+48342
+51086
+51777
+52705
+55221 Nancynoblitt
+56982
+58859
+62079
+62241
+65101
+67161
+68247
+76400
+77911
+80034
+81895
+86358
+87859
+91864
+94132
+97079
+113317
+2280 Kunikov
+2682 Soromundi
+2745 San Martin
+3435 Boury
+3653 Klimishin
+3672 Stevedberg
+3792 Preston
+3839 Bogaevskij
+4583 Lugo
+5432 Imakiire
+5596 Morbidelli
+5691 Fredwatson
+6113 Tsap
+6370 Malpais
+6398 Timhunter
+6405 Komiyama
+6518 Vernon
+6641 Bobross
+6812 Robertnelson
+7461 Kachmokiam
+8082 Haynes
+8515 Corvan
+8571 Taniguchi
+8654
+8986 Kineyayasuyo
+9405 Johnratje
+9455
+10289 Geoffperry
+10540 Hachigoroh
+10647 Meesters
+11366
+11502
+11722
+12262 Nishio
+12709 Bergen op Zoom
+13306
+13787 Nagaishi
+14239
+15061
+15154
+15511
+15541
+15601
+15719
+15834 McBride
+16187
+16523
+16623 Muenzel
+16683 Alepieri
+16779 Mittelman
+16860
+16926
+17443
+17866
+18129
+18164
+19239
+19486
+19580
+19750
+19987
+20434
+20899
+21254 Jonan
+21529 Johnjames
+21552 Richardlee
+21594
+21977
+23033
+23073
+23227
+23319
+24521
+25349
+26371
+27204
+27498
+27735
+28198
+28876
+29164
+29211
+29594
+30522
+30956
+32245
+32414
+32423
+33314
+33493
+33673
+34667
+34747
+35341
+35348
+36180
+37076
+39315
+42318
+43028 Gnosca
+43488
+45568
+46977 Krakow
+47128
+47552
+48416 Carmelita
+49663
+51912
+53225
+63892
+77735
+91163
+91199 Johngray
+97329
+109184
+2133 Franceswright
+2806 Graz
+2859 Paganini
+3112 Velimir
+3205 Boksenberg
+3390 Demanet
+3454 Lieske
+3489 Lottie
+3668 Ilfpetrov
+4155 Watanabe
+4321 Zero
+5175 Ables
+5220 Vika
+5481 Kiuchi
+5551 Glikson
+5951 Alicemonet
+6236 Mallard
+6603 Marycragg
+6604 Ilias
+7001 Noether
+7013 Trachet
+7355 Bottke
+7491 Linzerag
+7518
+7540
+7730 Sergerasimov
+7803 Adachi
+8149 Ruff
+8173
+8323 Krimigis
+8516 Hyakkai
+9270 Sherryjennings
+9377 Metz
+10049 Vorovich
+10369 Sinden
+10372 Moran
+10764 Rubezahl
+10805 Iwano
+10924 Mariagriffin
+11647
+12036
+12565 Khege
+12697 Verhaeren
+13049 Butov
+13956 Banks
+13982 Thunberg
+14564 Heasley
+14794 Konetskiy
+16198 Buzios
+16555 Nagaomasami
+16896
+17114
+19159 Taenakano
+19330
+19341
+19718 Albertjarvis
+19740
+19744
+19858
+19983 Inagekiyokazu
+20518 Rendtel
+21122
+21215
+22051
+22129
+22690
+23188
+24374
+25496
+25828
+25997
+26719
+26972
+27196
+27600
+27835
+28347
+28469
+28897
+29561 Iatteri
+29569
+29577
+29664
+29667
+29890
+30435 Slyusarev
+30720 Fernandezlajus
+30882 Tomhenning
+31316
+32509
+32570 Peruindiana
+32734 Kryukov
+32858 Kitakamigawa
+35664
+36154
+36182 Montigiani
+36392
+36775
+37401
+37403
+38421
+41352
+42186
+43259 Wangzhenyi
+45592
+45682
+47827
+47836
+47906
+48829
+50665
+54414
+55466
+57152
+61102
+67140
+76728
+76730
+82040
+86163
+103027
+2705 Wu
+2746 Hissao
+2788 Andenne
+2926 Caldeira
+3027 Shavarsh
+3893 DeLaeter
+4161 Amasis
+4284 Kaho
+4458 Oizumi
+4971 Hoshinohiroba
+5064 Tanchozuru
+5482 Korankei
+6389 Ogawa
+6581 Sobers
+7533 Seiraiji
+7769 Okuni
+7837 Mutsumi
+8472 Tarroni
+8482 Wayneolm
+8958 Stargazer
+9199
+9467
+9664 Brueghel
+10336
+11458 Rosemarypike
+12049
+12183 Caltonen
+12376 Cochabamba
+12898 Mignard
+13309
+13839
+14382 Woszczyk
+14978
+15262 Abderhalden
+16910
+16952 Peteschultz
+16965
+17223
+17662
+17770 Baume
+18033
+18485
+18559
+18872 Tammann
+19155 Lifeson
+19472
+19562
+19628
+19791
+20744 Susannewampfler
+21605 Reynoso
+21981
+22397 Minobe
+23231
+24099
+24419
+24544
+26586 Harshaw
+27128
+28290
+29843 Brucesoper
+30788 Angekauffmann
+30809
+30849
+31498
+33834 Hannahkaplan
+34712 Zexixing
+35314
+35345
+38454 Boroson
+42724
+43824
+46325
+49023
+50717 Jimfox
+51879
+52627
+54893
+56978
+58044
+62107
+71680
+72513
+73397
+77903

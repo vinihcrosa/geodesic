@@ -11,6 +11,7 @@ Every third-party asset, dataset or piece of code that enters the repository is 
 | `web/public/textures/stars.bin`, fainter stars | [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), file `starmap_2020_4k.exr`, with the same credits as the Milky Way | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) | Position, order of brightness and color of each point, by `tools/assets/stars.py` |
 | `tables.ts` and `shader.ts` in `web/src/render/black-hole/` | [Black hole shader](https://github.com/ebruneton/black_hole_shader), copyright 2020 Eric Bruneton | BSD-3-Clause, reproduced in both files and in `web/public/licenses.txt` | Ported from C++ and GLSL to TypeScript and TSL; camera without movement; tables calculated when the scene opens; different disk, time variable and antialiasing |
 | `web/src/data/solar-system.json`, `core/tests/reference/solar-system.txt` and `core/tests/reference/horizons.txt` | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), NASA/JPL-Caltech, with the ephemerides DE441, mar099, jup365, sat441l, ura184, nep098 and plu060. Masses and radii: NAIF kernels [gm_de440.tpc and pck00011.tpc](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/), and Brozovic and Jacobson (2024) for Pluto and Charon. Directions of the poles, prime meridians and speeds of rotation: `pck00011.tpc`, from the IAU working group (Archinal et al., 2018). Flattening of planets: logs of the [satellite ephemerides](https://ssd.jpl.nasa.gov/ftp/eph/satellites/bsp/) and header of [DE440](https://ssd.jpl.nasa.gov/ftp/eph/planets/ascii/de440/), JPL | Public scientific data, see the [NAIF rules](https://naif.jpl.nasa.gov/naif/rules.html) | Converted to project units and moved to the center of mass by `tools/data/solar_system.py` |
+| `web/public/belt/`, `web/src/data/asteroids.json` and `web/tests/reference/asteroids.json` | [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) and [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), NASA/JPL-Caltech | Public scientific data | Orbits moved to 1 January 2026, and missing sizes, masses and kinds estimated, by `tools/data/asteroids.py` |
 | `basis/basis_transcoder.js` and `basis_transcoder.wasm`, added to the built application | [Basis Universal](https://github.com/BinomialLLC/basis_universal), copyright Binomial LLC, as distributed with Three.js | Apache License 2.0, reproduced in `web/public/licenses.txt` | None |
 | Geist typeface, added to the built application by the package `@fontsource-variable/geist` | [Geist](https://github.com/vercel/geist-font), copyright 2024 The Geist Project Authors | SIL Open Font License 1.1, reproduced in `web/public/licenses.txt` | None |
 
@@ -59,6 +60,7 @@ Data and formulas, without copied code or files:
 | Color of black bodies, in `web/src/render/blackbody.ts` | Fit of the CIE 1931 functions by Wyman, Sloan and Shirley (2013) |
 | Amount of air along a path, in `web/src/render/bodies/atmosphere.ts` | Approximation of the Chapman function by Christian Schüler, GPU Pro 3 (2012). Written from the formula |
 | Size of the rings of Jupiter, Uranus and Neptune (their brightness is adjusted by hand), in `web/src/render/bodies/rings.ts` | [Planetary ring fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html), NASA Space Science Data Coordinated Archive |
+| Mean densities of asteroids, in `tools/data/asteroids.py` | Krasinsky, Pitjeva, Vasilyev and Yagudina, [Icarus 158, 98 (2002)](https://ui.adsabs.harvard.edu/abs/2002Icar..158...98K/abstract), as quoted in [Standard asteroid physical characteristics](https://en.wikipedia.org/wiki/Standard_asteroid_physical_characteristics) |
 | Random numbers | PCG (O'Neill) and mulberry32 (Ettinger) algorithms |
 
 Libraries installed by npm, such as Three.js and React, keep their licenses in their packages.
@@ -67,7 +69,6 @@ Libraries installed by npm, such as Three.js and React, keep their licenses in t
 
 | Source | Planned use | License or terms |
 |---|---|---|
-| [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) | Asteroid orbits | Source to be credited |
 | [USGS small bodies](https://fdp.astrogeology.usgs.gov/fdp/smallbodies/) | Shapes of real asteroids | Confirmed per model before inclusion |
 
 ## Reference only

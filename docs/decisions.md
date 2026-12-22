@@ -179,3 +179,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Code that stays:** everything in `web/src/universe`, `web/src/render/bodies` and `web/src/ui`; the resolution control; the sky, which the black hole also uses.
 
 **Code that will be replaced:** the asteroid scene, by the belt inside the solar system in Phase 3; the black hole scene, in Phase 7.
+
+## 14. The belt as a list of the brightest real asteroids
+
+**Decision:** take the asteroids in order of absolute magnitude, and move their orbits to the date of the scene with a numerical integration when the files are created.
+
+**Why:** the order is reproducible and does not depend on estimates, unlike the diameter. A smaller belt is the start of a larger one, so a file can be added without changing the others. The integration leaves an error of 1e-6 AU, thousands of times below what the scene needs, at no cost in the browser.
+
+**Alternatives:** a random sample would represent the small objects better, but would leave out names that people know. Moving the orbits with Kepler's equation alone is simpler and less exact.
+
+**Cost:** bright surfaces are preferred: at the same size, a stony asteroid enters the list before a dark one. The files have to be created again to use newer orbits.

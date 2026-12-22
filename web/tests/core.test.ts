@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { CoreMemory, FIELD, MASSIVE, SMALL } from '../src/sim/core';
 import { buildSystem } from '../src/sim/runner';
-import { createBelt, describeSystem, planetsOnly, solarSystem } from '../src/sim/systems';
-import { loadCoreFile } from './helpers';
+import { describeSystem, planetsOnly, solarSystem } from '../src/sim/systems';
+import { createBelt, loadCoreFile } from './helpers';
 
 test('the WebAssembly core gives the same result as the native tests', async () => {
   const core = await loadCoreFile();
