@@ -10,6 +10,7 @@ import {
 } from '../src/sim/messages';
 import { createRandom } from '../src/random';
 import { Belt, LARGEST_BELT } from '../src/sim/belt';
+import { PathFinder } from '../src/sim/preview';
 import { SimulationRunner } from '../src/sim/runner';
 
 /** The value, or an error when it does not exist. */
@@ -76,6 +77,12 @@ export class ManualWorker {
       if (command.type === 'continue') {
         const { epoch, serial, pace, changes, history } = command;
         this.runner?.continue(epoch, serial, pace, changes, history);
+      }
+      if (command.type === 'path') {
+        const finder = new PathFinder(this.core, command.query);
+        finder.run(Infinity);
+        post(finder.message);
+        finder.dispose();
       }
     }
     for (const data of this.results.splice(0)) this.onmessage?.({ data });

@@ -255,3 +255,15 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Consequence:** a moon stays at its real position in the core, inside the visible radius of its planet. A body thrown at the drawing of a moon passes through it, or hits the planet.
 
 **Cost:** each pair needs a rule, so the search for contacts sorts some bodies twice when the user adds many of them.
+
+## 20. The preview of a launch is a second simulation
+
+**Decision:** the path of a body that waits for its launch comes from the same core in another worker, with a copy of the massive bodies. It is not a formula, and it does not use the main simulation.
+
+**Why:** a path that bends next to a planet and hits a third one has no formula. A different calculation would also give a different result after the launch. In the main worker, long previews would delay the states of the simulation.
+
+**Alternative:** copy the main simulation inside its worker (`geo_copy`). It is exact, but it copies 10,000 asteroids for each movement of the pointer and shares the time of the worker.
+
+**Consequence:** the tests launch bodies and compare them with their path: the difference is under a tenth of the size of the body on screen, also for a moon and for a pass near Mars, and an impact arrives at the same time within a minute.
+
+**Cost:** a second copy of the core in memory, created only at the first launch.

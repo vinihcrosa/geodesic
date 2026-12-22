@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { BODY_TYPES, type BodyType } from '../universe/body-types';
 import { swatch } from './swatch';
 
@@ -9,25 +9,13 @@ export function BodyGallery({
   onChoose,
   onClose,
 }: {
-  /** The panel waits for it, and shows its error. */
-  onChoose: (type: BodyType) => Promise<void>;
+  onChoose: (type: BodyType) => void;
   onClose: () => void;
 }) {
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('li button')?.focus({ preventScroll: true });
   }, []);
-
-  const choose = (type: BodyType) => {
-    if (busy) return;
-    setBusy(true);
-    setProblem(null);
-    onChoose(type)
-      .catch((error: unknown) => setProblem(error instanceof Error ? error.message : String(error)))
-      .finally(() => setBusy(false));
-  };
 
   return (
     <aside
@@ -41,19 +29,14 @@ export function BodyGallery({
       }}
     >
       <h1>Add a body</h1>
-      <p className="muted">Its gravity acts from the first moment.</p>
-      {problem && (
-        <p className="field-problem" role="alert">
-          {problem}.
-        </p>
-      )}
+      <p className="muted">Choose one, and then its place.</p>
       {GROUPS.map((group) => (
         <section key={group} aria-label={group}>
           <h2>{group}</h2>
           <ul>
             {BODY_TYPES.filter((type) => type.group === group).map((type) => (
               <li key={type.id}>
-                <button type="button" onClick={() => choose(type)}>
+                <button type="button" onClick={() => onChoose(type)}>
                   <i
                     aria-hidden="true"
                     className={type.kind}

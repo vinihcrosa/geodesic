@@ -129,6 +129,52 @@ export const HISTORY_LENGTH = 12;
  */
 export type HistoryAction = 'record' | 'undo' | 'redo';
 
+/** Asks for the path of a body that does not exist yet. */
+export interface PathQuery {
+  readonly serial: number;
+  /** The massive bodies at the start. They are named by their place in this list. */
+  readonly system: SystemDescription;
+  readonly kind: 'massive' | 'small';
+  readonly body: BodyValues;
+  /** The center is an identifier: the place in the list plus one. */
+  readonly traits: BodyTraits;
+  /** The path is relative to this body. */
+  readonly reference: number;
+  /** In days. */
+  readonly horizon: number;
+}
+
+/** Where a path hits a body. Places are relative to the reference. */
+export interface PathImpact {
+  readonly body: number;
+  /** In days from the start. */
+  readonly time: number;
+  /** When the real surfaces touch, in AU per day. */
+  readonly speed: number;
+  /** Where the surfaces touch, and the center of the other body. */
+  readonly position: Triple;
+  readonly place: Triple;
+}
+
+/** The part of a path that is already calculated. */
+export interface PathMessage {
+  type: 'path';
+  serial: number;
+  /** For each point, its time and its place relative to the reference. See `PATH_VALUES`. */
+  points: Float64Array;
+  /** For each body, the moment when the path is closest to it. */
+  closest: readonly {
+    readonly body: number;
+    readonly time: number;
+    readonly distance: number;
+    /** Of the path and of the other body. */
+    readonly position: Triple;
+    readonly place: Triple;
+  }[];
+  impact: PathImpact | null;
+  done: boolean;
+}
+
 /** How the worker advances. */
 export interface Pace {
   /** Simulated days between one state and the next one. */
@@ -188,6 +234,7 @@ export type WorkerCommand =
       changes: readonly BodyChange[];
       history?: HistoryAction | undefined;
     }
+  | { type: 'path'; query: PathQuery }
   | {
       /** Measures a system alone, without affecting the one on screen. */
       type: 'measure';
@@ -249,5 +296,6 @@ export type WorkerMessage =
       time: number;
       message: string;
     }
+  | PathMessage
   | { type: 'measured'; days: number; milliseconds: number }
   | { type: 'error'; message: string };

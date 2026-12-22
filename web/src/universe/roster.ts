@@ -70,6 +70,8 @@ export class Roster {
   version = 0;
   /** The bodies do not follow `members` yet. */
   outdated = false;
+  /** A body that is only drawn, before the user launches it. It uses an empty place. */
+  private ghost: Member | null = null;
   private registry: Registry = new Map();
   private readonly guests: (Member | null)[] = Array.from({ length: GUESTS }, () => null);
   private readonly belt: Belt;
@@ -179,6 +181,7 @@ export class Roster {
     for (let slot = 0; slot < this.bodies.length; slot += 1) {
       if (!seated.has(slot)) this.clear(slot);
     }
+    this.showGhost();
     for (const { member, center } of present) {
       const { slot } = member;
       const planet = this.find(center);
@@ -207,6 +210,26 @@ export class Roster {
     if (!member) return;
     this.seat(id, member, member.body);
     this.version += 1;
+  }
+
+  /** Draws a body that does not exist in the simulation, or stops drawing it. */
+  propose(member: Member | null): void {
+    const { ghost } = this;
+    this.ghost = null;
+    if (ghost && this.ids[ghost.slot] === 0) {
+      this.clear(ghost.slot);
+      if (ghost.rock >= 0) this.rockRadii[ghost.rock] = 0;
+    }
+    this.ghost = member;
+    this.showGhost();
+    this.version += 1;
+  }
+
+  private showGhost(): void {
+    const { ghost } = this;
+    if (!ghost || this.ids[ghost.slot] !== 0) return;
+    this.seat(0, ghost, ghost.body);
+    if (ghost.rock >= 0) this.rockRadii[ghost.rock] = ghost.body.radius;
   }
 
   /** Takes an asteroid of the belt out of its place for guests. */

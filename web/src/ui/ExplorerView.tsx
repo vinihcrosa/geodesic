@@ -7,6 +7,7 @@ import { BELT, type AsteroidEntry, type Explorer, type TourState } from '../univ
 import { BodyEditor } from './BodyEditor';
 import { BodyGallery } from './BodyGallery';
 import { BodyList } from './BodyList';
+import { LaunchPanel } from './LaunchPanel';
 import { DetailsPanel } from './DetailsPanel';
 import { QualitySwitch, type QualityControl } from './QualitySwitch';
 import { ScaleSwitch } from './ScaleSwitch';
@@ -23,13 +24,13 @@ const SHORTCUTS = [
   ['H', 'Whole system'],
   ['B', 'Asteroid belt'],
   ['/', 'Search'],
-  ['N', 'Add a body'],
+  ['N', 'Add a body: click or drag to place it'],
   ['E, Delete', 'Edit or remove it'],
   ['⌘ Z, ⇧ ⌘ Z', 'Undo and redo'],
   ['Space', 'Pause and continue'],
   ['↑ ↓', 'Speed of time'],
   ['→', 'One step of time'],
-  ['Esc', 'Stop a journey'],
+  ['Esc', 'Stop a journey or a launch'],
   ['U', 'Hide the interface'],
 ] as const;
 
@@ -65,6 +66,8 @@ export function ExplorerView({
   /** What replaces the details: the types that can be added, or the editor of a body. */
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  /** The type of the body that waits for its place, or null. */
+  const [placing, setPlacing] = useState<BodyType | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [history, setHistory] = useState(explorer.workshop.history);
   const [, setVersion] = useState(explorer.version);
@@ -82,6 +85,7 @@ export function ExplorerView({
     setFocus(now);
     setId(now === BELT ? 'belt' : explorer.bodies[now]?.id);
     setVersion(explorer.version);
+    if (!explorer.launcher.active) setPlacing(null);
     const { undo, redo } = explorer.workshop.history;
     setHistory((last) => (last.undo === undo && last.redo === redo ? last : { undo, redo }));
   }, [explorer]);
@@ -156,15 +160,21 @@ export function ExplorerView({
     (direction: 'undo' | 'redo') => change(explorer.workshop[direction]()),
     [change, explorer],
   );
+  const cancelPlacing = useCallback(() => {
+    explorer.launcher.cancel();
+    setPlacing(null);
+  }, [explorer]);
   const openGallery = useCallback(() => {
+    cancelPlacing();
     setEditing(null);
     setAdding(true);
-  }, []);
+  }, [cancelPlacing]);
   const edit = useCallback(() => {
+    cancelPlacing();
     if (!explorer.workshop.canEdit(explorer.focus)) return;
     setAdding(false);
     setEditing(explorer.bodies[explorer.focus]?.id ?? null);
-  }, [explorer]);
+  }, [explorer, cancelPlacing]);
   const remove = useCallback(() => {
     if (!explorer.workshop.canEdit(explorer.focus)) return;
     setEditing(null);
@@ -176,6 +186,7 @@ export function ExplorerView({
       if (isTyping(event.target) || title) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
+        cancelPlacing();
         travel(event.shiftKey ? 'redo' : 'undo');
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -185,11 +196,12 @@ export function ExplorerView({
         if (event.code === 'KeyN') openGallery();
         else edit();
       }
+      if (event.key === 'Escape') cancelPlacing();
       if (event.key === 'Delete' || event.key === 'Backspace') remove();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [title, travel, openGallery, edit, remove]);
+  }, [title, travel, openGallery, edit, remove, cancelPlacing]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -220,10 +232,19 @@ export function ExplorerView({
     },
     [explorer, refresh],
   );
-  const add = async (type: BodyType) => {
-    const index = await explorer.workshop.create(type.id);
+  const choosePlace = (type: BodyType) => {
     setAdding(false);
-    visit(index);
+    setMessage(null);
+    try {
+      explorer.launcher.begin(type);
+      setPlacing(type);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
+  const placeAutomatically = (type: BodyType) => {
+    explorer.launcher.cancel();
+    change(explorer.workshop.create(type.id).then(visit));
   };
   const startTour = () => {
     explorer.startTour().catch((error: unknown) => console.error(error));
@@ -264,7 +285,13 @@ export function ExplorerView({
         />
       </header>
       {adding ? (
-        <BodyGallery onChoose={add} onClose={() => setAdding(false)} />
+        <BodyGallery onChoose={choosePlace} onClose={() => setAdding(false)} />
+      ) : placing ? (
+        <LaunchPanel
+          launcher={explorer.launcher}
+          onAutomatic={() => placeAutomatically(placing)}
+          onCancel={cancelPlacing}
+        />
       ) : editor ? (
         <BodyEditor
           key={id}
