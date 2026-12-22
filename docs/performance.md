@@ -97,7 +97,7 @@ A step costs 1.8 times more than in the prototype of Phase 0, because it also me
 | Stress | Uncapped, 1 run | 525 | 6.3 | 2.4 | 1.5 | 0.2 / 1.0 |
 | Stress, WebGL 2 | Capped, 1 run | 59.8 | 16.8 | 11.5 | 2.1 | 0.4 / 1.7 |
 
-The default speeds were used: 4 and 10 days per second. Moons need many short steps, so the solar system reaches at most about 290 days per second. Without moons, 10,000 small bodies reach 6.5 years per second.
+The default speeds were used: 4 and 10 days per second. Moons need many short steps, so the solar system reaches at most about 300 days per second. Without moons, 10,000 small bodies reach 6.5 years per second.
 
 ### Asteroid prototype
 
