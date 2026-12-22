@@ -40,7 +40,7 @@ NASA/Goddard Space Flight Center Scientific Visualization Studio.
 Gaia DR2: ESA/Gaia/DPAC.
 
 --------------------------------------------------------------------------------
-Maps of Mercury, Venus, Mars, Jupiter, Saturn, Uranus and Neptune
+Clouds of the Earth and maps of Mercury, Venus, Mars, Jupiter, Saturn, Uranus and Neptune
 Solar System Scope, INOVE. https://www.solarsystemscope.com/textures/
 Licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 Changed by this project: size, contrast, color and compression.

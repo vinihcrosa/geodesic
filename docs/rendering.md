@@ -55,8 +55,14 @@ The code is in `web/src/render/bodies/`, and `web/src/scenes/system.ts` places t
 
 **Shadows.** The planet and moons of the same group hide the Sun from each other, calculated for each pixel with spheres instead of a shadow map, so the edge is exact at any distance. The width of the soft edge comes from the real size of the Sun in the sky of that body.
 
+**Air.** `atmosphere.ts` draws a shell around the Earth, Mars, Venus, Titan and Pluto. For each pixel it adds the light that gas and dust scatter in nine points of the line of sight, after crossing the air twice: from the Sun and to the camera. Gas scatters blue in every direction, and dust mostly forward, which makes the bright line against the light. The same calculation colors the sunlight that reaches the ground, so sunsets are red. The composition of each air is in `air.ts`.
+
+**Earth.** Clouds (`clouds.ts`) are a separate layer, lit through the air, with shade between them and shadows on the ground. The sea reflects the Sun. City lights appear where the Sun is more than about one degree below the horizon.
+
 Approximations:
 
+- Air is about three times taller than the real one, to be visible from space, and has half of the real amount of gas on the Earth, so that the ground stays clear. Light that is reflected several times is an estimate.
+- Clouds are one real picture and do not change. Their details in very close views are invented.
 - Every body receives the same light, as if the eye or the camera adapted to it. In reality Neptune receives 900 times less than the Earth.
 - The relief of the Moon and Mercury is 2.2 times the real one, and that of Mars 6 times. Real slopes are almost invisible at these distances. Relief changes the light but not the outline, and mountains cast no shadows.
 - Colors are adjusted by hand to agree with photographs in visible light, because most maps come from filters that the eye does not have.

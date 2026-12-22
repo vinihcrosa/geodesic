@@ -1,3 +1,4 @@
+import { smooth } from '../smooth';
 import { Fn, cross, positionLocal, uniform, varying, vec3 } from 'three/tsl';
 import { Vector3, Vector4 } from 'three/webgpu';
 import { Globes } from '../render/bodies/globe';
@@ -26,11 +27,6 @@ const HIDDEN_ORBIT = 14;
 const VISIBLE_ORBIT = 40;
 /** A click also finds a body this far from it, in pixels. */
 const CLICK_DISTANCE = 14;
-
-function smooth(low: number, high: number, value: number): number {
-  const x = Math.min(Math.max((value - low) / (high - low), 0), 1);
-  return x * x * (3 - 2 * x);
-}
 
 /** Place of a body on the page. */
 interface Mark {
@@ -315,7 +311,14 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   // ------------------------------------------------------------- first view
   /** Path of the benchmark: the whole system, the Earth and Saturn, each one from far to close. */
   const TOUR = ['sun', 'earth', 'saturn'].map((id) => bodies.findIndex((body) => body.id === id));
+  const chosen = bodies.findIndex(({ id }) => id === parameters.get('focus'));
   const followTour = (progress: number) => {
+    if (chosen >= 0) {
+      // With a chosen body, only its close views, where it covers the page.
+      const view = world.viewOf(chosen, 2 - 0.92 * Math.sin(Math.PI * progress), 0.4 + progress);
+      navigator.jump(chosen, view);
+      return;
+    }
     const part = Math.min(Math.floor(progress * TOUR.length), TOUR.length - 1);
     const within = progress * TOUR.length - part;
     const index = TOUR[part] ?? 0;
@@ -333,13 +336,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   let started = previous !== null;
   if (previous === null) {
     // The first view can be written in the page address, with the distance in radii of the body.
-    const start = bodies.findIndex(({ id }) => id === parameters.get('focus'));
-    if (start >= 0) {
+    if (chosen >= 0) {
       started = true;
       navigator.jump(
-        start,
+        chosen,
         world.viewOf(
-          start,
+          chosen,
           numberParameter(parameters, 'distance', 4.4, 1, 1e7),
           numberParameter(parameters, 'phase', 48, -360, 360) * DEGREE,
           numberParameter(parameters, 'elevation', 11, -89, 89) * DEGREE,

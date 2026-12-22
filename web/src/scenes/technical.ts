@@ -1,3 +1,4 @@
+import { smooth } from '../smooth';
 import {
   ACESFilmicToneMapping,
   PerspectiveCamera,
@@ -83,11 +84,6 @@ const CIRCLE = Array.from({ length: GRID_SEGMENTS + 1 }, (_, i) => {
   const angle = (i / GRID_SEGMENTS) * 2 * Math.PI;
   return [Math.cos(angle), Math.sin(angle)] as const;
 });
-
-function smooth(low: number, high: number, value: number): number {
-  const x = Math.min(Math.max((value - low) / (high - low), 0), 1);
-  return x * x * (3 - 2 * x);
-}
 
 /** What the view remembers about a massive body, or about the selected small one. */
 class Track {

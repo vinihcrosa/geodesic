@@ -12,6 +12,7 @@ import {
   Fn,
   cross,
   dot,
+  float,
   mix,
   modelWorldMatrix,
   normalWorld,
@@ -26,7 +27,10 @@ import {
 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
 import type { Stage } from '../stage';
+import { airOf, type Air } from './air';
 import { appearanceOf, type Appearance } from './appearance';
+import { Atmosphere, starThroughAir } from './atmosphere';
+import { Clouds, CLOUD_HEIGHT } from './clouds';
 import { MAX_SHADOWS, starVisibility } from './light';
 import { createMap, locateOnMap, type MapNode } from './sphere-map';
 import { flatTexture, type TextureStore } from './textures';
@@ -39,6 +43,10 @@ const DETAIL_MEMORY = 40;
 const NIGHT = 0.0035;
 /** Light of the star on every body, whatever its distance: the eye adapts. */
 const LIGHT = 1.95;
+/** Brightness of the city lights. */
+const CITIES = 1.7;
+/** Part of the direct light that a thick cloud takes from the ground. */
+const CLOUD_SHADOW = 0.85;
 
 /** Spheres with more triangles for larger bodies on screen, with the poles in z. */
 class Spheres {
@@ -73,6 +81,13 @@ export interface Illumination {
   readonly shadows: readonly Vector4[];
 }
 
+/** Small textures of a body. Only the Earth has clouds and city lights. */
+export interface FarMaps {
+  readonly color: Texture;
+  readonly clouds?: Texture;
+  readonly lights?: Texture;
+}
+
 /** A planet or moon: its surface, with textures that arrive as the camera approaches. */
 export class Globe {
   readonly mesh: Mesh<SphereGeometry, MeshBasicNodeMaterial>;
@@ -81,31 +96,54 @@ export class Globe {
   private readonly material = new MeshBasicNodeMaterial();
   private readonly spheres: Spheres;
   private readonly store: TextureStore;
+  private readonly air: Air | null;
+  private readonly atmosphere: Atmosphere | null;
+  private readonly clouds: Clouds | null;
+  /** Every map, with the texture used from far away and the name of the complete one. */
+  private readonly maps: { readonly name: string; readonly node: MapNode; readonly far: Texture }[];
   private readonly color: MapNode;
   private readonly slope: MapNode;
-  private readonly far: Texture;
+  private readonly cover: MapNode | null = null;
+  private readonly cities: MapNode | null = null;
   private readonly flat: DataTexture;
   private readonly star = uniform(new Vector3());
+  /** Direction of the star from the body, along its own axes. */
+  private readonly starInside = uniform(new Vector3(1, 0, 0));
+  private readonly inverse = new Matrix4();
   private readonly starSize = uniform(0.005);
   private readonly shadows = Array.from({ length: MAX_SHADOWS }, () => new Vector4());
   private readonly shadowCount = uniform(0, 'int');
   private readonly matrix = new Matrix4();
   private detail: 'far' | 'loading' | 'near' = 'far';
   private unused = 0;
+  private size = 0;
 
-  constructor(id: string, far: Texture, spheres: Spheres, store: TextureStore) {
+  constructor(id: string, far: FarMaps, spheres: Spheres, store: TextureStore) {
     this.id = id;
-    this.far = far;
     this.spheres = spheres;
     this.store = store;
     this.look = appearanceOf(id);
-    this.color = createMap(far);
+    this.air = airOf(id);
     this.flat = flatTexture(128, 128, 0);
-    this.slope = createMap(this.flat);
+    const map = (name: string, texture: Texture) => {
+      const node = createMap(texture);
+      this.maps.push({ name, node, far: texture });
+      return node;
+    };
+    this.maps = [];
+    this.color = map('', far.color);
+    this.slope = this.look.relief ? map('-normal', this.flat) : createMap(this.flat);
+    if (far.clouds) this.cover = map('-clouds', far.clouds);
+    if (far.lights) this.cities = map('-lights', far.lights);
     this.material.colorNode = this.shade();
     this.mesh = new Mesh(spheres.for(0), this.material);
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
+    const small = spheres.for(0);
+    this.atmosphere = this.air && new Atmosphere(this.air, small, LIGHT);
+    this.clouds =
+      this.air && this.cover && new Clouds(this.cover, this.air, small, LIGHT, this.starInside);
+    for (const layer of [this.clouds, this.atmosphere]) if (layer) this.mesh.add(layer.mesh);
   }
 
   /**
@@ -122,11 +160,16 @@ export class Globe {
     );
     this.mesh.matrix.copy(this.matrix);
     this.mesh.matrixWorldNeedsUpdate = true;
-    this.mesh.geometry = this.spheres.for(size);
+    this.size = size;
   }
 
   illuminate({ star, starSize, shadows }: Illumination): void {
     this.star.value.copy(star);
+    this.inverse.copy(this.matrix).invert();
+    this.starInside.value.copy(star).applyMatrix4(this.inverse).normalize();
+    const geometry = (this.mesh.geometry = this.spheres.for(this.size));
+    this.atmosphere?.place(this.matrix, star, geometry);
+    this.clouds?.place(geometry);
     this.starSize.value = starSize;
     this.shadowCount.value = Math.min(shadows.length, MAX_SHADOWS);
     shadows.slice(0, MAX_SHADOWS).forEach((shadow, i) => this.shadows[i]?.copy(shadow));
@@ -138,15 +181,17 @@ export class Globe {
     this.unused = wanted ? 0 : this.unused + seconds;
     if (wanted && this.detail === 'far') void this.loadDetail();
     if (this.detail === 'near' && this.unused > DETAIL_MEMORY) {
-      this.color.value = this.far;
-      this.slope.value = this.flat;
       this.detail = 'far';
-      this.store.release(`bodies/${this.id}`);
-      this.store.release(`bodies/${this.id}-normal`);
+      for (const { name, node, far } of this.maps) {
+        node.value = far;
+        this.store.release(`bodies/${this.id}${name}`);
+      }
     }
   }
 
   dispose(): void {
+    this.atmosphere?.dispose();
+    this.clouds?.dispose();
     this.material.dispose();
     this.flat.dispose();
   }
@@ -154,10 +199,11 @@ export class Globe {
   private async loadDetail(): Promise<void> {
     this.detail = 'loading';
     try {
-      const color = this.store.load(`bodies/${this.id}`, true);
-      const slope = this.look.relief ? this.store.load(`bodies/${this.id}-normal`, true) : null;
-      this.color.value = await color;
-      if (slope) this.slope.value = await slope;
+      await Promise.all(
+        this.maps.map(async ({ name, node }) => {
+          node.value = await this.store.load(`bodies/${this.id}${name}`, true);
+        }),
+      );
       this.detail = 'near';
     } catch (error) {
       // The body keeps its simple texture, and tries again after some time.
@@ -167,7 +213,7 @@ export class Globe {
   }
 
   private shade() {
-    const { look } = this;
+    const { look, air, cover, cities } = this;
     const spheres = uniformArray<'vec4'>(this.shadows, 'vec4');
     return Fn(() => {
       const direction = varying(positionGeometry).normalize().toVar();
@@ -215,11 +261,60 @@ export class Globe {
         spheres,
         this.shadowCount,
       );
-      const light = reflected
-        .mul(edge)
+      const light = vec3(
+        reflected
+          .mul(edge)
+          .mul(visible)
+          .mul(LIGHT * look.brightness),
+      ).toVar();
+      if (!air) return albedo.mul(light.add(NIGHT));
+
+      // Under the air, the light is redder at sunset, and part of it comes from the whole sky.
+      const height = dot(direction, this.starInside).toVar();
+      const star = starThroughAir(air, float(1), height).toVar();
+      const sky = vec3(...air.gas)
+        .mul(0.55)
+        .add(vec3(...air.dust).mul(0.3))
+        .mul(smoothstep(-0.12, 0.35, height))
         .mul(visible)
-        .mul(LIGHT * look.brightness);
-      return albedo.mul(vec3(light).add(NIGHT));
+        .mul(LIGHT);
+      if (cover) {
+        // The cloud that is between this point and the star.
+        const slant = this.starInside.div(height.max(0.12)).mul(CLOUD_HEIGHT);
+        const above = locateOnMap(direction.add(slant).normalize());
+        const shade = cover.sample(above.uv).grad(point.dx, point.dy).r.sqrt();
+        light.mulAssign(smoothstep(0.15, 0.9, shade).mul(CLOUD_SHADOW).oneMinus());
+      }
+      light.mulAssign(star);
+      // Deep and shallow water are the only dark surfaces where blue is stronger than red.
+      const water = cities
+        ? smoothstep(0.004, 0.02, albedo.b.sub(albedo.r)).mul(smoothstep(0.35, 0.15, albedo.g))
+        : float(0);
+      // The air adds its own blue over the sea.
+      const result = albedo.mul(water.mul(0.4).oneMinus()).mul(light.add(sky).add(NIGHT)).toVar();
+      if (cities) {
+        const half = toStar.add(toEye).normalize();
+        // Waves spread the reflection of the star over a wide area.
+        const glint = dot(ground, half).max(0).pow(260).mul(0.3);
+        const wide = dot(ground, half).max(0).pow(24).mul(0.045);
+        const fresnel = dot(half, toEye).clamp(0, 1).oneMinus().pow(5).mul(6).add(1);
+        result.addAssign(
+          light
+            .mul(water)
+            .mul(glint.add(wide))
+            .mul(fresnel)
+            .mul(smoothstep(-0.02, 0.12, day)),
+        );
+        const city = cities.sample(point.uv).grad(point.dx, point.dy).r.sqrt().toVar();
+        const warm = mix(vec3(1, 0.56, 0.22), vec3(1, 0.82, 0.55), city);
+        result.addAssign(
+          warm
+            .mul(city.mul(city).mul(city).mul(6).add(city.mul(0.12)))
+            .mul(CITIES)
+            .mul(smoothstep(0.02, -0.14, height)),
+        );
+      }
+      return result;
     })();
   }
 }
@@ -232,14 +327,26 @@ export class Globes {
   /** `ids` has the bodies in order. The ones that are not planets or moons are null. */
   static async load(ids: readonly (string | null)[], store: TextureStore, stage: Stage) {
     const textures = await Promise.all(
-      ids.map(async (id) => (id === null ? null : store.load(`bodies/${id}-far`))),
+      ids.map(async (id): Promise<FarMaps | null> => {
+        if (id === null) return null;
+        const load = (name: string) => store.load(`bodies/${id}${name}-far`);
+        if (id !== 'earth') return { color: await load('') };
+        const [color, clouds, lights] = await Promise.all(
+          ['', '-clouds', '-lights'].map(load) as [
+            Promise<Texture>,
+            Promise<Texture>,
+            Promise<Texture>,
+          ],
+        );
+        return { color, clouds, lights };
+      }),
     );
     return new Globes(ids, textures, store, stage);
   }
 
   private constructor(
     ids: readonly (string | null)[],
-    textures: readonly (Texture | null)[],
+    textures: readonly (FarMaps | null)[],
     store: TextureStore,
     stage: Stage,
   ) {

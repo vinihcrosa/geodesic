@@ -89,6 +89,7 @@ Dates are in barycentric dynamical time (TDB), the scale of the planet data. It 
 The camera is in `web/src/universe/navigator.ts`, in double precision and without any reference to the page, so tests run it frame by frame:
 
 - **Follow**: the camera turns around a body. Distances are heights over its surface, and zoom multiplies the height, so movements become slower near the ground.
+- **Horizon**: near the ground the camera looks up from the center of the body, until the horizon enters the view.
 - **Travel**: `journey.ts` calculates a path that moves away, crosses and approaches at a constant apparent speed (van Wijk and Nuij, 2003). Both ends keep moving during the journey, and it takes 7 seconds at most.
 - **Interrupt**: any movement of the user stops a journey. The speed of the camera fades instead of ending in one frame.
 - **Avoid**: every body pushes the camera gently when it comes closer than one radius, and never lets it inside.

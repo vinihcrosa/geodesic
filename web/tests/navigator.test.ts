@@ -191,3 +191,25 @@ test('people who prefer less movement arrive immediately', () => {
   expect(navigator.travelling).toBe(false);
   expect(navigator.focus).toBe(EARTH);
 });
+
+test('close to the ground, the horizon enters the view without a jump', () => {
+  const bodies = { count: 1, positions: new Float64Array(3), radii: [1] };
+  const angle = (distance: number) => {
+    const navigator = new Navigator(bodies, 0, { azimuth: 0, elevation: 0.3, distance });
+    navigator.update(FRAME);
+    const { camera, forward } = navigator;
+    const down = camera.reduce((sum, v, k) => sum - v * defined(forward[k]), 0) / distance;
+    return Math.acos(Math.min(down, 1));
+  };
+  expect(angle(1.8)).toBe(0);
+  // The horizon is asin(1 / distance) from the center of the body, and the view shows 20 degrees.
+  const horizon = Math.asin(1 / 1.06);
+  expect(horizon - angle(1.06)).toBeGreaterThan(0);
+  expect(horizon - angle(1.06)).toBeLessThan((15 * Math.PI) / 180);
+  let last = 0;
+  for (let distance = 1.8; distance > 1.06; distance -= 0.002) {
+    const now = angle(distance);
+    expect(Math.abs(now - last)).toBeLessThan(0.03);
+    last = now;
+  }
+});

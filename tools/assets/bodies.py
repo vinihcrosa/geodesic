@@ -263,6 +263,22 @@ def earth(s):
     return ground * (1 - water) + deep * water
 
 
+def clouds(s):
+    c = gray(read(s + "sss_clouds.jpg", 8192))
+    # The rows next to the poles have errors. They become the mean of their latitude.
+    latitude = np.abs(np.linspace(-90, 90, c.shape[0]))[:, None]
+    mean = np.median(c, axis=1)[:, None]
+    polar = np.clip((latitude - 84) / 4, 0, 1)
+    return np.repeat((c * (1 - polar) + mean * polar)[..., None], 3, axis=2)
+
+
+def lights(s):
+    # The map also has land and ice in blue under the light of the Moon. Cities are yellow.
+    c = read(s + "blackmarble.jpg", 8192)
+    city = np.clip((c[..., 0] - 0.62 * c[..., 2] - 0.035) * 0.98, 0, 1)
+    return np.repeat(city[..., None], 3, axis=2)
+
+
 def mars(s):
     c = read(s + "sss_mars.jpg", 8192)
     g = gray(c)
@@ -442,6 +458,8 @@ COLOR = {
     "mercury": mercury,
     "venus": venus,
     "earth": earth,
+    "earth-clouds": clouds,
+    "earth-lights": lights,
     "moon": moon,
     "mars": mars,
     "jupiter": jupiter,
