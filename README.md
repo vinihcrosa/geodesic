@@ -1,5 +1,7 @@
 # Geodesic
 
+[![CI](https://github.com/vinihcrosa/geodesic/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vinihcrosa/geodesic/actions/workflows/ci.yml)
+
 A gravity simulator for the browser: a living solar system, thousands of asteroids, collisions, and a black hole that really bends light.
 
 > **Status: [Phase 0](docs/roadmap.md), risk prototypes.** The application is not useful yet: this phase tests the riskiest parts before the real product is built.

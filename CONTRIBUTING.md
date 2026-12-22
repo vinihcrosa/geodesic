@@ -32,6 +32,8 @@
 4. Include before and after measurements for changes that affect performance.
 5. Update the documentation in the same pull request when behavior or a decision changes.
 
+The [CI workflow](.github/workflows/ci.yml) must pass before a merge. It runs the same commands listed in the README: native tests with and without sanitizers, the WebAssembly build, type checking, linting, tests and the production build. It does not measure performance, because shared machines have no stable graphics card.
+
 ## Ground rules
 
 - The C core knows nothing about JavaScript, the browser or rendering.
