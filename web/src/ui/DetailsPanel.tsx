@@ -1,4 +1,5 @@
-import { LESSONS, lessonAddress, type Lesson } from '../universe/lessons';
+import { seriesOf } from '../universe/hole-scenes';
+import { lessonAddress, type Lesson } from '../universe/lessons';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Estimate, Surface } from '../sim/belt';
 import type { KnownBody } from '../sim/systems';
@@ -141,11 +142,13 @@ export function DetailsPanel({
 
 /** What to look at in a small world, and the way to the other ones. */
 function LessonPanel({ lesson }: { lesson: Lesson }) {
-  const next = LESSONS[LESSONS.indexOf(lesson) + 1];
+  const { name, scenes } = seriesOf(lesson);
+  const index = scenes.indexOf(lesson);
+  const next = scenes[index + 1];
   return (
     <>
       <p className="kind">
-        Gravity, scene {LESSONS.indexOf(lesson) + 1} of {LESSONS.length}
+        {name}, scene {index + 1} of {scenes.length}
       </p>
       <h1>{lesson.name}</h1>
       {lesson.explanation.map((text) => (

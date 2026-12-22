@@ -21,7 +21,7 @@ export interface Lesson {
   readonly distance: number;
 }
 
-function create(
+export function createLessonBody(
   type: string,
   name: string,
   position: Triple,
@@ -49,7 +49,7 @@ export const LESSONS: readonly Lesson[] = [
       'A star, alone in space. Far from it, the cells of the grid are regular. Closer to it, they are pulled in from every side.',
       'Where the cells are pulled in more, it takes more energy to leave the star.',
     ],
-    bodies: [create('sun', 'Star', [0, 0, 0])],
+    bodies: [createLessonBody('sun', 'Star', [0, 0, 0])],
     views: 'grid',
     speed: 1,
     focus: 0,
@@ -67,8 +67,8 @@ export const LESSONS: readonly Lesson[] = [
       'At the balance point both pull equally, in opposite directions. Something placed there would not know where to fall.',
     ],
     bodies: [
-      create('sun', 'Castor', [-APART / 2, 0, 0], [0, -PAIR_SPEED, 0]),
-      create('sun', 'Pollux', [APART / 2, 0, 0], [0, PAIR_SPEED, 0]),
+      createLessonBody('sun', 'Castor', [-APART / 2, 0, 0], [0, -PAIR_SPEED, 0]),
+      createLessonBody('sun', 'Pollux', [APART / 2, 0, 0], [0, PAIR_SPEED, 0]),
     ],
     views: 'lines,map',
     speed: 3,
@@ -87,8 +87,8 @@ export const LESSONS: readonly Lesson[] = [
       'Its own small well travels with it.',
     ],
     bodies: [
-      create('sun', 'Star', [0, 0, 0]),
-      create('earth', 'Planet', [ORBIT, 0, 0], [0, circularSpeed(ORBIT, 1), 0]),
+      createLessonBody('sun', 'Star', [0, 0, 0]),
+      createLessonBody('earth', 'Planet', [ORBIT, 0, 0], [0, circularSpeed(ORBIT, 1), 0]),
     ],
     views: 'sheet',
     speed: 20,
