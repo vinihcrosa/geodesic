@@ -29,7 +29,7 @@ The visible radius is sent to the core as the collision radius, so changing mode
 
 ## Image
 
-The scene is rendered in high dynamic range (16-bit floating point, four samples per pixel), followed by exposure, bloom and tone mapping with the AgX curve, which keeps colors natural in very bright areas. A noise smaller than one step of the screen hides bands in dark gradients.
+The scene is rendered in high dynamic range (16-bit floating point, four samples per pixel), followed by exposure, bloom and tone mapping with the AgX curve, which keeps colors natural in very bright areas. The bloom, `web/src/render/glow.ts`, reduces the image five times with soft filters and adds the results: six passes instead of the twelve of `BloomNode`, which cost more than anything else on WebGL 2. A noise smaller than one step of the screen hides bands in dark gradients.
 
 If the browser loses the graphics card, the engine creates the renderer again and the scene continues. After three losses in one minute, it stops and asks to reload the page.
 
