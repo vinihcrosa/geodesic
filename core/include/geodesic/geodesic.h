@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 4
+#define GEO_INTERFACE_VERSION 5
 
 /* ---------------------------------------------------- units and constants */
 
@@ -116,6 +116,13 @@ GEO_API int32_t geo_interface_version(void);
 /* Creates an empty simulation at time zero. Returns NULL without memory. */
 GEO_API geo_simulation *geo_create(void);
 GEO_API void geo_destroy(geo_simulation *simulation);
+
+/*
+ * Makes the target exactly equal to the source, including its trajectory between steps, so both
+ * continue in the same way. It only requests memory when the target has less room. If there is
+ * not enough, the target keeps its bodies.
+ */
+GEO_API geo_status geo_copy(geo_simulation *target, const geo_simulation *source);
 
 /* Memory for callers that cannot request it by themselves, such as JavaScript. */
 GEO_API void *geo_allocate(int32_t bytes);

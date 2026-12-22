@@ -6,7 +6,7 @@ import {
   RepeatWrapping,
   UnsignedByteType,
 } from 'three/webgpu';
-import { createRandom } from './rocks';
+import { createRandom } from '../random';
 
 const SIZE = 512;
 

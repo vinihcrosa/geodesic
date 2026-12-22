@@ -159,17 +159,6 @@ Here the difference measures what the model leaves out:
 - Relativity is the largest omission for Mercury, whose perihelion advances 43 arcseconds per century.
 - **Moons of the giant planets drift along their orbits**, because planets are treated as points and not as flattened spheres. After one year Io is on the right orbit, but in another part of it. Issue #77 follows this.
 
-## Phase 0 prototype
-
-The asteroid scene uses a temporary simulation, `core/src/belt.c`, which Phase 1 replaces:
-
-- both groups of bodies use leapfrog with a fixed step, without IAS15 or close-encounter handling;
-- a softening length of about 150 km avoids divisions by zero;
-- planets start from approximate orbital elements, and asteroids are random between 2.1 and 3.3 AU, without the main resonance gaps;
-- there are no collisions.
-
-With a step of half a day, the relative energy error of the Sun and planets stays below 1e-6 over 100 years.
-
 ## Known limits
 
 - Outside the black hole model, gravity is Newtonian and acts instantly. Massive bodies are points, so moons drift along their orbits, as explained above.

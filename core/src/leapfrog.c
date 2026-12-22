@@ -68,6 +68,28 @@ void leapfrog_free(leapfrog *s) {
     free(s->massive_state);
 }
 
+void leapfrog_copy(leapfrog *target, const leapfrog *source) {
+    target->count = source->count;
+    target->step = source->step;
+    target->precision = source->precision;
+    target->origin = source->origin;
+    target->tick = source->tick;
+    target->start = source->start;
+    target->end = source->end;
+    target->refined_count = source->refined_count;
+    if (source->count == 0) {
+        return;
+    }
+    const size_t bytes = (size_t)source->count * sizeof(double);
+    for (int32_t f = 0; f < LEAPFROG_VALUES; ++f) {
+        memcpy(target->to[f], source->to[f], bytes);
+        if (source->end > source->start) { /* there is no beginning before the first step */
+            memcpy(target->from[f], source->from[f], bytes);
+        }
+    }
+    memcpy(target->refined, source->refined, (size_t)source->refined_count * sizeof(int32_t));
+}
+
 /* ----------------------------------------------------------------- forces */
 
 /*

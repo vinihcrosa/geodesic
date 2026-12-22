@@ -77,6 +77,48 @@ bool ias15_reserve(ias15 *s, int32_t bodies) {
 
 void ias15_free(ias15 *s) { free(s->storage); }
 
+static double *segment_values(const ias15 *s, int32_t slot) {
+    return s->history + (size_t)slot * SEGMENT_VALUES * 3 * (size_t)s->capacity;
+}
+
+void ias15_copy(ias15 *target, const ias15 *source) {
+    const size_t n = (size_t)source->count;
+    double *const targets[] = {target->x, target->x_low, target->v, target->v_low, target->a};
+    double *const sources[] = {source->x, source->x_low, source->v, source->v_low, source->a};
+
+    target->count = source->count;
+    target->minimum_step = source->minimum_step;
+    target->force = source->force;
+    target->force_context = source->force_context;
+    target->time = source->time;
+    target->closest_rate = source->closest_rate;
+    target->next_step = source->next_step;
+    target->last_step = source->last_step;
+    target->steps = source->steps;
+    target->first_segment = 0;
+    target->segment_count = source->segment_count;
+    if (n == 0) {
+        return;
+    }
+    memcpy(target->mass, source->mass, n * sizeof(double));
+    memcpy(target->strength, source->strength, n * sizeof(double));
+    for (size_t i = 0; i < sizeof targets / sizeof *targets; ++i) {
+        memcpy(targets[i], sources[i], 3 * n * sizeof(double));
+    }
+    if (source->last_step > 0.0) { /* there is no series before the first step */
+        for (int32_t k = 0; k < TERMS; ++k) {
+            memcpy(target->b[k], source->b[k], 3 * n * sizeof(double));
+            memcpy(target->predicted[k], source->predicted[k], 3 * n * sizeof(double));
+        }
+    }
+    for (int32_t i = 0; i < source->segment_count; ++i) {
+        const int32_t slot = (source->first_segment + i) % IAS15_HISTORY;
+        target->segments[i] = source->segments[slot];
+        memcpy(segment_values(target, i), segment_values(source, slot),
+               3 * SEGMENT_VALUES * n * sizeof(double));
+    }
+}
+
 /* ----------------------------------------------------------------- forces */
 
 /* Newtonian attraction between every pair of bodies. */
@@ -344,7 +386,7 @@ static void remember_step(ias15 *s, double dt) {
     ++s->segment_count;
     s->segments[slot] = (ias15_segment){s->time, dt};
     const size_t length = 3 * (size_t)s->count;
-    double *target = s->history + (size_t)slot * SEGMENT_VALUES * 3 * (size_t)s->capacity;
+    double *target = segment_values(s, slot);
     const double *const sources[SEGMENT_VALUES] = {
         s->x,          s->v,          s->a,          s->trial_b[0], s->trial_b[1],
         s->trial_b[2], s->trial_b[3], s->trial_b[4], s->trial_b[5], s->trial_b[6]};
@@ -483,7 +525,7 @@ void ias15_evaluate(const ias15 *s, double time, double *restrict x, double *res
     const double dt = segment->duration;
     const double h = ((time - segment->start.high) - segment->start.low) / dt;
 
-    double *const values = s->history + (size_t)slot * SEGMENT_VALUES * 3 * (size_t)s->capacity;
+    double *const values = segment_values(s, slot);
     const double *x0 = values;
     const double *v0 = values + length;
     const double *a0 = values + 2 * length;

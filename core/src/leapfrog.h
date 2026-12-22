@@ -57,6 +57,9 @@ bool leapfrog_reserve(leapfrog *s, int32_t bodies);
 bool leapfrog_reserve_massive(leapfrog *s, int32_t bodies);
 void leapfrog_free(leapfrog *s);
 
+/* Copies the state and the last step. The target must have enough room. */
+void leapfrog_copy(leapfrog *target, const leapfrog *source);
+
 /* Starts again from the given state, which must fit in the reserved room. */
 void leapfrog_start(leapfrog *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT],
                     const attractors *massive);

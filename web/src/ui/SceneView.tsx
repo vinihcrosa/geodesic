@@ -19,6 +19,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
   const engine = useRef<Engine>(null);
   const [status, setStatus] = useState<'loading' | 'running' | { error: string }>('loading');
   const [toggles, setToggles] = useState<readonly SceneToggle[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [options] = useState(() => parseRunOptions(new URLSearchParams(parameters)));
   const [overlay, setOverlay] = useState(options.overlay);
@@ -35,6 +36,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
             window.geodesicReport = result;
             setReport(result);
           },
+          onProblem: setProblem,
         });
         if (abort.signal.aborted) {
           started.dispose();
@@ -69,6 +71,11 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
       {typeof status === 'object' && (
         <p className="notice" role="alert">
           This scene could not start: {status.error}
+        </p>
+      )}
+      {problem && (
+        <p className="problem" role="alert">
+          {problem}
         </p>
       )}
       {!options.benchmark && (

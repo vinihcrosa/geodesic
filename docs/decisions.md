@@ -85,7 +85,7 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 
 **Code that stays:** build, tests, continuous integration and measurement; the worker, buffers and interpolation in `web/src/sim`; light tables, shader and its check in `web/src/render/black-hole`; the sky.
 
-**Code that will be replaced:** `core/src/belt.c` and its interface, by the core of Phase 1; random belt and stars, by real catalogs; asteroid shapes calculated in the browser, by Blender models; the scene pages, by the main interface. Both prototypes stay available until their replacement exists.
+**Code that will be replaced:** the simplified physics of the asteroid scene, by the core of Phase 1 (done); random belt and stars, by real catalogs; asteroid shapes calculated in the browser, by Blender models; the scene pages, by the main interface. Both prototypes stay available until their replacement exists.
 
 **Cost:** the GPU timer depends on the clock of the graphics card, so budgets must be checked both with and without a frame limit.
 

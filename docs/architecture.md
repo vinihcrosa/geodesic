@@ -23,14 +23,22 @@ flowchart LR
 
 ## Data flow
 
-1. The interface sends a command, such as "add body" or "set time speed".
-2. The worker queues it and applies it between two simulation steps.
-3. The core advances to the requested time.
-4. The worker copies the state into a transferable buffer and sends it as a snapshot.
-5. The client keeps the two latest snapshots and interpolates between them for each frame.
-6. The renderer subtracts the camera position in double precision, then sends single-precision values to the GPU.
+1. The renderer returns a used buffer to the worker (`client.ts`). Each buffer is a request for one more state, so the worker never gets far ahead of the screen.
+2. The worker advances the core to the time of the next state and copies positions and velocities into the buffer (`runner.ts`).
+3. The buffer travels back without a copy. The timeline keeps the two states around the moment on screen (`timeline.ts`).
+4. For each frame, the renderer interpolates between them (`interpolate.ts`), subtracts the camera position in double precision and sends single-precision values to the graphics card.
 
-Transferable buffers return to the worker for reuse, which avoids allocating memory for each snapshot. Five buffers circulate: two are on screen and three are being filled or waiting. Returning a buffer is also the request for the next snapshot, so the worker never gets ahead without limit. `web/src/sim/timeline.ts` implements this. This design does not need `SharedArrayBuffer`, so the application can be hosted as static files without special headers.
+All these files are in `web/src/sim`. `messages.ts` defines every message and the layout of a state.
+
+**Buffers.** Five circulate: two are on screen and three are being filled or waiting. They are created once. A new one appears only when bodies are added and the old size is not enough. This design does not need `SharedArrayBuffer`, so the application can be hosted as static files without special headers.
+
+**Interpolation.** The path between two states is a cubic curve that uses the velocities. At high speed, a moon can turn so much between two states that the curve would leave its orbit; it then moves in a straight line until the next state.
+
+**Changes to bodies.** Identifiers, masses and radii travel in a list, only when they change. Each state says which list it belongs to, and states with different lists are never interpolated with each other. A body therefore cannot appear in the place of another one, although removing a body changes the order of the arrays.
+
+**Changes start from the screen.** The worker calculates up to three states in advance. It also keeps copies of the last six simulations. When the user changes a body or the speed, the worker goes back to the state on screen, applies the change and continues. States calculated before the change are recognized by an old number, `epoch`, and discarded. Either all the changes of a command are accepted or none is.
+
+**Errors.** A rejected change leaves the simulation as it was. When the physics cannot continue, the last state stays on screen with a message, and a later change can solve the problem. The scene keeps drawing in every case. `npm run check:simulation` causes these situations in a real browser and measures the frames.
 
 ## Core interface
 
@@ -46,11 +54,11 @@ Transferable buffers return to the worker for reuse, which avoids allocating mem
 
 The core is compiled as a standalone WebAssembly module, without the JavaScript that Emscripten can generate. `web/src/sim/core.ts` declares and loads its exports. The same source is built twice: `geodesic.wasm` uses SIMD and `geodesic-scalar.wasm` does not. Both give exactly the same results, bit by bit.
 
-WebAssembly memory can move when it grows. JavaScript therefore recreates its views after any call that may allocate memory.
+WebAssembly memory can move when it grows. Every access from JavaScript passes through `CoreMemory`, in the same file, which recreates its views when that happens.
 
 ## When the computer cannot keep up
 
-The worker has a time budget. When a requested speed does not fit in it, simulated time advances more slowly and the interface shows the achieved speed. The integration error limits do not change.
+The physics may use 8 ms for each state. The core works in small parts and the worker checks the clock between them. When the requested speed does not fit, the state is sent with the time that was reached, and simulated time advances more slowly. States still represent the same real time, so the motion stays smooth. The steps of the integrators do not change, and neither does the accuracy.
 
 ## Repository layout
 

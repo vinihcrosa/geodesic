@@ -45,14 +45,18 @@ import {
   vec3,
 } from 'three/tsl';
 import { numberParameter } from '../render/options';
-import { createRandom, createRockGeometry } from '../render/rocks';
+import { createRandom } from '../random';
+import { createRockGeometry } from '../render/rocks';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, stars } from '../render/sky';
-import { CoreConnection } from '../sim/client';
-import { Timeline } from '../sim/timeline';
+import { CoreConnection, SimulationClient } from '../sim/client';
+import { GRAVITY } from '../sim/core';
+import { interpolatePositions } from '../sim/interpolate';
+import type { SystemDescription } from '../sim/messages';
+import { ellipsePoints } from '../sim/orbit';
+import { createBelt, describeSystem, planetsOnly } from '../sim/systems';
+import type { TimelineView } from '../sim/timeline';
 
-/** Must match GEO_BELT_MASSIVE_COUNT in core/include/geodesic/belt.h. */
-const MASSIVE = 10;
 const SHAPES = 8;
 /** Triangles grow with the square of the detail. Each level is used above a radius in pixels. */
 const LEVELS = [
@@ -63,31 +67,24 @@ const LEVELS = [
 ] as const;
 /** Smaller rocks keep this size and become darker instead, so that they do not flicker. */
 const MIN_PIXELS = 0.8;
-/** Buffers in circulation: two on screen and up to three being filled or waiting. */
-const BUFFERS = 5;
-/** States calculated for each second of real time. */
-const STATES_PER_SECOND = 60;
+/** Simulated days used to measure the physics alone. */
+const MEASURED_DAYS = 400;
 
-interface Planet {
-  readonly radius: number;
-  readonly color: number;
-  /** Semi-major axis in AU, used only to draw a circle as a guide. */
-  readonly orbit: number;
-}
-
-/** Cinematic sizes: enlarged, so that every body can be seen. */
-const PLANETS: readonly Planet[] = [
-  { radius: 0.016, color: 0x9a8f86, orbit: 0.387 },
-  { radius: 0.026, color: 0xe3c58c, orbit: 0.723 },
-  { radius: 0.028, color: 0x4b80d8, orbit: 1 },
-  { radius: 0.021, color: 0xc7633a, orbit: 1.524 },
-  { radius: 0.17, color: 0xd2ab82, orbit: 5.203 },
-  { radius: 0.14, color: 0xdcc793, orbit: 9.537 },
-  { radius: 0.09, color: 0x9ed4dc, orbit: 19.19 },
-  { radius: 0.09, color: 0x4a6fdc, orbit: 30.07 },
-  { radius: 0.014, color: 0x8b8680, orbit: 0 },
-];
+/** Color and size on screen, in AU. Sizes are cinematic: every body can be seen. */
+const LOOKS: Record<string, { readonly radius: number; readonly color: number }> = {
+  mercury: { radius: 0.016, color: 0x9a8f86 },
+  venus: { radius: 0.026, color: 0xe3c58c },
+  earth: { radius: 0.028, color: 0x4b80d8 },
+  mars: { radius: 0.021, color: 0xc7633a },
+  jupiter: { radius: 0.17, color: 0xd2ab82 },
+  saturn: { radius: 0.14, color: 0xdcc793 },
+  uranus: { radius: 0.09, color: 0x9ed4dc },
+  neptune: { radius: 0.09, color: 0x4a6fdc },
+  pluto: { radius: 0.03, color: 0xb89a80 },
+};
 const SUN_RADIUS = 0.07;
+
+type Triple = readonly [number, number, number];
 
 /** Instances of one shape at one level of detail. */
 interface Batch {
@@ -171,41 +168,41 @@ function createRockMaterial(
   return material;
 }
 
-async function create({ renderer, options }: SceneContext): Promise<SceneInstance> {
+/** Physics time for each simulated day without a scene, in milliseconds. */
+async function measureAlone(simd: boolean, system: SystemDescription): Promise<number> {
+  const core = new CoreConnection();
+  try {
+    await core.request({ type: 'load', simd }, 'ready');
+    const { milliseconds, days } = await core.request(
+      { type: 'measure', system, days: MEASURED_DAYS },
+      'measured',
+    );
+    return milliseconds / days;
+  } finally {
+    core.dispose();
+  }
+}
+
+async function create({ renderer, options, showProblem }: SceneContext): Promise<SceneInstance> {
   const { parameters } = options;
   const bodies = Math.trunc(numberParameter(parameters, 'bodies', 10_000, 1, 200_000));
   const simd = parameters.get('simd') !== '0';
   /** Simulated days for each second of real time. */
   const speed = numberParameter(parameters, 'speed', 4, 0.01, 1000);
-  const steps = Math.trunc(numberParameter(parameters, 'steps', 4, 1, 1000));
-  const dt = speed / STATES_PER_SECOND / steps;
+  const system = describeSystem(planetsOnly, createBelt(bodies, options.seed));
 
-  const core = new CoreConnection();
-  let failure: Error | null = null;
-  core.onError = (error) => {
-    failure = error;
-  };
-  const [milkyWayMap] = await Promise.all([
-    loadMilkyWay(),
-    core.request({ type: 'load', simd }, 'ready'),
-  ]);
-  const isolated = options.benchmark
-    ? await core.request({ type: 'measure', bodies, seed: options.seed, dt }, 'measured')
-    : null;
-  await core.request({ type: 'create', bodies, seed: options.seed }, 'created');
-
-  let buffersCreated = 0;
-  const requestState = (buffer: ArrayBuffer) => {
-    core.send({ type: 'advance', dt, steps, buffer }, [buffer]);
-  };
-  const timeline = new Timeline(requestState);
-  core.onSnapshot = ({ time, physicsTime, buffer }) => {
-    timeline.add({ time, physicsTime, buffer, positions: new Float64Array(buffer) });
-  };
-  for (let i = 0; i < BUFFERS; i += 1) {
-    buffersCreated += 1;
-    requestState(new ArrayBuffer((MASSIVE + bodies) * 3 * Float64Array.BYTES_PER_ELEMENT));
-  }
+  const milkyWayMap = await loadMilkyWay();
+  const isolated = options.benchmark ? await measureAlone(simd, system) : null;
+  const simulation = await SimulationClient.start({
+    system,
+    speed,
+    simd,
+    budget: numberParameter(parameters, 'budget', 8, 0.1, 1000),
+    delay: numberParameter(parameters, 'delay', 0, 0, 10_000),
+  });
+  simulation.onStop = (message) => showProblem(`The simulation stopped. ${message}.`);
+  simulation.onError = (error) => showProblem(`The physics failed. ${error.message}.`);
+  const { timeline } = simulation;
 
   // ------------------------------------------------------------------ scene
   // The rendered camera stays at the origin. Everything else is placed relative to the user's
@@ -273,7 +270,10 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
   sunMaterial.colorNode = vec3(1, 0.86, 0.68).mul(
     dot(normalWorld, positionWorld.normalize().negate()).max(0).mul(0.6).add(0.4).mul(26),
   );
-  const planets = PLANETS.map(({ radius, color }) => {
+  const [center, ...others] = planetsOnly;
+  if (!center) throw new Error('The solar system has no Sun');
+  const planets = others.map(({ id }) => {
+    const { radius, color } = LOOKS[id] ?? { radius: 0.02, color: 0x888888 };
     const material = new MeshBasicNodeMaterial();
     const albedo = uniform(
       new Vector3(...[16, 8, 0].map((s) => (((color >> s) & 255) / 255) ** 2.2)),
@@ -288,25 +288,26 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
   sunMesh.scale.setScalar(SUN_RADIUS);
   scene.add(sunMesh);
 
-  const circle = new BufferGeometry().setAttribute(
-    'position',
-    new Float32BufferAttribute(
-      Array.from({ length: 513 }, (_, i) => {
-        const angle = (i / 512) * Math.PI * 2;
-        return [Math.cos(angle), Math.sin(angle), 0];
-      }).flat(),
-      3,
-    ),
-  );
   const guideMaterial = new LineBasicNodeMaterial({ transparent: true, depthWrite: false });
   guideMaterial.colorNode = vec3(0.2, 0.32, 0.6);
   // Guides disappear near the camera, where a line would look artificial.
   guideMaterial.opacityNode = smoothstep(0.5, 6, positionWorld.length()).mul(0.24);
-  const guides = PLANETS.filter(({ orbit }) => orbit > 0).map(({ orbit }) => {
-    const guide = new Line(circle, guideMaterial);
-    guide.scale.setScalar(orbit);
+  /** The ellipse of each planet on the first day. */
+  const guides = others.flatMap(({ position, velocity, mass }) => {
+    const relative = (a: Triple, b: Triple): Triple => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const points = ellipsePoints(
+      relative(position, center.position),
+      relative(velocity, center.velocity),
+      GRAVITY * (center.mass + mass),
+      512,
+    );
+    if (!points) return [];
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+    const guide = new Line(geometry, guideMaterial);
+    guide.frustumCulled = false;
     scene.add(guide);
-    return guide;
+    return [guide];
   });
 
   // ---------------------------------------------------------------- output
@@ -347,38 +348,35 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
 
   const frustum = new Frustum();
   const matrix = new Matrix4();
+  const massive = new Float64Array(3 * planetsOnly.length);
+  const small = new Float64Array(3 * bodies);
   let viewportHeight = 1;
   let achievedDays = 0;
   let wantedDays = 0;
 
   /** Interpolates, moves to the camera's frame, removes what is out of view and chooses detail. */
-  const placeBodies = (view: { from: Float64Array; to: Float64Array; fraction: number }) => {
-    const { from, to, fraction } = view;
+  const placeBodies = (view: TimelineView) => {
+    interpolatePositions(view, 'massive', massive);
+    interpolatePositions(view, 'small', small);
     const { x: cx, y: cy, z: cz } = user.position;
-    const coordinate = (index: number) => {
-      const a = from[index] ?? 0;
-      return a + ((to[index] ?? 0) - a) * fraction;
-    };
-    sun.value.set(coordinate(0) - cx, coordinate(1) - cy, coordinate(2) - cz);
+    const place = (target: Vector3, index: number) =>
+      target.set(
+        (massive[3 * index] ?? 0) - cx,
+        (massive[3 * index + 1] ?? 0) - cy,
+        (massive[3 * index + 2] ?? 0) - cz,
+      );
+    place(sun.value, 0);
     sunMesh.position.copy(sun.value);
     for (const guide of guides) guide.position.copy(sun.value);
-    planets.forEach((mesh, i) => {
-      const base = (i + 1) * 3;
-      mesh.position.set(
-        coordinate(base) - cx,
-        coordinate(base + 1) - cy,
-        coordinate(base + 2) - cz,
-      );
-    });
+    planets.forEach((mesh, i) => place(mesh.position, i + 1));
 
     for (const levels of batches) for (const batch of levels) batch.count = 0;
     const planes = frustum.planes;
     const pixelsPerRadian = 1 / pixelAngle.value;
     for (let i = 0; i < bodies; i += 1) {
-      const base = (MASSIVE + i) * 3;
-      const x = coordinate(base) - cx;
-      const y = coordinate(base + 1) - cy;
-      const z = coordinate(base + 2) - cz;
+      const x = (small[3 * i] ?? 0) - cx;
+      const y = (small[3 * i + 1] ?? 0) - cy;
+      const z = (small[3 * i + 2] ?? 0) - cz;
       let radius = radii[i] ?? 0;
       let visible = true;
       for (let p = 0; p < 4 && visible; p += 1) {
@@ -425,7 +423,7 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
   };
 
   return {
-    bodyCount: bodies + MASSIVE,
+    bodyCount: bodies + planetsOnly.length,
     resize(width, height) {
       viewportHeight = height * renderer.getPixelRatio();
       user.aspect = eye.aspect = width / height;
@@ -434,7 +432,6 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
       pixelAngle.value = (2 * Math.tan((eye.fov * Math.PI) / 360)) / viewportHeight;
     },
     render(frame) {
-      if (failure) throw failure;
       if (frame.pathProgress === null) controls.update(frame.delta);
       else placeCamera(frame.pathProgress);
       eye.quaternion.copy(user.quaternion);
@@ -445,7 +442,7 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
       );
       time.value = frame.time;
       const before = timeline.time;
-      timeline.advance(frame.delta * speed);
+      timeline.advance(frame.delta);
       achievedDays += timeline.time - before;
       wantedDays += frame.delta * speed;
       const view = timeline.view();
@@ -456,14 +453,13 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
     details: () => ({
       smallBodies: bodies,
       simd,
-      stepsPerState: steps,
-      stepInDays: dt,
-      isolatedStepTime: isolated?.stepTime ?? null,
-      snapshotBuffersCreated: buffersCreated,
+      requestedSpeed: speed,
+      isolatedTimePerDay: isolated,
+      snapshotBuffersCreated: simulation.buffersCreated,
       achievedSpeed: achievedDays / wantedDays,
     }),
     dispose() {
-      core.dispose();
+      simulation.dispose();
       controls.dispose();
       pipeline.dispose();
       glow.dispose();
@@ -472,7 +468,7 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
       for (const material of materials) material.dispose();
       for (const { material } of planets) material.dispose();
       sphere.dispose();
-      circle.dispose();
+      for (const { geometry } of guides) geometry.dispose();
       sunMaterial.dispose();
       guideMaterial.dispose();
     },
