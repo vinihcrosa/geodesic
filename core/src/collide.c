@@ -12,6 +12,8 @@
 /* Refined bodies are compared in parts of the step with this many of their curves, on average. */
 #define CURVES_PER_PART 4
 #define MAX_PARTS 4096
+/* Near a black hole the steps are so long that each curve counts as many more. */
+#define NEAR_CURVES 31
 
 /* -------------------------------------------------------------- work space */
 
@@ -651,16 +653,13 @@ typedef enum { WITH_REAL_RADII, WITH_SEEN_RADII } radii_rule;
 typedef struct {
     double t0, t1;
     radii_rule rule;
-    /* Pairs in which both bodies have short steps are left for detect_refined. */
-    bool skip_refined;
 } sweep_options;
 
 static void examine_small(geo_simulation *s, int32_t i, int32_t j, const sweep_options *options) {
     const body_place a = {GEO_SMALL, i < j ? i : j};
     const body_place b = {GEO_SMALL, i < j ? j : i};
     if ((is_fragment(s, a) && is_fragment(s, b)) ||
-        use_real_radii(s, a, b) != (options->rule == WITH_REAL_RADII) ||
-        (options->skip_refined && s->small.place[i] >= 0 && s->small.place[j] >= 0)) {
+        use_real_radii(s, a, b) != (options->rule == WITH_REAL_RADII)) {
         return;
     }
     examine(s, a, b, options->t0, options->t1);
@@ -684,23 +683,26 @@ static void sweep(geo_simulation *s, const sorted_boxes *sorted, const sweep_opt
     }
 }
 
-/* Examines the pairs of a small body with the sorted ones that belong to the original system. */
-static void sweep_guest(geo_simulation *s, const sorted_boxes *sorted, int32_t guest,
-                        double largest, const sweep_options *options) {
+/*
+ * Examines the pairs of a small body, which is not one of the sorted ones, with them. With
+ * `original`, only with those that belong to the original system. `margin` is what the boxes do
+ * not include: the radius of the body, and how much larger the sorted ones can be.
+ */
+static void sweep_one(geo_simulation *s, const sorted_boxes *sorted, int32_t one, double margin,
+                      bool original, const sweep_options *options) {
     const detector *d = &s->contacts;
-    const body_set *small = &s->sets[GEO_SMALL];
-    const double margin = small->contact[guest] + largest;
+    const geo_traits *traits = s->sets[GEO_SMALL].traits;
     float box[6];
     for (int32_t c = 0; c < 3; ++c) {
-        box[2 * c] = round_down(d->low[sorted->axes[c]][guest] - margin);
-        box[2 * c + 1] = round_up(d->high[sorted->axes[c]][guest] + margin);
+        box[2 * c] = round_down(d->low[sorted->axes[c]][one] - margin);
+        box[2 * c + 1] = round_up(d->high[sorted->axes[c]][one] + margin);
     }
     const float last = box[1] + sorted->slack;
     for (int32_t m = first_reaching(d, sorted, box[0]);
          (m = next_touching(d, sorted, m, box, last)) >= 0; ++m) {
         const int32_t body = sorted->bodies[d->order[m]];
-        if (small->traits[body].origin != GEO_ADDED) {
-            examine_small(s, guest, body, options);
+        if (!original || traits[body].origin != GEO_ADDED) {
+            examine_small(s, one, body, options);
         }
     }
 }
@@ -766,9 +768,22 @@ static int32_t add_centers(geo_simulation *s, int32_t count, bool only_refined) 
     return count;
 }
 
+/* Moves the bodies that follow a single curve to the start of a list, and gives their number. */
+static int32_t put_refined_last(const geo_simulation *s, int32_t *bodies, int32_t n) {
+    int32_t simple = 0;
+    for (int32_t k = 0; k < n; ++k) {
+        const int32_t body = bodies[k];
+        if (s->small.place[body] < 0) {
+            bodies[k] = bodies[simple];
+            bodies[simple++] = body;
+        }
+    }
+    return simple;
+}
+
 /*
  * Examines the pairs of the given small bodies. If the list is NULL, it examines all of them, also
- * with the massive ones.
+ * with the massive ones, except the pairs in which both have short steps: detect_refined does it.
  */
 static void sweep_small(geo_simulation *s, const int32_t *bodies, int32_t n, double t0, double t1) {
     const body_set *small = &s->sets[GEO_SMALL];
@@ -800,19 +815,39 @@ static void sweep_small(geo_simulation *s, const int32_t *bodies, int32_t n, dou
         largest = fmax(largest, small->contact[d->list[k]]);
     }
     const bool everything = bodies == NULL;
-    const sweep_options real = {t0, t1, WITH_REAL_RADII, everything};
-    const sweep_options seen = {t0, t1, WITH_SEEN_RADII, everything};
-    sorted_boxes sorted = sort_boxes(d, d->list, real_count, small->fields[GEO_RADIUS]);
+    const sweep_options real = {t0, t1, WITH_REAL_RADII};
+    const sweep_options seen = {t0, t1, WITH_SEEN_RADII};
+    const double *radius = small->fields[GEO_RADIUS];
+    const double *contact = small->contact;
+    const int32_t simple = everything ? put_refined_last(s, d->list, real_count) : real_count;
+    const int32_t simple_guests = everything ? put_refined_last(s, d->guests, others) : others;
+
+    sorted_boxes sorted = sort_boxes(d, d->list, simple, radius);
     sweep(s, &sorted, &real);
-    for (int32_t g = 0; g < others && real_count > 0; ++g) {
-        sweep_guest(s, &sorted, d->guests[g], largest, &seen);
+    for (int32_t k = simple; k < real_count; ++k) {
+        sweep_one(s, &sorted, d->list[k], radius[d->list[k]], false, &real);
+    }
+    for (int32_t g = 0; g < others && simple > 0; ++g) {
+        sweep_one(s, &sorted, d->guests[g], contact[d->guests[g]] + largest, true, &seen);
     }
     for (int32_t j = 0; j < s->sets[GEO_MASSIVE].count && everything; ++j) {
         sweep_massive(s, &sorted, j, others, largest);
     }
+    if (simple < real_count) {
+        sorted = sort_boxes(d, d->list + simple, real_count - simple, radius);
+        for (int32_t g = 0; g < simple_guests; ++g) {
+            sweep_one(s, &sorted, d->guests[g], contact[d->guests[g]] + largest, true, &seen);
+        }
+        for (int32_t j = 0; j < s->sets[GEO_MASSIVE].count; ++j) {
+            sweep_massive(s, &sorted, j, 0, largest);
+        }
+    }
     if (!same_center) {
-        sorted = sort_boxes(d, d->guests, others, small->contact);
+        sorted = sort_boxes(d, d->guests, simple_guests, contact);
         sweep(s, &sorted, &seen);
+        for (int32_t g = simple_guests; g < others; ++g) {
+            sweep_one(s, &sorted, d->guests[g], contact[d->guests[g]], false, &seen);
+        }
     }
 }
 
@@ -830,8 +865,8 @@ static void detect_refined(geo_simulation *s) {
         return;
     }
     int32_t parts = 1;
-    while (parts < MAX_PARTS &&
-           parts * CURVES_PER_PART * small->refined_count < small->node_count) {
+    const int32_t curves = small->node_count + NEAR_CURVES * small->near_nodes;
+    while (parts < MAX_PARTS && parts * CURVES_PER_PART * small->refined_count < curves) {
         parts *= 2;
     }
     const double h = (small->end - small->start) / parts;

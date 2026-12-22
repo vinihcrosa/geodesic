@@ -179,7 +179,7 @@ static geo_status work_once(geo_simulation *s) {
             return GEO_ERROR_STEP_TOO_SMALL;
         }
     }
-    if (small->extra > 0 && small->node_count < LEAPFROG_NODES / 4) {
+    if (small->extra > 0 && leapfrog_has_room(small)) {
         --small->extra;
     }
     if (s->collisions != GEO_IGNORE_COLLISIONS) {
@@ -333,6 +333,16 @@ geo_status geo_set_small_precision(geo_simulation *s, double precision) {
     }
     update_all_fields(s);
     s->small.precision = precision;
+    s->sets[GEO_SMALL].edited = true;
+    return GEO_OK;
+}
+
+geo_status geo_set_near_tolerance(geo_simulation *s, double tolerance) {
+    if (!s || !(tolerance >= 1e-13) || !(tolerance <= 1e-3)) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    update_all_fields(s);
+    s->small.tolerance = tolerance;
     s->sets[GEO_SMALL].edited = true;
     return GEO_OK;
 }

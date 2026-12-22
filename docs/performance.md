@@ -94,6 +94,17 @@ Looking for collisions between all the bodies adds, for each step:
 
 In the solar system with its moons and 10,000 asteroids, which is the scene of the application, it adds 0.5 ms to the 2.5 ms of each day. The limit of Phase 4 is 2 ms.
 
+Around a black hole of 4.3 million Suns, with every body in a circular orbit between 3.5 and 60 horizon radii, and in one plane, which is the worst case for collisions. A turn of the last stable orbit takes 35 minutes.
+
+| Small bodies | Collisions | Work for one of those turns | One piece of work, median | Turns per second that fit in 8 ms per frame |
+|---|---|---|---|---|
+| 1,000 | Ignored | 1.1 ms | 1.5 ms | 447 |
+| 1,000 | Found | 3.8–5.0 ms | 4.9 ms | 95–125 |
+| 10,000 | Ignored | 14 ms | 9 ms | 34 |
+| 10,000 | Found | 57 ms | 35 ms | 8 |
+
+With one of those turns in each second, 1,000 bodies need less than 0.1 ms of each frame, and 10,000 need 1 ms on average. With 10,000 bodies and collisions, one piece of work is longer than the 8 ms of a frame, so the state for a few frames is calculated later than the others. The screen shows states that were calculated in advance, so this is only visible at speeds close to the limit.
+
 A step costs 1.8 times more than in the prototype of Phase 0, because it also measures how fast the situation of each body changes, to detect close encounters.
 
 ### Quality levels

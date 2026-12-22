@@ -60,6 +60,7 @@ Data and formulas, without copied code or files:
 | Item | Source |
 |---|---|
 | IAS15 integrator, in `core/src/ias15.c` | Rein and Spiegel, [MNRAS 446, 1424 (2015)](https://arxiv.org/abs/1409.4779), and Pham, Rein and Spiegel, [Open Journal of Astrophysics 7 (2024)](https://arxiv.org/abs/2401.02849). Written from the papers, without code from REBOUND |
+| Runge-Kutta method of order 8 for small bodies near a black hole, in `core/src/near.c` | Dormand and Prince, coefficients of Hairer, Nørsett and Wanner, *Solving Ordinary Differential Equations I*, second edition (1993). The numbers come from the table of [SciPy](https://github.com/scipy/scipy/blob/v1.14.1/scipy/integrate/_ivp/dop853_coefficients.py) (BSD-3-Clause). The rest of the file is our own |
 | Color of black bodies, in `web/src/render/blackbody.ts` | Fit of the CIE 1931 functions by Wyman, Sloan and Shirley (2013) |
 | Amount of air along a path, in `web/src/render/bodies/atmosphere.ts` | Approximation of the Chapman function by Christian Schüler, GPU Pro 3 (2012). Written from the formula |
 | Size of the rings of Jupiter, Uranus and Neptune (their brightness is adjusted by hand), in `web/src/render/bodies/rings.ts` | [Planetary ring fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html), NASA Space Science Data Coordinated Archive |

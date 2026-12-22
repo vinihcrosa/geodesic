@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 13
+#define GEO_INTERFACE_VERSION 14
 
 /* ---------------------------------------------------- units and constants */
 
@@ -300,6 +300,12 @@ GEO_API geo_status geo_set_small_step(geo_simulation *simulation, double days);
  * The error falls with the square of this value and of the longest step.
  */
 GEO_API geo_status geo_set_small_precision(geo_simulation *simulation, double precision);
+
+/*
+ * Largest error of each step of the small bodies near a black hole, compared with their distance
+ * from it and their speed, from 1e-13 to 1e-3. The default is 1e-9.
+ */
+GEO_API geo_status geo_set_near_tolerance(geo_simulation *simulation, double tolerance);
 
 /*
  * What happens when bodies touch. The default is to ignore it. Contacts are found along the whole

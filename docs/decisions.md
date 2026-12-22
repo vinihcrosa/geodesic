@@ -402,3 +402,20 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternative rejected:** the hole as a fixed center of the scene. It would be simpler, and a black hole could not cross the solar system.
 
 **Cost:** the integrator of the massive bodies calculates velocities inside each step when a black hole exists. Without one, its results are the same bits as before.
+
+## 30. Small bodies near a black hole have their own integrator
+
+**Decision:** small bodies that can come within 300 horizon radii of a black hole use a Runge-Kutta method of order 8, in which each body chooses its own steps. It works inside the same grid as leapfrog and writes the same kind of curves, so reading, collisions and saving did not change.
+
+**Why:**
+
+- The force depends on the velocity, so leapfrog loses what makes it good for long times, and it needs 888 steps for each turn. The new method needs 18 steps of 12 forces, a quarter of the work, and its error is smaller.
+- The border between both is not a border of the physics. Both follow the same force, so the only difference there is their error.
+- A body on a long orbit that ends near the hole changes far away. Its speed near the hole depends on small differences far from it: with the change at 300 radii, the energy was wrong by 0.6% after three passages, and now by 0.003%.
+
+**Alternatives rejected:**
+
+- IAS15 for each body. It is more precise than anything on screen needs, and solves an equation in each step.
+- A method of order 5. The curves between two steps already limit their length, and with so few steps for each turn it would not be precise enough.
+
+**Cost:** collisions near a hole are examined in more and shorter parts. The search now separates the bodies with short steps from the others: without that, 10,000 bodies near a hole needed 1.8 s for one piece of work, and now 35 ms.
