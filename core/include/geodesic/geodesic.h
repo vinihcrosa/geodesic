@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 8
+#define GEO_INTERFACE_VERSION 9
 
 /* ---------------------------------------------------- units and constants */
 
@@ -318,7 +318,14 @@ GEO_API int32_t geo_add_many(geo_simulation *simulation, geo_kind kind, int32_t 
 /* Replaces every value of a body. */
 GEO_API geo_status geo_set(geo_simulation *simulation, int32_t id, const geo_body *body);
 GEO_API geo_status geo_get(geo_simulation *simulation, int32_t id, geo_body *body);
+/* Bodies that belonged to the removed one, see `geo_traits`, belong to nobody after it. */
 GEO_API geo_status geo_remove(geo_simulation *simulation, int32_t id);
+
+/*
+ * Turns a small body into a massive one or the opposite. It keeps its identifier and values, except
+ * the shape. A place that another massive body occupies is not valid.
+ */
+GEO_API geo_status geo_set_kind(geo_simulation *simulation, int32_t id, geo_kind kind);
 
 /*
  * Gives a flattened shape to a massive body, or makes it a sphere again when the shape is NULL.

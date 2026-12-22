@@ -19,15 +19,17 @@ export class Rotation {
   private readonly offsets: Float64Array;
   private lastDays: number | null = null;
 
-  constructor(bodies: readonly KnownBody[]) {
+  /** `planets` has the index of the planet of each moon, or -1. Both lists can change later. */
+  constructor(bodies: readonly KnownBody[], planets: Int32Array = planetsOf(bodies)) {
     this.bodies = bodies;
     this.axes = new Float64Array(9 * bodies.length);
     this.offsets = new Float64Array(bodies.length);
-    this.planets = new Int32Array(
-      bodies.map(({ kind, parent }) =>
-        kind === 'moon' ? bodies.findIndex(({ id }) => id === parent) : -1,
-      ),
-    );
+    this.planets = planets;
+  }
+
+  /** Another body has this place now. */
+  reset(index: number): void {
+    this.offsets[index] = 0;
   }
 
   /** `days` is the time since the start of the simulation and `seconds` the real time that passed. */
@@ -90,6 +92,11 @@ export class Rotation {
     }
   }
 }
+
+const planetsOf = (bodies: readonly KnownBody[]) =>
+  Int32Array.from(bodies, ({ kind, parent }) =>
+    kind === 'moon' ? bodies.findIndex(({ id }) => id === parent) : -1,
+  );
 
 function cross(a: ArrayLike<number>, b: ArrayLike<number>): [number, number, number] {
   const [ax, ay, az] = [a[0] ?? 0, a[1] ?? 0, a[2] ?? 0];

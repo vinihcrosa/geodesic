@@ -31,7 +31,13 @@ async function execute(command: WorkerCommand): Promise<void> {
       required(runner).fill(command.buffer);
       break;
     case 'continue':
-      required(runner).continue(command.epoch, command.serial, command.pace, command.changes);
+      required(runner).continue(
+        command.epoch,
+        command.serial,
+        command.pace,
+        command.changes,
+        command.history,
+      );
       break;
     case 'measure':
       send({

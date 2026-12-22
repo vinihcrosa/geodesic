@@ -132,6 +132,11 @@ export class Star {
     this.corona.scale.setScalar(radius);
   }
 
+  /** In kelvin. */
+  setTemperature(temperature: number): void {
+    this.temperature.value = temperature;
+  }
+
   set visible(value: boolean) {
     this.surface.visible = this.corona.visible = value;
   }
@@ -209,10 +214,13 @@ export class Star {
       const band = smoothstep(0.03, 0.2, latitude).mul(smoothstep(0.62, 0.42, latitude));
       const region = this.waves(p.add(this.time.mul(0.0004)), 3.4).y.toVar();
       const edge = this.waves(p, 38).x.mul(0.05);
-      const spot = smoothstep(0.49, 0.6, region.add(edge)).mul(band).toVar();
-      const dark = smoothstep(0.57, 0.68, region.add(edge)).mul(band);
+      // Heat leaves hot stars as light and not in moving gas, so they are smooth and have no spots.
+      const cool = smoothstep(9500, 6800, this.temperature).toVar();
+      const spots = band.mul(cool).toVar();
+      const spot = smoothstep(0.49, 0.6, region.add(edge)).mul(spots).toVar();
+      const dark = smoothstep(0.57, 0.68, region.add(edge)).mul(spots);
       // Bright areas around the spots, stronger next to the edge of the star.
-      const active = smoothstep(0.12, 0.42, region).mul(band).mul(spot.oneMinus());
+      const active = smoothstep(0.12, 0.42, region).mul(spots).mul(spot.oneMinus());
       const threads = this.waves(p.add(flow.mul(0.09)), 17)
         .z.abs()
         .oneMinus()
@@ -220,8 +228,8 @@ export class Star {
         .toVar();
 
       const heat = float(1)
-        .add(wide.mul(0.13))
-        .add(cells.mul(0.26))
+        .add(wide.mul(cool.mul(0.07).add(0.06)))
+        .add(cells.mul(cool.mul(0.18).add(0.08)))
         .add(active.mul(threads).mul(facing.oneMinus().mul(0.5).add(0.16)))
         .sub(spot.mul(0.17))
         .sub(dark.mul(0.2))
@@ -230,7 +238,8 @@ export class Star {
         .toVar();
       const color = blackbody(this.temperature.mul(WHITE_BALANCE).mul(heat)).xyz;
       const limb = facing.mul(0.62).add(0.38);
-      return color.pow(DEEPER).mul(heat.pow(6)).mul(limb).mul(this.level);
+      const glow = cool.oneMinus().mul(0.7).add(1);
+      return color.pow(DEEPER).mul(heat.pow(6)).mul(limb).mul(glow).mul(this.level);
     })();
   }
 

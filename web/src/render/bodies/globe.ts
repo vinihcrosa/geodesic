@@ -366,58 +366,110 @@ export class Globe {
   }
 }
 
-/** Every planet and moon of the scene. */
-export class Globes {
-  readonly all: readonly (Globe | null)[];
-  private readonly spheres: Spheres;
+/** Globes without a body that stay ready, for example for an edit that is done again. */
+const SPARES = 4;
 
-  /** `ids` has the bodies in order. The ones that are not planets or moons are null. */
+/** The small textures of a body, by the name of its look. */
+async function loadFar(look: string, store: TextureStore): Promise<FarMaps> {
+  const load = (name: string) => store.load(`textures/bodies/${look}${name}-far`);
+  if (look !== 'earth') {
+    const [color, rings] = await Promise.all([load(''), RingProfile.load(look)]);
+    return rings ? { color, rings } : { color };
+  }
+  const [color, clouds, lights] = await Promise.all([load(''), load('-clouds'), load('-lights')]);
+  return { color, clouds, lights };
+}
+
+/** The planets and moons of the scene, by their place in the list of bodies. */
+export class Globes {
+  readonly all: (Globe | null)[];
+  private readonly spheres: Spheres;
+  private readonly store: TextureStore;
+  private readonly stage: Stage;
+  private readonly noise: Data3DTexture;
+  /** The look that each place has or is waiting for. */
+  private readonly wanted: (string | null)[];
+  private readonly spares: Globe[] = [];
+  private disposed = false;
+
+  /** `looks` has the one of each place, or null where there is no planet or moon. */
   static async load(
-    ids: readonly (string | null)[],
+    looks: readonly (string | null)[],
     store: TextureStore,
     stage: Stage,
     noise: Data3DTexture,
     segments: number,
   ) {
-    const textures = await Promise.all(
-      ids.map(async (id): Promise<FarMaps | null> => {
-        if (id === null) return null;
-        const load = (name: string) => store.load(`textures/bodies/${id}${name}-far`);
-        if (id !== 'earth') {
-          const [color, rings] = await Promise.all([load(''), RingProfile.load(id)]);
-          return rings ? { color, rings } : { color };
-        }
-        const [color, clouds, lights] = await Promise.all(
-          ['', '-clouds', '-lights'].map(load) as [
-            Promise<Texture>,
-            Promise<Texture>,
-            Promise<Texture>,
-          ],
-        );
-        return { color, clouds, lights };
+    const globes = new Globes(looks, store, stage, noise, segments);
+    await Promise.all(
+      looks.map(async (look, i) => {
+        if (look) globes.all[i] = await globes.create(look);
       }),
     );
-    return new Globes(ids, textures, store, stage, noise, segments);
+    return globes;
   }
 
   private constructor(
-    ids: readonly (string | null)[],
-    textures: readonly (FarMaps | null)[],
+    looks: readonly (string | null)[],
     store: TextureStore,
     stage: Stage,
     noise: Data3DTexture,
     segments: number,
   ) {
+    this.store = store;
+    this.stage = stage;
+    this.noise = noise;
     this.spheres = new Spheres(segments);
-    this.all = ids.map((id, i) => {
-      const map = textures[i];
-      return id && map ? new Globe(id, map, this.spheres, store, noise) : null;
-    });
-    for (const globe of this.all) if (globe) stage.scene.add(globe.mesh);
+    this.wanted = [...looks];
+    this.all = looks.map(() => null);
+  }
+
+  /** Changes what is in a place. A new globe appears after some frames, when it is ready. */
+  dress(place: number, look: string | null): void {
+    if (this.wanted[place] === look) return;
+    this.wanted[place] = look;
+    const old = this.all[place];
+    this.all[place] = null;
+    if (old) this.retire(old);
+    if (!look) return;
+    const spare = this.spares.findIndex(({ id }) => id === look);
+    if (spare >= 0) {
+      this.all[place] = this.spares.splice(spare, 1)[0] ?? null;
+      return;
+    }
+    this.create(look)
+      .then(async (globe) => {
+        await this.stage.warm(globe.mesh);
+        if (this.disposed) globe.dispose();
+        else if (this.wanted[place] === look && !this.all[place]) this.all[place] = globe;
+        else this.retire(globe);
+      })
+      .catch((error: unknown) => {
+        // The body stays as a point of light.
+        console.warn(`The surface of ${look} could not be created`, error);
+      });
+  }
+
+  private async create(look: string): Promise<Globe> {
+    const maps = await loadFar(look, this.store);
+    const globe = new Globe(look, maps, this.spheres, this.store, this.noise);
+    this.stage.scene.add(globe.mesh);
+    return globe;
+  }
+
+  private retire(globe: Globe): void {
+    globe.mesh.visible = false;
+    this.spares.push(globe);
+    if (this.spares.length <= SPARES) return;
+    const oldest = this.spares.shift();
+    if (!oldest) return;
+    this.stage.scene.remove(oldest.mesh);
+    oldest.dispose();
   }
 
   dispose(): void {
-    for (const globe of this.all) globe?.dispose();
+    this.disposed = true;
+    for (const globe of [...this.all, ...this.spares]) globe?.dispose();
     this.spheres.dispose();
   }
 }

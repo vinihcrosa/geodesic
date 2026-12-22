@@ -1,6 +1,7 @@
 import type {
   BodyChange,
   BodyList,
+  HistoryAction,
   Pace,
   StateMessage,
   SystemDescription,
@@ -150,8 +151,18 @@ export class SimulationClient {
    * Adds, changes or removes bodies in the state on screen. Either all the changes are applied or
    * none is. Returns the identifiers of the added bodies.
    */
-  edit(changes: readonly BodyChange[]): Promise<readonly number[]> {
-    return this.continue(changes);
+  edit(changes: readonly BodyChange[], history?: 'record'): Promise<readonly number[]> {
+    return this.continue(changes, history);
+  }
+
+  /** Goes back to the exact state before the last recorded edit, also in time. */
+  async undo(): Promise<void> {
+    await this.continue([], 'undo');
+  }
+
+  /** Goes to the state after the edit that was undone last. */
+  async redo(): Promise<void> {
+    await this.continue([], 'redo');
   }
 
   dispose(): void {
@@ -160,7 +171,10 @@ export class SimulationClient {
     this.answers.clear();
   }
 
-  private continue(changes: readonly BodyChange[]): Promise<readonly number[]> {
+  private continue(
+    changes: readonly BodyChange[],
+    history?: HistoryAction,
+  ): Promise<readonly number[]> {
     const { latest } = this.timeline;
     if (!latest) return Promise.reject(new Error('The simulation has not started'));
     this.epoch += 1;
@@ -171,6 +185,7 @@ export class SimulationClient {
       serial: latest.serial,
       pace: this.pace,
       changes,
+      history,
     });
     this.timeline.discard();
     return new Promise((resolve, reject) => {

@@ -1,6 +1,8 @@
 #include "check.h"
 #include "geodesic/geodesic.h"
+#include "random.h"
 
+#include <math.h>
 #include <string.h>
 
 static const geo_body SUN = {.mass = 1.0, .radius = 0.00465};
@@ -125,6 +127,104 @@ static void test_identifiers_are_stable(void) {
     geo_destroy(s);
 }
 
+static void test_kind_can_change(void) {
+    int32_t ids[5];
+    geo_simulation *s = create_example(ids);
+    CHECK(geo_advance(s, 3.3, 0) == GEO_OK);
+    const geo_traits traits = {.seen_scale = 2.0, .seen_power = 0.5, .center = ids[1]};
+    const geo_matter matter = {.spin = {1e-9, 0.0, 0.0}, .material = GEO_ICE};
+    CHECK(geo_set_traits(s, ids[2], 1, &traits) == GEO_OK);
+    CHECK(geo_set_matter(s, ids[2], 1, &matter) == GEO_OK);
+    geo_body before;
+    geo_body after;
+    CHECK(geo_get(s, ids[2], &before) == GEO_OK);
+
+    const geo_kind kinds[] = {GEO_MASSIVE, GEO_MASSIVE, GEO_SMALL};
+    for (size_t i = 0; i < sizeof kinds / sizeof *kinds; ++i) {
+        const int32_t massive = kinds[i] == GEO_MASSIVE ? 3 : 2;
+        CHECK(geo_set_kind(s, ids[2], kinds[i]) == GEO_OK);
+        CHECK(geo_count(s, GEO_MASSIVE) == massive && geo_count(s, GEO_SMALL) == 5 - massive);
+        CHECK(geo_get(s, ids[2], &after) == GEO_OK && same(&before, &after));
+        geo_traits kept;
+        geo_matter same_matter;
+        CHECK(geo_get_traits(s, ids[2], &kept) == GEO_OK && kept.center == ids[1]);
+        CHECK(geo_get_matter(s, ids[2], &same_matter) == GEO_OK && same_matter.material == GEO_ICE);
+        for (int32_t k = 0; k < 5; ++k) {
+            CHECK(geo_get(s, ids[k], &after) == GEO_OK);
+        }
+        CHECK(geo_advance(s, geo_time(s) + 1e-9, 0) == GEO_OK);
+        CHECK(geo_get(s, ids[2], &before) == GEO_OK);
+    }
+
+    /* It keeps its moons when it changes, and leaves them free when it disappears. */
+    geo_traits moon;
+    CHECK(geo_set_kind(s, ids[1], GEO_SMALL) == GEO_OK);
+    CHECK(geo_get_traits(s, ids[2], &moon) == GEO_OK && moon.center == ids[1]);
+    CHECK(geo_set_kind(s, ids[1], GEO_MASSIVE) == GEO_OK);
+    geo_simulation *other = geo_create();
+    CHECK(geo_copy(other, s) == GEO_OK && geo_remove(other, ids[1]) == GEO_OK);
+    CHECK(geo_get_traits(other, ids[2], &moon) == GEO_OK && moon.center == 0);
+    geo_destroy(other);
+
+    CHECK(geo_set_kind(s, 1000, GEO_SMALL) == GEO_ERROR_NOT_FOUND);
+    CHECK(geo_set_kind(s, ids[2], (geo_kind)2) == GEO_ERROR_INVALID_ARGUMENT);
+    /* Two massive bodies cannot be in the same place. */
+    CHECK(geo_get(s, ids[1], &before) == GEO_OK && geo_set(s, ids[3], &before) == GEO_OK);
+    CHECK(geo_set_kind(s, ids[3], GEO_MASSIVE) == GEO_ERROR_INVALID_ARGUMENT);
+    CHECK(geo_count(s, GEO_MASSIVE) == 2);
+    geo_destroy(s);
+}
+
+/* What the application does: edits of every kind between steps, with copies to go back to. */
+static void test_many_edits_and_copies(void) {
+    enum { COPIES = 6, STEPS = 3000 };
+    uint64_t random = 11;
+    geo_simulation *s = geo_create();
+    geo_simulation *copies[COPIES];
+    for (int32_t i = 0; i < COPIES; ++i) {
+        copies[i] = geo_create();
+    }
+    CHECK(geo_add(s, GEO_MASSIVE, &SUN) == 1);
+    CHECK(geo_set_collisions(s, GEO_RESOLVE_COLLISIONS) == GEO_OK);
+    for (int32_t i = 0; i < COPIES; ++i) {
+        CHECK(geo_copy(copies[i], s) == GEO_OK);
+    }
+    int32_t last = 1;
+    for (int32_t step = 0; step < STEPS; ++step) {
+        const int32_t action = (int32_t)(6.0 * random_unit(&random));
+        const int32_t id = 1 + (int32_t)(last * random_unit(&random));
+        const geo_kind kind = random_unit(&random) < 0.2 ? GEO_MASSIVE : GEO_SMALL;
+        geo_simulation *copy = copies[(int32_t)((double)COPIES * random_unit(&random))];
+        if (action == 0 || action == 1) {
+            const double r = 1.0 + 30.0 * random_unit(&random);
+            const geo_body body = {.x = r,
+                                   .y = random_unit(&random),
+                                   .vy = sqrt(GEO_G / r),
+                                   .mass = kind == GEO_MASSIVE ? 1e-9 : 1e-15,
+                                   .radius = 1e-7};
+            const int32_t added = geo_add(s, kind, &body);
+            CHECK(added > 0);
+            last = added;
+        } else if (action == 2 && id > 1) {
+            (void)geo_remove(s, id);
+        } else if (action == 3 && id > 1) {
+            (void)geo_set_kind(s, id, kind);
+        } else if (action == 4) {
+            CHECK(geo_copy(copy, s) == GEO_OK);
+        } else if (action == 5) {
+            CHECK(geo_copy(s, copy) == GEO_OK);
+        }
+        if (step % 5 == 0) {
+            CHECK(geo_advance(s, geo_time(s) + 0.02, 0) == GEO_OK);
+        }
+        CHECK(geo_get(s, 1, &(geo_body){0}) == GEO_OK);
+    }
+    for (int32_t i = 0; i < COPIES; ++i) {
+        geo_destroy(copies[i]);
+    }
+    geo_destroy(s);
+}
+
 static void test_totals(void) {
     geo_simulation *s = geo_create();
     const geo_body a = {.x = -1.0, .vy = 0.01, .mass = 2.0};
@@ -161,6 +261,8 @@ int main(void) {
     test_simulations_are_independent();
     test_invalid_values_change_nothing();
     test_identifiers_are_stable();
+    test_kind_can_change();
+    test_many_edits_and_copies();
     test_totals();
     test_constants();
     return 0;

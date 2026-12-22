@@ -17,7 +17,10 @@ export interface BodyValues {
   readonly velocity: Triple;
   readonly mass: number;
   readonly radius: number;
-  /** Only massive bodies have a shape. Without it they are spheres. A `set` does not change it. */
+  /**
+   * Only massive bodies have a shape. Without it they are spheres. A `set` keeps the shape when this
+   * is undefined, and makes a sphere when it is null.
+   */
   readonly shape?: BodyShape | null | undefined;
 }
 
@@ -97,11 +100,34 @@ export interface SystemDescription {
 
 /** A change made by the user. Added bodies receive their identifier in the answer. */
 export type BodyChange =
-  | { type: 'add'; kind: 'massive' | 'small'; body: BodyValues }
+  | {
+      type: 'add';
+      kind: 'massive' | 'small';
+      body: BodyValues;
+      traits?: BodyTraits;
+      matter?: BodyMatter;
+    }
   | { type: 'set'; id: number; body: BodyValues }
+  | { type: 'kind'; id: number; kind: 'massive' | 'small' }
   | { type: 'traits'; firstId: number; traits: readonly BodyTraits[] }
+  | {
+      /** Changes only the radii on screen of `BodyTraits`, for the bodies with these identifiers. */
+      type: 'sizes';
+      ids: Int32Array<ArrayBuffer>;
+      scales: Float64Array<ArrayBuffer>;
+      powers: Float64Array<ArrayBuffer>;
+    }
   | { type: 'matter'; id: number; matter: BodyMatter }
   | { type: 'remove'; id: number };
+
+/** Edits that can be undone. The oldest ones are forgotten. */
+export const HISTORY_LENGTH = 12;
+
+/**
+ * What a `continue` does with the history: stores its changes as one edit, or goes to the state
+ * before the last edit or after the next one, instead of applying changes.
+ */
+export type HistoryAction = 'record' | 'undo' | 'redo';
 
 /** How the worker advances. */
 export interface Pace {
@@ -160,6 +186,7 @@ export type WorkerCommand =
       serial: number;
       pace: Pace;
       changes: readonly BodyChange[];
+      history?: HistoryAction | undefined;
     }
   | {
       /** Measures a system alone, without affecting the one on screen. */

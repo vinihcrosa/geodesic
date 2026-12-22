@@ -16,6 +16,9 @@ const EARTH_RADIUS = 6371.0084 / 149_597_870.7;
 const PLANET_POWER = 0.67;
 /** The Sun is enlarged 24 times: it stays larger than Jupiter and far from Mercury. */
 const STAR_SCALE = 23.7;
+const SUN_RADIUS = 695_700 / 149_597_870.7;
+/** For stars that the user adds, which can be 500 times larger than the Sun. */
+const ADDED_STAR_POWER = 0.5;
 /** The size of a moon follows the one of its planet. */
 const MOON_POWER = 0.85;
 /** Visible radius of Ceres in AU, and how much smaller the other asteroids are. */
@@ -27,28 +30,60 @@ const NEAR = 3;
 /** Compresses the distance of the moons beyond it, so that their orbits do not reach other planets. */
 const DISTANCE_POWER = 0.4;
 
+/** How the visible radius of a body in cinematic mode follows the real one: `scale * radius ** power`. */
+export interface SizeLaw {
+  readonly scale: number;
+  readonly power: number;
+}
+
+export const ASTEROID_LAW: SizeLaw = {
+  scale: CERES_SIZE / CERES_RADIUS ** ASTEROID_POWER,
+  power: ASTEROID_POWER,
+};
+const PLANET_LAW: SizeLaw = {
+  scale: EARTH_SIZE / EARTH_RADIUS ** PLANET_POWER,
+  power: PLANET_POWER,
+};
+
+/** The law of a body. A moon needs the real and the visible radius of its planet. */
+export function sizeLaw(
+  { kind, added }: Pick<KnownBody, 'kind' | 'added'>,
+  planet?: { readonly real: number; readonly seen: number },
+): SizeLaw {
+  if (kind === 'star') {
+    return added
+      ? { scale: STAR_SCALE * SUN_RADIUS ** (1 - ADDED_STAR_POWER), power: ADDED_STAR_POWER }
+      : { scale: STAR_SCALE, power: 1 };
+  }
+  if (kind === 'asteroid') return ASTEROID_LAW;
+  if (kind === 'moon' && planet) {
+    return { scale: planet.seen / planet.real ** MOON_POWER, power: MOON_POWER };
+  }
+  return PLANET_LAW;
+}
+
+/** Radius on screen of a body with this real radius. Both are in AU. */
+export const seenRadius = ({ scale, power }: SizeLaw, radius: number, mode: ScaleMode): number =>
+  mode === 'real' ? radius : scale * radius ** power;
+
 /** Visible radius of an asteroid, from the real one. Both are in AU. */
 export const asteroidRadius = (radius: number, mode: ScaleMode): number =>
-  mode === 'real' ? radius : CERES_SIZE * (radius / CERES_RADIUS) ** ASTEROID_POWER;
+  seenRadius(ASTEROID_LAW, radius, mode);
 
-/** Visible radius of each body in AU. Planets must come before their moons. */
-export function visibleRadii(bodies: readonly KnownBody[], mode: ScaleMode): Float64Array {
-  const radii = new Float64Array(bodies.length);
-  bodies.forEach(({ kind, radius, parent }, i) => {
-    if (mode === 'real') {
-      radii[i] = radius;
-    } else if (kind === 'star') {
-      radii[i] = radius * STAR_SCALE;
-    } else if (kind === 'moon') {
-      const p = bodies.findIndex(({ id }) => id === parent);
-      radii[i] = (radii[p] ?? 0) * (radius / (bodies[p]?.radius ?? 1)) ** MOON_POWER;
-    } else if (kind === 'asteroid') {
-      radii[i] = asteroidRadius(radius, mode);
-    } else {
-      radii[i] = EARTH_SIZE * (radius / EARTH_RADIUS) ** PLANET_POWER;
-    }
-  });
-  return radii;
+/** The law of each body of a system. Planets must come before their moons. */
+export function sizeLaws(bodies: readonly KnownBody[]): readonly SizeLaw[] {
+  const laws: SizeLaw[] = [];
+  for (const body of bodies) {
+    const p = bodies.findIndex(({ id }) => id === body.parent);
+    const [planet, law] = [bodies[p], laws[p]];
+    laws.push(
+      sizeLaw(
+        body,
+        planet && law && { real: planet.radius, seen: seenRadius(law, planet.radius, 'cinematic') },
+      ),
+    );
+  }
+  return laws;
 }
 
 /** Visible distance between a moon and its planet. Both are measured in radii of the planet. */
@@ -56,18 +91,25 @@ export function spreadDistance(distance: number): number {
   return distance <= NEAR ? distance : NEAR * (distance / NEAR) ** DISTANCE_POWER;
 }
 
-/** Relation between the places of the bodies in the simulation and on screen. */
+/**
+ * Relation between the places of the bodies in the simulation and on screen. The arrays have a value
+ * for each body, and change when the bodies do.
+ */
 export class Scale {
-  readonly mode: ScaleMode;
+  mode: ScaleMode;
+  /** Visible and real radius of each body, in AU. */
   readonly radii: Float64Array;
-  private readonly bodies: readonly KnownBody[];
-  /** Index of the planet of each moon, or -1. It is the planet at the start of the simulation. */
-  private readonly planets: Int32Array;
+  readonly real: Float64Array;
+  /** Index of the planet of each moon, or -1. */
+  readonly planets: Int32Array;
 
   constructor(bodies: readonly KnownBody[], mode: ScaleMode) {
     this.mode = mode;
-    this.bodies = bodies;
-    this.radii = visibleRadii(bodies, mode);
+    const laws = sizeLaws(bodies);
+    this.real = Float64Array.from(bodies, ({ radius }) => radius);
+    this.radii = Float64Array.from(bodies, ({ radius }, i) =>
+      seenRadius(laws[i] ?? ASTEROID_LAW, radius, mode),
+    );
     this.planets = new Int32Array(
       bodies.map(({ kind, parent }) =>
         kind === 'moon' ? bodies.findIndex(({ id }) => id === parent) : -1,
@@ -81,8 +123,8 @@ export class Scale {
    */
   spread(index: number, distance: number): number {
     const planet = this.planets[index] ?? -1;
-    const real = this.bodies[planet]?.radius ?? 0;
     if (planet < 0 || this.mode === 'real' || !(distance > 0)) return 1;
+    const real = this.real[planet] ?? 0;
     return (spreadDistance(distance / real) * (this.radii[planet] ?? 0)) / distance;
   }
 
@@ -104,14 +146,18 @@ export class Scale {
   }
 }
 
-/** How much the visible radius of each kind of body changes with the real one. */
-const POWERS: Record<KnownBody['kind'], number> = {
-  star: 1,
-  planet: PLANET_POWER,
-  'dwarf-planet': PLANET_POWER,
-  moon: MOON_POWER,
-  asteroid: ASTEROID_POWER,
-};
+/** With which radii a body collides, in some mode. See `BodyTraits`. */
+export const traitsOf = (
+  law: SizeLaw,
+  mode: ScaleMode,
+  center: number,
+  native: boolean,
+): BodyTraits => ({
+  seenScale: mode === 'real' ? 0 : law.scale,
+  seenPower: mode === 'real' ? 0 : law.power,
+  center,
+  native,
+});
 
 /**
  * With which radii the bodies of the original system collide: `count` of them, in the order of the
@@ -123,18 +169,12 @@ export function nativeTraits(
   count: number,
   mode: ScaleMode,
 ): readonly BodyTraits[] {
-  const radii = visibleRadii(bodies, mode);
-  const describe = (kind: KnownBody['kind'], scale: number, center: number): BodyTraits => ({
-    seenScale: mode === 'real' ? 0 : scale,
-    seenPower: mode === 'real' ? 0 : POWERS[kind],
-    center,
-    native: true,
-  });
-  const asteroid = describe('asteroid', asteroidRadius(1, mode), 0);
+  const laws = sizeLaws(bodies);
+  const asteroid = traitsOf(ASTEROID_LAW, mode, 0, true);
   return Array.from({ length: count }, (_, i) => {
-    const body = bodies[i];
-    if (!body || body.kind === 'asteroid') return asteroid;
+    const [body, law] = [bodies[i], laws[i]];
+    if (!body || !law || body.kind === 'asteroid') return asteroid;
     const center = body.kind === 'moon' ? bodies.findIndex(({ id }) => id === body.parent) + 1 : 0;
-    return describe(body.kind, (radii[i] ?? 0) / body.radius ** POWERS[body.kind], center);
+    return traitsOf(law, mode, center, true);
   });
 }

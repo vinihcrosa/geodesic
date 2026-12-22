@@ -1,6 +1,6 @@
 import data from '../data/solar-system.json';
 import visited from '../data/visited-asteroids.json';
-import type { BodyTraits, BodyValues, SystemDescription, Triple } from './messages';
+import type { BodyMatter, BodyTraits, BodyValues, SystemDescription, Triple } from './messages';
 import { GRAVITY } from './core';
 import { stateOnOrbit, type OrbitElements } from './orbit';
 
@@ -9,7 +9,12 @@ export interface KnownBody extends BodyValues {
   readonly id: string;
   readonly name: string;
   readonly kind: 'star' | 'planet' | 'dwarf-planet' | 'moon' | 'asteroid';
+  /** Identifier of the body that it orbits, or null. A moon can lose its planet. */
   readonly parent: string | null;
+  /** The user added it. */
+  readonly added?: boolean | undefined;
+  /** Identifier of the body whose surface it has, when it is not its own one. */
+  readonly look?: string | undefined;
   /** Number of an asteroid in the official list. */
   readonly number?: number | undefined;
   /** Half the length of each axis in AU. The last one is the axis of rotation. */
@@ -72,6 +77,7 @@ export function describeSystem(
   massive: readonly BodyValues[],
   smallOrbits: Float64Array<ArrayBuffer> = new Float64Array(0),
   traits?: readonly BodyTraits[],
+  matter?: readonly BodyMatter[],
 ): SystemDescription {
   return {
     massive: massive.map(({ position, velocity, mass, radius, shape }) => ({
@@ -84,5 +90,6 @@ export function describeSystem(
     smallOrbits,
     smallStep: 1,
     traits,
+    matter,
   };
 }

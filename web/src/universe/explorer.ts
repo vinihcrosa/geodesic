@@ -4,10 +4,9 @@ import { ORBIT_VALUES } from '../sim/messages';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import { meanSpacing, planTour } from './belt-tour';
+import { Workshop } from './workshop';
 import type { World } from './world';
 
-/** Farther than this from the Sun, the camera sees the whole system and not the Sun, in AU. */
-const SYSTEM_VIEW = 1;
 const DEGREE = Math.PI / 180;
 /** Turn of the camera before the user takes control, in radians per second. */
 const DRIFT = 0.012;
@@ -70,6 +69,8 @@ export interface BodyMotion {
 
 /** What the interface needs from the world: the bodies, where the camera goes and their motion. */
 export class Explorer {
+  /** Creates, changes and removes bodies. */
+  readonly workshop: Workshop;
   private hiddenLines = false;
   private presenting = false;
   private framing = 0;
@@ -83,6 +84,7 @@ export class Explorer {
 
   constructor(world: World) {
     this.world = world;
+    this.workshop = new Workshop(world);
   }
 
   /** True without names and orbits, for clean images. */
@@ -110,11 +112,35 @@ export class Explorer {
     return this.world.bodies;
   }
 
+  /** Different after each change of the bodies. */
+  get version(): number {
+    return this.world.roster.version;
+  }
+
+  /** Index of the heaviest body, in the center of the system. */
+  get heart(): number {
+    return this.world.heart;
+  }
+
+  /** True for the bodies that are always in the list, and not only while the camera is there. */
+  listed(index: number): boolean {
+    const { ids, members } = this.world.roster;
+    return members.has(ids[index] ?? 0);
+  }
+
+  /** True when the user added, changed or removed something, or an impact did. */
+  get altered(): boolean {
+    return this.world.altered;
+  }
+
   /** Index of the body in the center, or `SYSTEM` or `BELT` for a view of all of it. */
   get focus(): number {
-    const { navigator } = this.world;
-    if (navigator.travelling) return this.destination;
-    if (navigator.focus !== 0 || navigator.distance <= SYSTEM_VIEW) return navigator.focus;
+    const { navigator, heart, wide } = this.world;
+    const { focus, travelling } = navigator;
+    // The world moves the camera too, when the body in the center disappears.
+    if (travelling ? focus === this.destination || focus !== heart : !wide) {
+      return focus;
+    }
     return this.destination === BELT ? BELT : SYSTEM;
   }
 
@@ -129,7 +155,7 @@ export class Explorer {
   /** Starts with the belt, without a journey. */
   jumpToBelt(): void {
     this.destination = BELT;
-    this.world.navigator.jump(0, this.world.beltView());
+    this.world.navigator.jump(this.world.heart, this.world.beltView());
   }
 
   /** Travels to an asteroid of the belt. */
@@ -154,7 +180,9 @@ export class Explorer {
   asteroid(index: number): AsteroidDetails | null {
     const { belt } = this.world;
     const asteroid = this.world.beltIndex(index);
-    if (asteroid < 0) return null;
+    // Its data is not valid after a change of the user.
+    const { ids, members } = this.world.roster;
+    if (asteroid < 0 || members.has(ids[index] ?? 0)) return null;
     const [axis = 0, eccentricity = 0, inclination = 0] = belt.orbits.subarray(
       ORBIT_VALUES * asteroid,
       ORBIT_VALUES * asteroid + 3,
@@ -210,8 +238,10 @@ export class Explorer {
   async startTour(): Promise<void> {
     const { world } = this;
     const names = await world.asteroidNames();
-    const stops = planTour(world.beltPositions, (i) => world.belt.data(i)).flatMap(
-      (asteroid) => describeName(names[asteroid] ?? '', asteroid) ?? [],
+    const stops = planTour(world.beltPositions, (i) => world.belt.data(i)).flatMap((asteroid) =>
+      (world.beltRadii[asteroid] ?? 0) > 0
+        ? (describeName(names[asteroid] ?? '', asteroid) ?? [])
+        : [],
     );
     if (stops.length === 0) return;
     this.path = { stops, at: 0, stayed: 0 };
@@ -270,7 +300,8 @@ export class Explorer {
   motion(index: number): BodyMotion | null {
     const { state, parents, positions } = this.world;
     const parent = parents[index] ?? -1;
-    if (!state || parent < 0) return null;
+    if (!state || parent < 0 || !this.world.exists(index) || !this.world.exists(parent))
+      return null;
     const body = this.world.read(state, index);
     const other = this.world.read(state, parent);
     const apart = (i: number) =>
@@ -285,14 +316,18 @@ export class Explorer {
       distance: apart(parent),
       speed: Math.hypot(...body.velocity.map((v, k) => v - (other.velocity[k] ?? 0))),
       period: axis > 0 ? 2 * Math.PI * Math.sqrt(axis ** 3 / orbit.mu) : Infinity,
-      fromSun: apart(0),
+      fromSun: apart(this.world.heart),
     };
   }
 }
 
 /** Gravity on the surface of a body compared with the one of the Earth. */
-export function surfaceGravity(body: KnownBody, earth: KnownBody): number {
-  const pull = ({ mass, radius }: KnownBody) => (GRAVITY * mass) / radius ** 2;
+export function surfaceGravity(
+  body: Pick<KnownBody, 'mass' | 'radius'>,
+  earth: Pick<KnownBody, 'mass' | 'radius'>,
+): number {
+  const pull = ({ mass, radius }: Pick<KnownBody, 'mass' | 'radius'>) =>
+    (GRAVITY * mass) / radius ** 2;
   return pull(body) / pull(earth);
 }
 

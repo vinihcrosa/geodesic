@@ -74,7 +74,8 @@ export class ManualWorker {
       }
       if (command.type === 'fill') this.runner?.fill(command.buffer);
       if (command.type === 'continue') {
-        this.runner?.continue(command.epoch, command.serial, command.pace, command.changes);
+        const { epoch, serial, pace, changes, history } = command;
+        this.runner?.continue(epoch, serial, pace, changes, history);
       }
     }
     for (const data of this.results.splice(0)) this.onmessage?.({ data });

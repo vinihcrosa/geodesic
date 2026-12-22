@@ -89,6 +89,8 @@ export class Navigator {
   private drift: [number, number, number] = [0, 0, 0];
   /** How much each body pushes the camera, from 0 for the one it turns around to 1. */
   private readonly push: Float64Array;
+  /** The center is on its way to the center of a body. See `transfer`. */
+  private returning = false;
 
   constructor(bodies: Surroundings, focus: number, viewpoint: Viewpoint) {
     this.bodies = bodies;
@@ -141,6 +143,7 @@ export class Navigator {
   jump(body: number, viewpoint: Viewpoint): void {
     this.travel = null;
     this.drift = [0, 0, 0];
+    this.returning = false;
     this.anchor = { body, offset: [0, 0, 0] };
     this.push.fill(1);
     this.push[body] = 0;
@@ -159,6 +162,7 @@ export class Navigator {
     }
     const from = this.currentAnchor();
     this.drift = [0, 0, 0];
+    this.returning = false;
     const start = this.view;
     const a = this.locate(from);
     const b = this.locate({ body, offset: [0, 0, 0] });
@@ -202,6 +206,37 @@ export class Navigator {
         Math.exp(rest(Math.log(now.view.distance), Math.log(next.view.distance))),
     };
     this.travel = null;
+  }
+
+  /**
+   * A body is now part of another one, which the camera follows from the place where it is. It then
+   * moves its center to it.
+   */
+  transfer(to: number): void {
+    if (this.travel) {
+      this.anchor = this.currentAnchor();
+      this.travel = null;
+    }
+    const [x, y, z] = this.locate(this.anchor);
+    const { positions } = this.bodies;
+    const offset = [
+      x - (positions[3 * to] ?? 0),
+      y - (positions[3 * to + 1] ?? 0),
+      z - (positions[3 * to + 2] ?? 0),
+    ] as const;
+    this.anchor = { body: to, offset };
+    this.drift = [-offset[0], -offset[1], -offset[2]];
+    this.returning = true;
+    const lowest = 1.4 * this.lowest(to);
+    this.goal = { ...this.goal, distance: Math.max(this.goal.distance, lowest) };
+  }
+
+  /** After a change of its size, moves until the body in the center has a good size again. */
+  reframe(): void {
+    const radius = this.solidRadius;
+    if (radius === 0) return;
+    const distance = clamp(this.goal.distance, 2.6 * radius, Math.max(9 * radius, 1e-6));
+    this.goal = { ...this.goal, distance: this.limit(distance) };
   }
 
   /** Turns around the center. `x` and `y` are the angles that the pointer moved on the screen. */
@@ -315,9 +350,12 @@ export class Navigator {
       const { body, offset } = this.anchor;
       const moved = offset.map((v, k) => v + (this.drift[k] ?? 0) * share);
       this.anchor = { body, offset: moved as unknown as Position };
-      const left =
-        share > 0.999 || Math.hypot(...this.drift) < 1e-9 * view.distance ? 0 : 1 - share;
+      // Much less than a pixel. On the way to a body, the end is a very small jump to its center.
+      const least = (this.returning ? 1e-6 : 1e-9) * view.distance;
+      const left = share > 0.999 || Math.hypot(...this.drift) < least ? 0 : 1 - share;
       this.drift = this.drift.map((v) => v * left) as [number, number, number];
+      if (left === 0 && this.returning) this.anchor = { body, offset: [0, 0, 0] };
+      if (left === 0) this.returning = false;
     }
     return this.locate(this.anchor);
   }
@@ -369,6 +407,7 @@ export class Navigator {
     let body = 0;
     let shortest = Infinity;
     for (let i = 0; i < count; i += 1) {
+      if (this.bodies.radii[i] === 0) continue; // There is no body in this place.
       const distance = Math.hypot(
         (positions[3 * i] ?? 0) - point[0],
         (positions[3 * i + 1] ?? 0) - point[1],
@@ -394,6 +433,7 @@ export class Navigator {
     this.nearest = Infinity;
     for (let i = 0; i < count; i += 1) {
       const radius = radii[i] ?? 0;
+      if (radius === 0) continue;
       const dx = camera[0] - (positions[3 * i] ?? 0);
       const dy = camera[1] - (positions[3 * i + 1] ?? 0);
       const dz = camera[2] - (positions[3 * i + 2] ?? 0);

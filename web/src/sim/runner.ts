@@ -15,6 +15,7 @@ import {
   type Kind,
 } from './core';
 import {
+  HISTORY_LENGTH,
   MATERIALS,
   ORBIT_VALUES,
   OUTCOMES,
@@ -25,6 +26,7 @@ import {
   type BodyTraits,
   type BodyValues,
   type Collision,
+  type HistoryAction,
   type Pace,
   type StateMessage,
   type SystemDescription,
@@ -41,6 +43,7 @@ const PATIENCE = 100;
 /** Desired time of each call to the core, in milliseconds, to notice the budget in time. */
 const SLICE = 0.5;
 const MAX_WORK = 4096;
+const KINDS = { massive: MASSIVE, small: SMALL } as const;
 
 type Post = (message: WorkerMessage, transfer?: Transferable[]) => void;
 
@@ -70,7 +73,11 @@ function setShape(
   id: number,
   { shape }: BodyValues,
 ): void {
-  if (!shape) return;
+  if (shape === undefined) return;
+  if (shape === null) {
+    check(core.geo_set_shape(simulation, id, 0));
+    return;
+  }
   memory.write(memory.scratch, [shape.radius, shape.j2, shape.j4, ...shape.pole]);
   check(core.geo_set_shape(simulation, id, memory.scratch));
 }
@@ -208,6 +215,12 @@ export class SimulationRunner {
   private readonly simulation: number;
   private readonly saved: SavedState[] = [];
   private readonly unused: number[] = [];
+  /** Copies of the simulation before and after each edit. Two edits in a row share one. */
+  private readonly history: { readonly before: number; readonly after: number }[] = [];
+  /** Edits of the history that are applied. The others were undone. */
+  private applied = 0;
+  /** How many times each copy appears in the history. */
+  private readonly uses = new Map<number, number>();
   /** Buffers received while the simulation is stopped. */
   private readonly waiting: ArrayBuffer[] = [];
   private pace: Pace;
@@ -238,7 +251,7 @@ export class SimulationRunner {
     const { core } = this;
     core.geo_destroy(this.simulation);
     for (const { simulation } of this.saved) core.geo_destroy(simulation);
-    for (const simulation of this.unused) core.geo_destroy(simulation);
+    for (const simulation of [...this.unused, ...this.uses.keys()]) core.geo_destroy(simulation);
     core.geo_release(this.memory.scratch);
   }
 
@@ -265,15 +278,22 @@ export class SimulationRunner {
   }
 
   /** See the `continue` command. */
-  continue(epoch: number, serial: number, pace: Pace, changes: readonly BodyChange[]): void {
+  continue(
+    epoch: number,
+    serial: number,
+    pace: Pace,
+    changes: readonly BodyChange[],
+    history?: HistoryAction,
+  ): void {
     this.restore(serial);
     this.epoch = epoch;
     this.pace = pace;
     let added: number[] = [];
     let error: string | null = null;
-    if (changes.length > 0) {
+    if (changes.length > 0 || history) {
       try {
-        added = this.apply(changes);
+        if (history === 'undo' || history === 'redo') this.travel(history);
+        else added = history ? this.record(changes) : this.apply(changes);
         this.list = this.readList();
         this.revision = this.core.geo_revision(this.simulation);
         this.keepChanges();
@@ -408,6 +428,62 @@ export class SimulationRunner {
     this.changed = state.changed;
   }
 
+  /** Applies changes as an edit that can be undone. */
+  private record(changes: readonly BodyChange[]): number[] {
+    const { core, simulation, history } = this;
+    const last = history[this.applied - 1]?.after;
+    const same =
+      last !== undefined &&
+      core.geo_time(last) === core.geo_time(simulation) &&
+      core.geo_revision(last) === core.geo_revision(simulation);
+    const before = this.keep(same ? last : this.copy());
+    let added: number[];
+    try {
+      added = this.apply(changes);
+    } catch (error) {
+      this.release(before);
+      throw error;
+    }
+    const forgotten = history.splice(this.applied);
+    history.push({ before, after: this.keep(this.copy()) });
+    if (history.length > HISTORY_LENGTH) forgotten.push(...history.splice(0, 1));
+    this.applied = history.length;
+    for (const entry of forgotten) {
+      this.release(entry.before);
+      this.release(entry.after);
+    }
+    return added;
+  }
+
+  private travel(direction: 'undo' | 'redo'): void {
+    const entry = this.history[direction === 'undo' ? this.applied - 1 : this.applied];
+    if (!entry) throw new Error(`There is nothing to ${direction}`);
+    check(this.core.geo_copy(this.simulation, direction === 'undo' ? entry.before : entry.after));
+    this.applied += direction === 'undo' ? -1 : 1;
+  }
+
+  private copy(): number {
+    const copy = this.unused.pop() ?? this.core.geo_create();
+    if (copy === 0) throw new Error(describeStatus(-2));
+    check(this.core.geo_copy(copy, this.simulation));
+    return copy;
+  }
+
+  private keep(copy: number): number {
+    this.uses.set(copy, (this.uses.get(copy) ?? 0) + 1);
+    return copy;
+  }
+
+  private release(copy: number): void {
+    const left = (this.uses.get(copy) ?? 0) - 1;
+    if (left > 0) {
+      this.uses.set(copy, left);
+      return;
+    }
+    this.uses.delete(copy);
+    this.unused.push(copy);
+  }
+
   private apply(changes: readonly BodyChange[]): number[] {
     const { core, simulation, memory } = this;
     const added: number[] = [];
@@ -420,17 +496,32 @@ export class SimulationRunner {
         setTraits(core, memory, simulation, change.firstId, change.traits);
         continue;
       }
+      if (change.type === 'sizes') {
+        change.ids.forEach((id, i) => {
+          check(core.geo_get_traits(simulation, id, memory.scratch));
+          memory.write(memory.scratch, [change.scales[i] ?? 0, change.powers[i] ?? 0]);
+          check(core.geo_set_traits(simulation, id, 1, memory.scratch));
+        });
+        continue;
+      }
       if (change.type === 'matter') {
         setMatter(core, memory, simulation, change.id, [change.matter]);
+        continue;
+      }
+      if (change.type === 'kind') {
+        check(core.geo_set_kind(simulation, change.id, KINDS[change.kind]));
         continue;
       }
       memory.write(memory.scratch, toArray(change.body));
       if (change.type === 'set') {
         check(core.geo_set(simulation, change.id, memory.scratch));
+        setShape(core, memory, simulation, change.id, change.body);
       } else {
-        const kind = change.kind === 'massive' ? MASSIVE : SMALL;
+        const kind = KINDS[change.kind];
         const id = check(core.geo_add_many(simulation, kind, 1, memory.scratch));
         if (kind === MASSIVE) setShape(core, memory, simulation, id, change.body);
+        if (change.traits) setTraits(core, memory, simulation, id, [change.traits]);
+        if (change.matter) setMatter(core, memory, simulation, id, [change.matter]);
         added.push(id);
       }
     }

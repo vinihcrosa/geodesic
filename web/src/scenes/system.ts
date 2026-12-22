@@ -11,7 +11,7 @@ import { TextureStore } from '../render/bodies/textures';
 import { createNoise } from '../render/noise-cube';
 import { numberParameter } from '../render/options';
 import { SETTINGS } from '../render/quality';
-import { bodyColor } from '../render/palette';
+import { bodyColor, starTint } from '../render/palette';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, stars } from '../render/sky';
 import { loadStars } from '../render/star-catalog';
@@ -21,8 +21,11 @@ import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
 import { LARGEST_BELT } from '../sim/belt';
 import { describeGroup, traceOrbit } from '../sim/orbit-path';
+import type { KnownBody } from '../sim/systems';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
+import { lampsAt, temperatureOf } from '../universe/stars';
+import type { Triple } from '../sim/messages';
 import { World } from '../universe/world';
 
 const DEGREE = Math.PI / 180;
@@ -84,6 +87,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
           onProblem: showProblem,
         });
   const { bodies, navigator, places, radii } = world;
+  /** Place of each body in the lists, which stays the same while the body exists. */
+  const slots = bodies.map((_, i) => i);
   const explorer = new Explorer(world);
   const store = new TextureStore(renderer, quality);
   const [milkyWayMap, starCatalog, noise] = await Promise.all([
@@ -110,23 +115,37 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   })();
   const spheres = new Spheres(bodies.length, sun);
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
-  const temperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
-  const sunlight = starlight(temperature);
-  const sunBody = new Star(noise, temperature);
-  const starColor = uniform(new Vector3(...sunlight));
+  const sunTemperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
+  /** The Sun keeps the one that was measured until it receives a large mass. */
+  const heatOf = (body: KnownBody) =>
+    body.id === 'sun' && Math.abs(body.mass - 1) < 0.01 ? sunTemperature : temperatureOf(body);
+  /** The models of the stars by place, and their light. */
+  const starModels = new Map<number, Star>();
+  const starlights = new Map<number, Triple>();
+  /** The ones whose shaders exist. */
+  const readyStars = new Set<number>();
+  const starColor = uniform(new Vector3());
   let sunAge = 0;
   /** See Star.place. Negative before the first frame. */
   let glare = -1;
-  stage.scene.add(spheres.mesh, orbits.mesh, sunBody.surface, sunBody.corona);
+  stage.scene.add(spheres.mesh, orbits.mesh);
+  const createStar = (slot: number, body: KnownBody): Star => {
+    const model = new Star(noise, heatOf(body), slot);
+    starModels.set(slot, model);
+    stage.scene.add(model.surface, model.corona);
+    return model;
+  };
+  bodies.forEach((body, slot) => {
+    if (body.kind !== 'star') return;
+    createStar(slot, body);
+    readyStars.add(slot);
+  });
+  /** The look of a planet or moon. The others are drawn in another way. */
+  const lookOf = ({ id, kind, look }: KnownBody) =>
+    id === '' || kind === 'star' || kind === 'asteroid' ? null : (look ?? id);
   // Uploads happen in the frame loop, which has not started yet.
   const uploads = setInterval(() => store.upload(), 4);
-  const globes = await Globes.load(
-    bodies.map(({ id, kind }) => (kind === 'star' || kind === 'asteroid' ? null : id)),
-    store,
-    stage,
-    noise,
-    quality.segments,
-  );
+  const globes = await Globes.load(bodies.map(lookOf), store, stage, noise, quality.segments);
   clearInterval(uploads);
   /** The asteroids whose shape a spacecraft measured, by the index of the body. */
   const rocks = bodies.map(({ id }) => {
@@ -146,7 +165,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     stage.scene.add(meshes.group);
     return meshes;
   });
-  const belt = new BeltScene(world.belt, {
+  const beltLooks = Array.from({ length: world.belt.count }, (_, i) => world.lookOf(i));
+  const belt = new BeltScene(beltLooks, world.rockRadii.length, {
     edge: quality.asteroidEdge,
     store,
     star: sun,
@@ -160,7 +180,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const layer = document.createElement('div');
   layer.className = 'technical-layer';
   const labels = new Labels(layer);
-  const colors = bodies.map(({ id }) => bodyColor(id));
+  const colors: Triple[] = slots.map(() => [1, 1, 1]);
 
   // ------------------------------------------------------------------ input
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -233,8 +253,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       canvas.style.cursor = pick(x, y) >= 0 || pickAsteroid(x, y) >= 0 ? 'pointer' : '';
     },
   });
-  const planets = bodies.flatMap(({ kind }, i) =>
-    kind === 'moon' || kind === 'asteroid' ? [] : [i],
+  /** The Sun, the planets and Pluto, for the keys with numbers. */
+  const planets = bodies.flatMap(({ id, kind, added }, i) =>
+    id === '' || kind === 'moon' || kind === 'asteroid' || added ? [] : [i],
   );
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -242,14 +263,15 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       return;
     }
     const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1];
-    if (digit !== undefined) explorer.visit(planets[Number(digit)] ?? 0);
+    const planet = planets[Number(digit)];
+    if (planet !== undefined && bodies[planet]?.id !== '') explorer.visit(planet);
     if (event.code === 'KeyH') explorer.visit(SYSTEM);
     if (event.code === 'KeyB' && explorer.asteroidCount > 0) explorer.visit(BELT);
   };
   window.addEventListener('keydown', onKeyDown);
 
   // ------------------------------------------------------------------ frame
-  const marks: Mark[] = bodies.map(() => ({
+  const marks: Mark[] = slots.map(() => ({
     x: 0,
     y: 0,
     size: 0,
@@ -280,6 +302,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const measureBodies = () => {
     const pixelAngle = stage.pixelAngle;
     marks.forEach((mark, i) => {
+      if (bodies[i]?.id === '') {
+        mark.inFront = false;
+        mark.size = 0;
+        return;
+      }
       for (let k = 0; k < 3; k += 1) {
         relative[3 * i + k] = (places[3 * i + k] ?? 0) - (stage.camera[k] ?? 0);
       }
@@ -291,12 +318,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       mark.x = (projected.x * 0.5 + 0.5) * stage.width;
       mark.y = (0.5 - projected.y * 0.5) * stage.height;
       mark.size = (radii[i] ?? 0) / mark.distance / pixelAngle;
-      if (bodies[i]?.id === '') {
-        mark.inFront = false;
+      const parent = world.parents[i] ?? -1;
+      if (parent < 0) {
+        mark.visibility = 1;
         return;
       }
-      const parent = world.parents[i] ?? -1;
-      if (parent < 0) return;
       let apart = 0;
       for (let k = 0; k < 3; k += 1) {
         apart += ((places[3 * i + k] ?? 0) - (places[3 * parent + k] ?? 0)) ** 2;
@@ -310,39 +336,121 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const planetOf = (i: number) => (bodies[i]?.kind === 'moon' ? (world.parents[i] ?? i) : i);
 
   /** Bodies that can cast a shadow on each one: its planet and the moons of the same planet. */
-  const neighbors = bodies.map(({ kind }, i) => {
-    const planet = kind === 'moon' ? (world.parents[i] ?? -1) : i;
-    return bodies.flatMap((_, j) =>
-      j !== i && j !== 0 && (j === planet || world.parents[j] === planet) ? [j] : [],
-    );
-  });
-  const shadows = bodies.map(() => new Vector4());
+  const neighbors: (readonly number[])[] = slots.map(() => []);
+  /** Order of importance of the names: planets, from the largest one, and then moons. */
+  let byImportance: readonly number[] = [];
+  let version = -1;
+
+  /** Follows the bodies that appear, change and disappear. */
+  const refreshBodies = () => {
+    if (world.roster.version === version) return;
+    version = world.roster.version;
+    bodies.forEach((body, slot) => {
+      globes.dress(slot, lookOf(body));
+      let star = starModels.get(slot);
+      if (body.kind === 'star') {
+        const temperature = heatOf(body);
+        colors[slot] = body.id === 'sun' ? bodyColor('sun') : starTint(temperature);
+        starlights.set(slot, starlight(temperature));
+        if (!star) {
+          star = createStar(slot, body);
+          void stage.warm(star.surface, star.corona).then(() => {
+            readyStars.add(slot);
+            version = -1;
+          });
+        }
+        star.visible = readyStars.has(slot);
+        star.setTemperature(temperature);
+      } else {
+        colors[slot] = bodyColor(body.look ?? body.id);
+        if (star) star.visible = false;
+      }
+      const planet = body.kind === 'moon' ? (world.scale.planets[slot] ?? -1) : slot;
+      neighbors[slot] = slots.filter(
+        (j) =>
+          j !== slot &&
+          bodies[j]?.kind !== 'star' &&
+          planet >= 0 &&
+          (j === planet || world.scale.planets[j] === planet),
+      );
+    });
+    byImportance = bodies
+      .map(({ kind, mass }, i) => ({
+        i,
+        value: mass + (kind === 'moon' || kind === 'asteroid' ? 0 : 1),
+      }))
+      .sort((a, b) => b.value - a.value)
+      .map(({ i }) => i);
+    for (let rock = world.belt.count; rock < world.rockRadii.length; rock += 1) {
+      if ((world.rockRadii[rock] ?? 0) > 0) belt.setLook(rock, world.lookOf(rock));
+    }
+  };
+  const shadows = slots.map(() => new Vector4());
   const star = new Vector3();
+  const towards = new Vector3();
+  const light = new Vector3();
+
+  /**
+   * The light at a place relative to the camera: its color in `light`, and in `star` the place that
+   * it comes from. Two stars are mixed as in `lampsAt`. Returns the size of the star in the sky.
+   */
+  const receiveLight = (x: number, y: number, z: number): number => {
+    const [cx, cy, cz] = stage.camera;
+    const lamps = lampsAt(world.stars, places, x + cx, y + cy, z + cz);
+    let distance = 0;
+    let size = 0;
+    star.set(0, 0, 0);
+    light.set(0, 0, 0);
+    for (const { slot, share } of lamps) {
+      towards.set(...place(slot));
+      if (lamps.length === 1) star.copy(towards);
+      towards.sub(new Vector3(x, y, z));
+      const apart = towards.length();
+      if (lamps.length > 1) star.addScaledVector(towards, share / apart);
+      distance += share * apart;
+      size += (share * (bodies[slot]?.radius ?? 0)) / apart;
+      const [r, g, b] = starlights.get(slot) ?? [1, 1, 1];
+      light.x += share * r;
+      light.y += share * g;
+      light.z += share * b;
+    }
+    if (lamps.length > 1) star.setLength(distance).add(new Vector3(x, y, z));
+    // Without stars, a direction is still necessary.
+    if (lamps.length === 0) star.set(x, y, z + 1);
+    return size;
+  };
 
   const drawBodies = (seconds: number) => {
-    star.set(...place(0));
-    sun.value.copy(star);
-    const realStar = bodies[0]?.radius ?? 0;
     if (!world.clock.paused) sunAge += seconds;
-    const { size } = marks[0] ?? { size: 0 };
-    const away = navigator.focus === 0 ? 0 : 1;
+    const away = bodies[navigator.focus]?.kind === 'star' ? 0 : 1;
     glare = glare < 0 ? away : glare + (away - glare) * (1 - Math.exp(-1.5 * seconds));
-    sunBody.place(place(0), radii[0] ?? 0, world.rotation.axes, size, sunAge, glare);
+    for (const { slot } of world.stars) {
+      const axes = world.rotation.axes.subarray(9 * slot, 9 * slot + 9);
+      const size = marks[slot]?.size ?? 0;
+      starModels.get(slot)?.place(place(slot), radii[slot] ?? 0, axes, size, sunAge, glare);
+    }
+    // The asteroids share one light, the one where the camera is.
+    receiveLight(0, 0, 0);
+    sun.value.copy(star);
+    starColor.value.copy(light);
     spheres.begin();
     marks.forEach((mark, i) => {
       shadows[i]?.set(...place(i), radii[i] ?? 0);
-      if (bodies[i]?.id === '') return;
+      const body = bodies[i];
+      if (!body || body.id === '') return;
       const globe = globes.all[i];
       if (globe) globe.mesh.visible = mark.size > 0.4;
-      // In cinematic mode, the belt already draws all its asteroids as points.
+      // In cinematic mode, the asteroids of the belt are always visible as points.
       if (world.beltIndex(i) >= 0 && world.scale.mode === 'cinematic') return;
       const smallest = SMALLEST_RADIUS * mark.visibility * stage.pixelAngle * mark.distance;
-      // A point of light where the real size is too small to be seen.
-      const point = 1 - smooth(0.8, 1.6, mark.size / SMALLEST_RADIUS);
+      // A point of light where the real size is too small to be seen, or its surface is not ready.
+      const drawn = body.kind === 'star' ? readyStars.has(i) : body.kind === 'asteroid' || !!globe;
+      const point = drawn ? 1 - smooth(0.8, 1.6, mark.size / SMALLEST_RADIUS) : 1;
       if (point > 0 && (mark.visibility > 0 || mark.size > 0.5)) {
         const [r, g, b] = colors[i] ?? [1, 1, 1];
-        const light = i === 0 ? STAR_POINT : point;
-        spheres.add(...place(i), smallest, [r * light, g * light, b * light], 1);
+        const strength = body.kind === 'star' ? STAR_POINT : point;
+        const radius = drawn ? smallest : Math.max(smallest, radii[i] ?? 0);
+        spheres.add(...place(i), radius, [r * strength, g * strength, b * strength], drawn ? 1 : 0);
       }
     });
     spheres.finish();
@@ -355,14 +463,13 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const enlarged = (radii[i] ?? 0) / body.radius;
       const [a, b, c] = body.axes;
       const lengths = [a * enlarged, b * enlarged, c * enlarged] as const;
-      globe.place(place(i), world.rotation.axes, 9 * i, lengths, mark.size);
-      const starDistance = Math.hypot(
-        ...[0, 1, 2].map((k) => (places[3 * i + k] ?? 0) - (places[k] ?? 0)),
-      );
+      const center = place(i);
+      globe.place(center, world.rotation.axes, 9 * i, lengths, mark.size);
+      const starSize = receiveLight(...center);
       globe.illuminate({
         star,
-        color: sunlight,
-        starSize: realStar / starDistance,
+        color: [light.x, light.y, light.z],
+        starSize,
         shadows: (neighbors[i] ?? []).flatMap((j) => shadows[j] ?? []),
       });
     });
@@ -402,8 +509,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     belt.points.boost.value = world.scale.mode === 'real' ? 0 : SMALLEST_ASTEROID;
     belt.points.marker.value = world.scale.mode === 'real' && world.marked ? MARKER : 0;
     belt.update({
-      positions: world.beltPositions,
-      radii: world.beltRadii,
+      positions: world.rockPositions,
+      radii: world.rockRadii,
       camera: stage.camera,
       pixelAngle: stage.screen.pixelAngle.value,
       time: world.simulation.timeline.time,
@@ -422,7 +529,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const parent = parents[i] ?? -1;
       if (!state || parent < 0 || mark.visibility === 0) return;
       // Their orbits cross those of the planets, so only the chosen one is drawn.
-      if (bodies[i]?.kind === 'asteroid' && i !== navigator.focus) return;
+      const body = bodies[i];
+      if (body?.kind === 'asteroid' && !body.added && i !== navigator.focus) return;
+      if (!world.exists(i) || !world.exists(parent)) return;
       const [x, y, z] = place(parent);
       const color = colors[i] ?? [1, 1, 1];
       // The line ends where the body fills the view.
@@ -456,14 +565,6 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     orbits.finish();
   };
 
-  /** Order of importance of the names: planets, from the largest one, and then moons. */
-  const byImportance = bodies
-    .map(({ kind, mass }, i) => ({
-      i,
-      value: mass + (kind === 'moon' || kind === 'asteroid' ? 0 : 1),
-    }))
-    .sort((a, b) => b.value - a.value)
-    .map(({ i }) => i);
   /** True if a rectangle of the page touches the disk of a body that is in front of this one. */
   const covered = (i: number, left: number, top: number, right: number, bottom: number) =>
     marks.some((disk, j) => {
@@ -484,7 +585,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const mark = marks[i];
       if (!mark?.inFront || (i !== focus && mark.visibility < 0.5)) return;
       if (covered(i, mark.x, mark.y, mark.x, mark.y)) return;
-      if (bodies[i]?.kind === 'asteroid' && i !== focus && mark.distance > NEAR_NAMES) return;
+      const { kind: sort, added } = bodies[i] ?? {};
+      if (sort === 'asteroid' && !added && i !== focus && mark.distance > NEAR_NAMES) return;
       // From far away, only the names of the planets.
       if (bodies[i]?.kind === 'moon' && planetOf(i) !== planetOf(focus)) return;
       const opacity = i === focus ? 1 : mark.visibility * 0.8;
@@ -578,7 +680,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     input.dispose();
     labels.dispose();
     spheres.dispose();
-    sunBody.dispose();
+    for (const model of starModels.values()) model.dispose();
     noise.dispose();
     orbits.dispose();
     globes.dispose();
@@ -590,7 +692,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   };
 
   return {
-    bodyCount: bodies.filter(({ id }) => id !== '').length + world.belt.count,
+    get bodyCount() {
+      return bodies.filter(({ id }) => id !== '').length + world.belt.count;
+    },
     clock: world.clock,
     explorer,
     get travelling() {
@@ -608,7 +712,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       input.pixelAngle = stage.pixelAngle;
       const high = Math.tan((stage.eye.fov * DEGREE) / 2);
       world.spread = [(high * width) / height, high];
-      if (!started) navigator.jump(0, world.overview());
+      if (!started) navigator.jump(world.heart, world.overview());
       if (!started && startAtBelt) explorer.jumpToBelt();
       started = true;
     },
@@ -617,6 +721,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (frame.pathProgress !== null) followTour(frame.pathProgress);
       explorer.update(frame.delta);
       world.advance(frame.delta);
+      refreshBodies();
       pointCamera();
       measureBodies();
       store.upload();
