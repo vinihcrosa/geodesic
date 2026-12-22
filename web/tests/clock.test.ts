@@ -3,9 +3,9 @@ import { SimulationClock, SPEEDS } from '../src/sim/clock';
 import type { CoreExports } from '../src/sim/core';
 import { CoreMemory, MASSIVE, SMALL } from '../src/sim/core';
 import { buildSystem } from '../src/sim/runner';
-import { createBelt, describeSystem, solarSystem } from '../src/sim/systems';
+import { describeSystem, solarSystem } from '../src/sim/systems';
 import { formatDate, formatDuration } from '../src/ui/format';
-import { FRAME, defined, loadCoreFile, startSimulation } from './helpers';
+import { FRAME, createBelt, defined, loadCoreFile, startSimulation } from './helpers';
 
 let core: CoreExports;
 beforeAll(async () => {

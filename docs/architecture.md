@@ -134,7 +134,7 @@ These options of the page address choose the initial view:
 | `focus`, `select` | Body followed by the camera and selected body, as in `focus=jupiter&select=io` |
 | `distance`, `azimuth`, `elevation` | Place of the camera, in AU and degrees |
 | `speed` | Days per second |
-| `bodies`, `seed` | Number of small bodies and their random seed |
+| `bodies` | Number of asteroids, up to 20,000 |
 | `budget`, `simd=0` | Milliseconds of physics for each state, and the build without SIMD |
 
 ## When the computer cannot keep up

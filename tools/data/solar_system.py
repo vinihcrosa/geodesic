@@ -23,6 +23,7 @@ import argparse
 import json
 import math
 import re
+import ssl
 import sys
 import time
 import urllib.error
@@ -116,7 +117,9 @@ def download(url):
             with urllib.request.urlopen(request, timeout=60) as response:
                 return response.read().decode("utf-8")
         except (urllib.error.URLError, TimeoutError) as error:
-            if attempt == 4:
+            # A certificate that cannot be checked will not be better in the next attempt.
+            certificate = isinstance(getattr(error, "reason", None), ssl.SSLCertVerificationError)
+            if attempt == 4 or certificate:
                 raise
             print(f"  {error}, trying again", file=sys.stderr)
             time.sleep(2 ** (attempt + 1))

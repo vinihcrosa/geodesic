@@ -98,6 +98,7 @@ Open the address that Vite prints, usually <http://localhost:5173>. Choose a wor
 | `npm run typecheck` | TypeScript |
 | `npm run format` | Formats C and TypeScript |
 | `npm run benchmark` | Measures a scene in Chrome, see [Performance](docs/performance.md) |
+| `npm run check` | Runs all the checks below with one build. About three minutes |
 | `npm run check:black-hole` | Compares the drawn black hole with direct integration of light paths |
 | `npm run check:simulation` | Checks in Chrome the time control, the selection of bodies, and that slow or failed physics never freezes the page |
 | `npm run check:scales` | Checks in Chrome that images stay still and in order at any distance, and that the scene survives the loss of the graphics card |

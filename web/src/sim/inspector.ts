@@ -1,3 +1,4 @@
+import type { AsteroidData } from './belt';
 import type { BodyReading, Conservation } from './diagnostics';
 
 /** What the interface shows about a scene with physics. */
@@ -5,6 +6,8 @@ export interface InspectorState {
   readonly selection: {
     readonly name: string;
     readonly reading: BodyReading;
+    /** Origin of the values of an asteroid, or null for the other bodies. */
+    readonly asteroid: AsteroidData | null;
     readonly canFocus: boolean;
     readonly focused: boolean;
     /** The body it orbits, with the distance in AU and the relative speed in AU per day. */

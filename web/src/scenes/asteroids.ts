@@ -46,19 +46,19 @@ import {
 } from 'three/tsl';
 import { numberParameter } from '../render/options';
 import { SETTINGS } from '../render/quality';
-import { createRandom } from '../random';
 import { bodyColor } from '../render/palette';
 import { createRockGeometry } from '../render/rocks';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, pointLight, stars } from '../render/sky';
 import { loadStars } from '../render/star-catalog';
 import { CoreConnection, SimulationClient } from '../sim/client';
+import { LARGEST_BELT, loadBelt } from '../sim/belt';
 import { SimulationClock } from '../sim/clock';
 import { GRAVITY } from '../sim/core';
 import { interpolatePositions } from '../sim/interpolate';
 import type { SystemDescription, Triple } from '../sim/messages';
 import { ellipsePoints, findEllipse } from '../sim/orbit';
-import { SOLAR_SYSTEM_EPOCH, createBelt, describeSystem, planetsOnly } from '../sim/systems';
+import { SOLAR_SYSTEM_EPOCH, describeSystem, planetsOnly } from '../sim/systems';
 import type { TimelineView } from '../sim/timeline';
 
 const SHAPES = 8;
@@ -187,11 +187,12 @@ async function measureAlone(simd: boolean, system: SystemDescription): Promise<n
 
 async function create({ renderer, options, showProblem }: SceneContext): Promise<SceneInstance> {
   const { parameters } = options;
-  const bodies = Math.trunc(numberParameter(parameters, 'bodies', 10_000, 1, 200_000));
+  const bodies = Math.trunc(numberParameter(parameters, 'bodies', 10_000, 1, LARGEST_BELT));
   const simd = parameters.get('simd') !== '0';
   /** Simulated days for each second of real time. */
   const speed = numberParameter(parameters, 'speed', 4, 1e-5, 1e5);
-  const system = describeSystem(planetsOnly, createBelt(bodies, options.seed));
+  const belt = await loadBelt(bodies);
+  const system = describeSystem(planetsOnly, belt.orbits);
 
   const [milkyWayMap, starCatalog] = await Promise.all([loadMilkyWay(), loadStars()]);
   const isolated = options.benchmark ? await measureAlone(simd, system) : null;
@@ -261,10 +262,9 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
     );
   }
 
-  // A few large rocks and many small ones, as in the real belt.
-  const random = createRandom(options.seed);
-  const radii = Float32Array.from({ length: bodies }, () =>
-    Math.min(0.0032 * (1 - random()) ** -0.42, 0.034),
+  const radii = Float32Array.from(
+    { length: bodies },
+    (_, i) => 0.0032 * (belt.data(i).diameter.value / 10) ** 0.5,
   );
 
   const sphere = new SphereGeometry(1, 48, 24);

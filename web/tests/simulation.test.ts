@@ -3,8 +3,8 @@ import type { SimulationClient, SimulationOptions } from '../src/sim/client';
 import type { CoreExports } from '../src/sim/core';
 import { interpolatePositions } from '../src/sim/interpolate';
 import type { BodyValues } from '../src/sim/messages';
-import { createBelt, describeSystem, planetsOnly } from '../src/sim/systems';
-import { FRAME, defined, loadCoreFile, startSimulation } from './helpers';
+import { describeSystem, planetsOnly } from '../src/sim/systems';
+import { FRAME, createBelt, defined, loadCoreFile, startSimulation } from './helpers';
 
 let core: CoreExports;
 beforeAll(async () => {

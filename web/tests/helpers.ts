@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { vi } from 'vitest';
 import { SimulationClient, type SimulationOptions } from '../src/sim/client';
 import { instantiateCore, type CoreExports } from '../src/sim/core';
-import type { WorkerCommand, WorkerMessage } from '../src/sim/messages';
+import { ORBIT_VALUES, type WorkerCommand, type WorkerMessage } from '../src/sim/messages';
+import { createRandom } from '../src/random';
+import { Belt, LARGEST_BELT } from '../src/sim/belt';
 import { SimulationRunner } from '../src/sim/runner';
 
 /** The value, or an error when it does not exist. */
@@ -76,4 +78,36 @@ export async function startSimulation(core: CoreExports, options: SimulationOpti
   } finally {
     vi.unstubAllGlobals();
   }
+}
+
+/** Random asteroids between 2.1 and 3.3 AU. */
+export function createBelt(count: number, seed: number): Float64Array<ArrayBuffer> {
+  const random = createRandom(seed);
+  const rayleigh = (sigma: number) => sigma * Math.sqrt(-2 * Math.log(1 - random()));
+  const turn = 2 * Math.PI;
+  const degree = Math.PI / 180;
+  const orbits = new Float64Array(count * ORBIT_VALUES);
+  for (let i = 0; i < count; i += 1) {
+    orbits.set(
+      [
+        2.1 + 1.2 * random(),
+        Math.min(rayleigh(0.09), 0.3),
+        Math.min(rayleigh(5), 30) * degree,
+        turn * random(),
+        turn * random(),
+        turn * random(),
+      ],
+      i * ORBIT_VALUES,
+    );
+  }
+  return orbits;
+}
+
+/** The real belt, from the files of the application. */
+export async function readBelt(count = LARGEST_BELT): Promise<Belt> {
+  const parts = [1, 2].map(async (part) => {
+    const file = await readFile(new URL(`../public/belt/asteroids-${part}.bin`, import.meta.url));
+    return new Uint8Array(file).buffer;
+  });
+  return new Belt(await Promise.all(parts), count);
 }
