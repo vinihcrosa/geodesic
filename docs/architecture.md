@@ -103,9 +103,21 @@ The camera is in `web/src/universe/navigator.ts`, in double precision and withou
 | Click on a body or its name | Travel to it |
 | `0` to `9` | Travel to the Sun, a planet or Pluto |
 | `H` | See the whole system |
+| `/` | Search a world |
+| `U` | Hide or show the interface, for clean images |
 | `Esc` | Stop the journey |
 
 The page address accepts `focus`, `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real` and `temperature` (of the star, in kelvin).
+
+## Interface
+
+The page opens the solar system on Saturn, with the title over it, until the first action of the user. `web/src/ui/SceneView.tsx` starts any scene. When the scene has an `explorer`, `web/src/ui/ExplorerView.tsx` draws the interface for exploring: the list of worlds with its search (`BodyList.tsx`), the real data of the chosen one (`DetailsPanel.tsx`), time and scale. The other scenes have the technical interface.
+
+- `web/src/universe/explorer.ts` is the only thing that the interface knows about the world. It reads the camera and the simulation some times per second with timers, so React never works in the frame loop.
+- Distances, speeds and the length of an orbit come from the current state of the simulation, not from a table.
+- The address of the page follows the chosen world, so it can be shared.
+- Panels have no blur, because it would cost GPU time in every frame. Their text has a contrast of 5.6 at least, also over a white planet.
+- The typeface is Geist, included in the application. Nothing is loaded from other servers.
 
 ## Technical view
 

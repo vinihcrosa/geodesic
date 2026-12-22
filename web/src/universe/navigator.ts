@@ -199,6 +199,12 @@ export class Navigator {
     };
   }
 
+  /** Turns slowly around the center without the user, if there is no journey. */
+  turn(angle: number): void {
+    if (this.travel) return;
+    this.goal = { ...this.goal, azimuth: this.goal.azimuth + angle };
+  }
+
   /** Changes the height over the surface by a factor, so the approach becomes slower near it. */
   zoom(factor: number): void {
     this.interrupt();

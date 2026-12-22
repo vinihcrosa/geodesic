@@ -1,6 +1,7 @@
 import type { WebGPURenderer } from 'three/webgpu';
 import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
+import type { Explorer } from '../universe/explorer';
 import type { ScaleMode } from '../universe/scale';
 import type { RunOptions } from './options';
 
@@ -45,6 +46,8 @@ export interface SceneInstance {
   readonly inspector?: Inspector;
   /** Present in scenes that can enlarge their bodies. */
   readonly scale?: ScaleControl;
+  /** Present in the scene that the user explores by travelling between bodies. */
+  readonly explorer?: Explorer;
   /** Page element placed over the image, for example for labels. */
   readonly overlay?: HTMLElement;
   resize(width: number, height: number): void;

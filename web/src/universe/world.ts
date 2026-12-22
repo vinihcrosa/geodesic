@@ -23,7 +23,7 @@ const ARRIVAL_PHASE = 48 * DEGREE;
 const ARRIVAL_ELEVATION = 11 * DEGREE;
 /** The rings of Saturn are the main thing to see there: how open they are on arrival, and from where. */
 const RINGS_OPEN = Math.sin(17 * DEGREE);
-const RINGS_VIEW = 5.4;
+const RINGS_VIEW = 6.4;
 
 /**
  * Elevation of the camera, at some azimuth, that shows the side of the rings that has light, open by
@@ -164,13 +164,14 @@ export class World {
   }
 
   /**
-   * The closest view of the Sun that also has the eight planets inside the image. When the giants
+   * The closest view of the Sun that also has the eight planets inside the image, between the panels
+   * of the interface. When the giants
    * are on one side of the Sun, the camera goes to the opposite side and the inner planets are
    * large.
    */
   overview(): Viewpoint {
     const planets = this.bodies.flatMap(({ kind }, i) => (kind === 'planet' ? [i] : []));
-    const [wide, high] = [this.spread[0] * 0.84, this.spread[1] * 0.72];
+    const [wide, high] = [this.spread[0] * 0.5, this.spread[1] * 0.72];
     const [c, s] = [Math.cos(OVERVIEW_ELEVATION), Math.sin(OVERVIEW_ELEVATION)];
     let best: Viewpoint = { azimuth: 0, elevation: OVERVIEW_ELEVATION, distance: Infinity };
     for (let degrees = 0; degrees < 360; degrees += 3) {

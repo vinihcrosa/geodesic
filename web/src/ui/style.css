@@ -1,17 +1,29 @@
+/*
+ * Quiet by design: the image is the content. Dark panels without borders, one typeface, one accent
+ * color, and white only for what the user chose. Text has a contrast of 4.5 at least, also when a
+ * bright planet is behind a panel. No blur behind panels: it would cost GPU time in every frame.
+ */
 :root {
-  --text: #e8eaf0;
-  --muted: #949bb0;
-  --line: rgb(255 255 255 / 14%);
-  --panel: rgb(10 12 20 / 72%);
+  --text: #eceef4;
+  --muted: #a7aebf;
+  --accent: #9dbcff;
+  --line: rgb(255 255 255 / 12%);
+  --hover: rgb(255 255 255 / 10%);
+  --panel: rgb(8 10 15 / 82%);
+  --radius: 0.75rem;
+  --edge: 1.25rem;
   color: var(--text);
-  background: #05060a;
+  background: #000;
   color-scheme: dark;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  font-size: 100%;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
   margin: 0;
+  overflow: hidden;
 }
 
 a {
@@ -19,88 +31,53 @@ a {
   text-decoration: none;
 }
 
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+
 button {
   padding: 0.35rem 0.8rem;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 999px;
-  color: inherit;
   background: transparent;
-  font: inherit;
   cursor: pointer;
 }
 
 button:hover,
 button[aria-pressed='true'] {
-  background: rgb(255 255 255 / 14%);
+  background: var(--hover);
 }
 
 :focus-visible {
-  outline: 2px solid #8fb4ff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.panel {
+  border-radius: var(--radius);
+  background: var(--panel);
 }
 
 .muted {
   color: var(--muted);
 }
 
-.home {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1.5rem;
-  min-height: 100vh;
-  padding: 2rem;
-  box-sizing: border-box;
-  text-align: center;
-}
-
-.home p {
-  margin: 0;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(2.5rem, 8vw, 5rem);
-  font-weight: 200;
-  letter-spacing: 0.08em;
-}
-
-.value {
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.scenes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
-  margin: 1rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.scenes a {
-  display: grid;
-  gap: 0.25rem;
-  width: 16rem;
-  height: 100%;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  box-sizing: border-box;
-  background: var(--panel);
-  text-align: left;
-}
-
-.scenes a:hover {
-  border-color: rgb(255 255 255 / 40%);
-}
-
 .scene,
 .viewport {
   position: fixed;
   inset: 0;
+}
+
+.viewport {
+  opacity: 0;
+}
+
+.viewport.ready {
+  opacity: 1;
+  transition: opacity 1.2s ease-out;
 }
 
 .viewport canvas {
@@ -116,11 +93,8 @@ h1 {
   align-items: center;
   gap: 1rem;
   padding: 0.4rem 0.4rem 0.4rem 1rem;
-  border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel);
   font-size: 0.875rem;
-  backdrop-filter: blur(12px);
 }
 
 .scene-bar span {
@@ -146,6 +120,11 @@ h1 {
 .labels .selected {
   color: #fff;
   font-weight: 600;
+}
+
+/* Only for automated tools, which look for its place. */
+.labels .evident {
+  visibility: hidden;
 }
 
 .labels .grid {
@@ -177,7 +156,6 @@ h1 {
   border: 1px solid var(--line);
   border-radius: 0.75rem;
   background: var(--panel);
-  backdrop-filter: blur(12px);
 }
 
 .inspector-head {
@@ -269,12 +247,9 @@ h1 {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel);
   font-size: 0.875rem;
   white-space: nowrap;
-  backdrop-filter: blur(12px);
   translate: -50% 0;
 }
 
@@ -325,14 +300,67 @@ h1 {
   fill: currentcolor;
 }
 
+.wordmark {
+  font-size: 1.75rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+}
+
 .notice {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
-  margin: 0;
+  justify-items: center;
+  gap: 1rem;
   padding: 2rem;
+  font-size: 0.875rem;
   text-align: center;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice .actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.notice .actions a {
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+}
+
+.notice .actions a:hover {
+  background: rgb(255 255 255 / 20%);
+}
+
+.progress {
+  position: relative;
+  width: 9rem;
+  height: 1px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.progress::after {
+  position: absolute;
+  inset: 0 60% 0 0;
+  background: var(--text);
+  content: '';
+  animation: progress 1.4s ease-in-out infinite;
+}
+
+@keyframes progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
 }
 
 .problem {
@@ -410,52 +438,453 @@ h1 {
 }
 
 .scale-switch {
+  position: relative;
+}
+
+.scene > .scale-switch {
   position: absolute;
   top: 1rem;
   right: 1rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
 }
 
 .scale-switch [role='radiogroup'] {
   display: flex;
-  gap: 0.2rem;
-  padding: 0.3rem;
-  border: 1px solid var(--line);
+  gap: 0.125rem;
+  padding: 0.25rem;
   border-radius: 999px;
   background: var(--panel);
-  backdrop-filter: blur(12px);
 }
 
 .scale-switch button {
-  border-color: transparent;
-  background: none;
   color: var(--muted);
 }
 
 .scale-switch button[aria-checked='true'] {
-  background: #ffffff1f;
+  background: rgb(255 255 255 / 14%);
   color: #fff;
 }
 
+/* The explanation is one gesture away, and the name of the mode is always visible. */
 .scale-switch p {
-  max-width: 19rem;
-  margin: 0.6rem 0 0;
+  position: absolute;
+  right: 0;
+  width: 19rem;
+  margin: 0.6rem 0;
   padding: 0.8rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
-  background: #0b0e16f2;
+  border-radius: var(--radius);
+  background: #0a0c11;
   color: var(--muted);
   font-size: 0.8125rem;
-  line-height: 1.5;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
 }
 
-/* The explanation is one gesture away, and the name of the mode is always visible. */
+.explorer .scale-switch p {
+  bottom: 100%;
+}
+
 .scale-switch:hover p,
-.scale-switch:focus-within p {
+.scale-switch:has(:focus-visible) p {
   opacity: 1;
+}
+
+/* --------------------------------------------------------------- opening */
+
+.opening {
+  position: absolute;
+  bottom: clamp(2rem, 9vh, 6rem);
+  left: clamp(1.5rem, 6vw, 6rem);
+  pointer-events: none;
+  animation: appear 1.8s 0.5s ease-out backwards;
+}
+
+.opening h1 {
+  margin: 0 0 0.75rem -0.05em;
+  font-size: clamp(3.5rem, 8vw, 7rem);
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.opening p {
+  margin: 0 0 1.75rem;
+  color: #c8cdd9;
+  font-size: 1.0625rem;
+}
+
+.opening button {
+  padding: 0.65rem 1.6rem;
+  background: var(--text);
+  color: #0a0c12;
+  font-weight: 500;
+  pointer-events: auto;
+}
+
+.opening button:hover {
+  background: #fff;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------- explorer */
+
+.explorer {
+  position: absolute;
+  inset: 0;
+  font-size: 0.875rem;
+  pointer-events: none;
+  animation: appear 0.5s ease-out;
+}
+
+.explorer > * {
+  pointer-events: auto;
+}
+
+.explorer > header {
+  position: absolute;
+  top: var(--edge);
+  left: var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 13.5rem;
+  max-height: calc(100% - 2 * var(--edge));
+  pointer-events: none;
+}
+
+.explorer > header > * {
+  pointer-events: auto;
+}
+
+.scene-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: -0.05rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 350;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 12px #000;
+}
+
+.scene-menu > button svg {
+  width: 1rem;
+  fill: var(--muted);
+}
+
+.popover {
+  position: absolute;
+  z-index: 1;
+  padding: 1rem;
+  background: #0a0c11;
+}
+
+.popover h2 {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.scene-menu .popover {
+  top: 2.75rem;
+  left: 0;
+  width: 19rem;
+}
+
+.scene-menu ul {
+  margin: 0 -0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.scene-menu ul + h2 {
+  margin-top: 1rem;
+}
+
+.scene-menu li :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  box-sizing: border-box;
+  background: none;
+  text-align: left;
+}
+
+.scene-menu li :is(a, button):hover {
+  background: var(--hover);
+}
+
+.scene-menu li [aria-current] {
+  color: var(--accent);
+}
+
+.scene-menu small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.body-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.375rem;
+}
+
+.body-list form {
+  position: relative;
+  margin-bottom: 0.25rem;
+}
+
+.body-list form svg {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.6rem;
+  width: 1rem;
+  fill: var(--muted);
+  pointer-events: none;
+}
+
+.body-list input {
+  width: 100%;
+  padding: 0.4rem 0.5rem 0.4rem 2rem;
+  border: 0;
+  border-radius: 0.45rem;
+  box-sizing: border-box;
+  background: rgb(255 255 255 / 7%);
+  font-size: 0.8125rem;
+}
+
+.body-list input::placeholder {
+  color: var(--muted);
+}
+
+.body-list ul {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.body-list li button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.28rem 0.6rem;
+  border-radius: 0.45rem;
+  color: #cfd4e0;
+  text-align: left;
+}
+
+.body-list li button:focus-visible {
+  outline-offset: -2px;
+}
+
+.body-list li [aria-current] {
+  background: rgb(255 255 255 / 13%);
+  color: #fff;
+}
+
+.body-list li i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.body-list li i[style] {
+  box-shadow: none;
+}
+
+.body-list .moon button {
+  padding-block: 0.18rem;
+  padding-left: 1.75rem;
+  font-size: 0.8125rem;
+}
+
+.body-list .moon i {
+  width: 0.35rem;
+  height: 0.35rem;
+}
+
+.body-list small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.body-list p {
+  margin: 0;
+  padding: 0 0.6rem;
+}
+
+.body-list p:not(:empty) {
+  padding-block: 0.4rem;
+}
+
+.details {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  width: 17.5rem;
+  max-height: calc(100% - 7rem);
+  padding: 1.1rem 1.25rem 1.2rem;
+  overflow-y: auto;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+.details h1 {
+  margin: 0 0 0.6rem;
+  font-size: 1.75rem;
+  font-weight: 350;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.details p {
+  margin: 0;
+}
+
+.details p + p {
+  margin-top: 0.75rem;
+}
+
+.details .kind {
+  color: var(--muted);
+}
+
+.details dl {
+  display: grid;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.details dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.details dl + p {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+}
+
+.details dt {
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.details dd {
+  margin: 0;
+  text-align: right;
+}
+
+.details small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.explorer > footer {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.explorer > footer .round.panel,
+.shortcuts > button {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.explorer > footer .round.panel:hover,
+.shortcuts > button:hover {
+  color: #fff;
+}
+
+.shortcuts {
+  position: relative;
+}
+
+.shortcuts .popover {
+  right: 0;
+  bottom: 2.85rem;
+  width: 17rem;
+}
+
+.shortcuts dl {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.shortcuts dl div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.shortcuts dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* It appears only when the pointer comes to the corner, or with the keyboard. */
+.show-interface {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--edge);
+  background: var(--panel);
+  font-size: 0.8125rem;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.show-interface:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+/* The time bar leaves the center when the corner needs the place. */
+@media (width < 72rem) {
+  .explorer .time-bar {
+    left: var(--edge);
+    translate: 0;
+  }
+
+  .explorer > header {
+    max-height: calc(100% - 7rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::after {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01s !important;
+  }
 }

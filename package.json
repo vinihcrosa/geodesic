@@ -28,7 +28,8 @@
     "check:black-hole": "node tools/check-black-hole.mjs",
     "check:simulation": "node tools/check-simulation.mjs",
     "check:scales": "node tools/check-scales.mjs",
-    "check:camera": "node tools/check-camera.mjs"
+    "check:camera": "node tools/check-camera.mjs",
+    "check:interface": "node tools/check-interface.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

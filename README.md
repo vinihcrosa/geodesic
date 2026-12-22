@@ -73,7 +73,7 @@ npm ci
 npm run dev
 ```
 
-Open the address that Vite prints, usually <http://localhost:5173>. The space bar pauses, → advances one step, and ↑ ↓ change the speed.
+Open the address that Vite prints, usually <http://localhost:5173>. Choose a world in the list, drag to look around and scroll to approach. The button `?` shows the keys. Technical scenes are in the menu under the name of the application.
 
 ### Commands
 
@@ -94,6 +94,7 @@ Open the address that Vite prints, usually <http://localhost:5173>. The space ba
 | `npm run check:simulation` | Checks in Chrome the time control, the selection of bodies, and that slow or failed physics never freezes the page |
 | `npm run check:scales` | Checks in Chrome that images stay still and in order at any distance, and that the scene survives the loss of the graphics card |
 | `npm run check:camera` | Checks in Chrome that journeys between planets are smooth and can be interrupted, and that a followed body stays in place |
+| `npm run check:interface` | Checks in Chrome that the interface works with only the keyboard or only the mouse, and that it does not slow the scene down |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 
 ## Documentation

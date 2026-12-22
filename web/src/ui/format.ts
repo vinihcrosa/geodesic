@@ -69,6 +69,14 @@ export function formatDistance(distance: number): string {
   return `${formatNumber(kilometers, 4)} km`;
 }
 
+/** The time that light needs for a distance given in AU. */
+export function formatLightTime(distance: number): string {
+  const minutes = distance * 8.316_746;
+  return minutes < 60
+    ? `${formatNumber(minutes, 3)} light-minutes`
+    : `${formatNumber(minutes / 60, 3)} light-hours`;
+}
+
 /** A speed given in AU per day. */
 export function formatSpeed(speed: number): string {
   return `${((speed * KILOMETERS_PER_AU) / SECONDS_PER_DAY).toFixed(3)} km/s`;
