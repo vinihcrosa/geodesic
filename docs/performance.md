@@ -109,6 +109,17 @@ The main scene, 29 bodies. The camera travels from the Sun to the Earth and to S
 | WebGL 2, capped | 60.0 | 16.7 / 16.8 | 13.5 / 21.1 | 2.1 |
 | WebGPU, uncapped | 346 | 2.8 / 9.0 | 3.5 / 4.4 | 2.5 |
 
+The Earth from 2 to 1.08 radii, where it covers the page, with `--params=focus=earth`:
+
+| Mode | FPS | Frame median / p99 | GPU median / p99 |
+|---|---|---|---|
+| WebGPU, capped | 60.0 | 16.7 / 16.8 | 8.6 / 11.5 |
+| WebGL 2, capped | 60.0 | 16.7 / 16.8 | 24.7 / 26.2 |
+| WebGPU, uncapped | 154 | 6.7 / 15.2 | 7.3 / 7.6 |
+| WebGL 2, uncapped | 76 | 13.2 / 15.7 | See below |
+
+On WebGL 2 the GPU timer includes the wait behind earlier frames, as in the black hole prototype. The interval between uncapped frames, 13.2 ms, is the real cost.
+
 The first image needs 5 MB. It is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server.
 
 ### Asteroid prototype

@@ -1,3 +1,4 @@
+import { airHeight } from '../render/bodies/air';
 import { SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
 import { findParent, readBody } from '../sim/diagnostics';
@@ -86,7 +87,12 @@ export class World {
       bodies.map(({ parent }) => bodies.findIndex(({ id }) => id === parent)),
     );
     this.navigator = new Navigator(
-      { count: bodies.length, positions: this.places, radii: this.radii },
+      {
+        count: bodies.length,
+        positions: this.places,
+        radii: this.radii,
+        air: bodies.map(({ id }) => airHeight(id)),
+      },
       0,
       { azimuth: 0, elevation: OVERVIEW_ELEVATION, distance: 40 },
     );

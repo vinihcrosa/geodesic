@@ -24,6 +24,8 @@ The files `<body>.ktx2`, `<body>-far.ktx2` and `<body>-normal.ktx2` in `web/publ
 | `sss_saturn.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `8k_saturn.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Saturn |
 | `sss_uranus.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `2k_uranus.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Uranus |
 | `sss_neptune.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `2k_neptune.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Neptune |
+| `sss_clouds.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `8k_earth_clouds.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Clouds of the Earth |
+| `blackmarble.jpg` | [Black Marble 2016](https://earthobservatory.nasa.gov/features/NightLights), file `BlackMarble_2016_3km.jpg`. NASA Earth Observatory, Joshua Stevens, with data of Miguel Román, NASA/GSFC | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) | City lights |
 | `bmng_dec.jpg`, `bmng_bathy_jul.jpg` | [Blue Marble Next Generation](https://visibleearth.nasa.gov/collection/1484/blue-marble), December, and the version with the sea floor. NASA Earth Observatory, Reto Stöckli | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) | Earth |
 | `moon_color.tif`, `moon_dem.tif` | [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), files `lroc_color_poles_8k.tif` and `ldem_16_uint.tif`. NASA/GSFC Scientific Visualization Studio, from the LROC and LOLA instruments (Arizona State University, NASA/GSFC) | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) | Color and relief of the Moon |
 | `mars_dem.img` | [MOLA MEGDR](https://pds-geosciences.wustl.edu/missions/mgs/megdr.html), file `megt90n000eb.img`. MOLA Science Team, NASA/GSFC, through the Planetary Data System | Public scientific data | Relief of Mars |
@@ -51,6 +53,7 @@ Data and formulas, without copied code or files:
 |---|---|
 | IAS15 integrator, in `core/src/ias15.c` | Rein and Spiegel, [MNRAS 446, 1424 (2015)](https://arxiv.org/abs/1409.4779), and Pham, Rein and Spiegel, [Open Journal of Astrophysics 7 (2024)](https://arxiv.org/abs/2401.02849). Written from the papers, without code from REBOUND |
 | Color of black bodies, in `web/src/render/blackbody.ts` | Fit of the CIE 1931 functions by Wyman, Sloan and Shirley (2013) |
+| Amount of air along a path, in `web/src/render/bodies/atmosphere.ts` | Approximation of the Chapman function by Christian Schüler, GPU Pro 3 (2012). Written from the formula |
 | Random numbers | PCG (O'Neill) and mulberry32 (Ettinger) algorithms |
 
 Libraries installed by npm, such as Three.js and React, keep their licenses in their packages.

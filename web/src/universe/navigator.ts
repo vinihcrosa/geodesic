@@ -1,3 +1,4 @@
+import { smooth } from '../smooth';
 import type { Position } from '../render/stage';
 import { planJourney, type Journey } from './journey';
 
@@ -8,6 +9,8 @@ export interface Surroundings {
   readonly positions: Float64Array;
   /** Visible radius of each body in AU. */
   readonly radii: ArrayLike<number>;
+  /** Height of the air of each body, in radii. The camera stays above it. */
+  readonly air?: ArrayLike<number>;
 }
 
 /** A view of a body: where the camera is, relative to it. Angles in radians, distance in AU. */
@@ -20,6 +23,11 @@ export interface Viewpoint {
 const HIGHEST_ELEVATION = (89 * Math.PI) / 180;
 /** Lowest height over a surface, compared with the radius of the body. */
 const LOWEST_HEIGHT = 0.06;
+/** Heights, in radii, where the camera starts to look at the horizon and where it fully does. */
+const HORIZON_FROM = 0.75;
+const HORIZON_FULL = 0.1;
+/** Angle between the center of the view and the horizon. */
+const HORIZON_PLACE = (9 * Math.PI) / 180;
 /** Longest distance to the body in the center, in AU. */
 const FARTHEST = 400;
 /** Seconds that the camera needs to follow most of a movement of the user. */
@@ -63,7 +71,7 @@ export class Navigator {
   readonly camera: [number, number, number] = [0, 0, 0];
   /** Unit vector from the camera to the center of the view. */
   readonly forward: [number, number, number] = [1, 0, 0];
-  /** Distance from the camera to the closest surface, in AU. */
+  /** Distance from the camera to the closest surface or air, in AU. */
   nearest = 1;
   /** People who prefer less movement go directly to the end of each journey. */
   reducedMotion: () => boolean = () => false;
@@ -214,11 +222,46 @@ export class Navigator {
       this.forward[k] = -(direction[k] ?? 0);
     }
     this.avoidBodies(seconds);
+    this.lookAtHorizon();
+  }
+
+  /**
+   * Close to the ground, looks up from the center of the body until the horizon is in the view. It
+   * depends only on the position, so it is also continuous during a journey.
+   */
+  private lookAtHorizon(): void {
+    const { positions, radii } = this.bodies;
+    const { camera, forward } = this;
+    const measure = (body: number) => {
+      const to = [0, 1, 2].map((k) => (positions[3 * body + k] ?? 0) - (camera[k] ?? 0));
+      const distance = Math.hypot(...to);
+      const ahead = to.reduce((sum, v, k) => sum + v * (forward[k] ?? 0), 0) / distance;
+      return { ahead, ratio: distance / (radii[body] ?? 0) };
+    };
+    const [a, b] = [measure(this.anchor.body), measure(this.focus)];
+    const { ahead, ratio } = a.ratio < b.ratio ? a : b;
+    if (!(ratio > 1)) return;
+    const low = smooth(Math.log(HORIZON_FROM), Math.log(HORIZON_FULL), Math.log(ratio - 1));
+    const share = low * smooth(0.9, 0.999, ahead);
+    const flat = Math.hypot(forward[0], forward[1]);
+    if (share === 0 || flat === 0) return;
+    const angle = share * Math.max(Math.asin(1 / ratio) - HORIZON_PLACE, 0);
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const [x, y, z] = forward;
+    // The vertical of the image, perpendicular to the view.
+    const up = [(-z * x) / flat, (-z * y) / flat, flat] as const;
+    for (let k = 0; k < 3; k += 1) forward[k] = (forward[k] ?? 0) * c + (up[k] ?? 0) * s;
   }
 
   private limit(distance: number): number {
-    const radius = this.solidRadius;
-    return clamp(distance, radius * (1 + LOWEST_HEIGHT) + 1e-9, FARTHEST);
+    const lowest = this.centered ? this.lowest(this.anchor.body) : 0;
+    return clamp(distance, lowest + 1e-9, FARTHEST);
+  }
+
+  /** Shortest distance to the center of a body, in AU. */
+  private lowest(body: number): number {
+    const { radii, air } = this.bodies;
+    return (radii[body] ?? 0) * (1 + Math.max(LOWEST_HEIGHT, 1.3 * (air?.[body] ?? 0)));
   }
 
   private locate({ body, offset }: Anchor): Position {
@@ -316,7 +359,7 @@ export class Navigator {
 
   /** Keeps the camera outside of every body, and measures the distance to the closest surface. */
   private avoidBodies(seconds: number): void {
-    const { positions, radii, count } = this.bodies;
+    const { positions, radii, count, air } = this.bodies;
     const { camera } = this;
     // The body in the center does not push: the user chooses the distance to it. The change is
     // gradual, because a journey can start or end very close to a surface.
@@ -329,7 +372,7 @@ export class Navigator {
       const dy = camera[1] - (positions[3 * i + 1] ?? 0);
       const dz = camera[2] - (positions[3 * i + 2] ?? 0);
       const distance = Math.hypot(dx, dy, dz);
-      const limit = radius * (1 + LOWEST_HEIGHT);
+      const limit = this.lowest(i);
       const push = (this.push[i] ?? 0) + ((i === around ? 0 : 1) - (this.push[i] ?? 0)) * change;
       this.push[i] = push;
       let kept = distance;
@@ -342,7 +385,7 @@ export class Navigator {
         camera[1] = (positions[3 * i + 1] ?? 0) + dy * scale;
         camera[2] = (positions[3 * i + 2] ?? 0) + (distance > 0 ? dz * scale : kept);
       }
-      this.nearest = Math.min(this.nearest, kept - radius);
+      this.nearest = Math.min(this.nearest, kept - radius * (1 + (air?.[i] ?? 0)));
     }
   }
 }
