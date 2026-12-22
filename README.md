@@ -99,7 +99,7 @@ Open the address that Vite prints, usually <http://localhost:5173>. Choose a wor
 | `npm run typecheck` | TypeScript |
 | `npm run format` | Formats C and TypeScript |
 | `npm run benchmark` | Measures a scene in Chrome, see [Performance](docs/performance.md) |
-| `npm run check` | Runs all the checks below with one build. About five minutes |
+| `npm run check` | Runs all the checks below with one build. About six minutes |
 | `npm run check:black-hole` | Compares the drawn black hole with direct integration of light paths |
 | `npm run check:simulation` | Checks in Chrome the time control, the selection of bodies, and that slow or failed physics never freezes the page |
 | `npm run check:scales` | Checks in Chrome that images stay still and in order at any distance, and that the scene survives the loss of the graphics card |
@@ -108,6 +108,7 @@ Open the address that Vite prints, usually <http://localhost:5173>. Choose a wor
 | `npm run check:quality` | Checks in Chrome the quality levels, and that the resolution adapts to a slow graphics card and then stays constant |
 | `npm run check:interface` | Checks in Chrome that the interface works with only the keyboard or only the mouse, and that it does not slow the scene down |
 | `npm run check:editing` | Checks in Chrome that bodies can be added, launched, changed and removed, that the path of a launch follows the pointer, and that a very heavy star never freezes the page |
+| `npm run check:collisions` | Checks in Chrome that giant impacts, the destruction of a planet and a hundred impacts within a second never freeze the page |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 
 ## Documentation

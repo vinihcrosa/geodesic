@@ -31,9 +31,15 @@ export interface BodyTraits {
   readonly seenPower: number;
   /** Identifier of the planet that the body belongs to, or zero. */
   readonly center: number;
-  /** It belongs to the original system and the user did not change it. */
-  readonly native: boolean;
+  readonly origin: Origin;
 }
+
+/**
+ * Where a body comes from, in the order of `geo_origin` in the core: the user added or changed it,
+ * it belongs to the original system, or an impact threw it.
+ */
+export const ORIGINS = ['added', 'native', 'fragment'] as const;
+export type Origin = (typeof ORIGINS)[number];
 
 /** What a body is made of. The order is the one of `geo_material` in the core. */
 export const MATERIALS = ['rock', 'carbon', 'metal', 'ice', 'gas', 'plasma'] as const;
@@ -47,7 +53,7 @@ export interface BodyMatter {
 }
 
 /** Results of an impact, in the order of `geo_outcome` in the core. */
-export const OUTCOMES = ['passed', 'merged', 'bounced', 'grazed'] as const;
+export const OUTCOMES = ['passed', 'merged', 'bounced', 'grazed', 'eroded', 'shattered'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 /** An impact between two bodies, with their values before it. The first one stays. */
@@ -69,6 +75,21 @@ export interface Collision {
   /** Kinetic energy relative to the center of mass, in solar mass * AU^2 / day^2. */
   readonly energy: number;
   readonly outcome: Outcome;
+  /** Mass that left as fragments and as dust, and the mean velocity of the dust. */
+  readonly pieceMass: number;
+  readonly dustMass: number;
+  readonly dustVelocity: Triple;
+  /** The fragments have consecutive identifiers, and come from the first or the second body. */
+  readonly pieces: number;
+  readonly firstPiece: number;
+  readonly source: 0 | 1;
+}
+
+/** How many fragments there can be, see `geo_fragment_limits` in the core. */
+export interface FragmentLimits {
+  readonly each: number;
+  readonly total: number;
+  readonly seed: number;
 }
 
 /** Numbers that describe each small body in `SystemDescription.smallOrbits`. */
@@ -96,6 +117,8 @@ export interface SystemDescription {
   readonly collisions?: boolean | undefined;
   /** A small body that grows over this mass attracts the others. */
   readonly massLimit?: number | undefined;
+  /** Without it, everything that leaves in an impact is dust. */
+  readonly fragments?: FragmentLimits | undefined;
 }
 
 /** A change made by the user. Added bodies receive their identifier in the answer. */
@@ -202,7 +225,8 @@ export interface BodyGroup {
   readonly radius: Float64Array<ArrayBuffer>;
   /** See `BodyTraits`. */
   readonly center: Int32Array<ArrayBuffer>;
-  readonly native: Int32Array<ArrayBuffer>;
+  /** Index in `ORIGINS`. */
+  readonly origin: Int32Array<ArrayBuffer>;
   /** Index in `MATERIALS`. */
   readonly material: Int32Array<ArrayBuffer>;
   /** See `BodyMatter`: three numbers for each body. */

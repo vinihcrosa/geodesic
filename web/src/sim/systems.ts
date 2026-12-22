@@ -13,6 +13,8 @@ export interface KnownBody extends BodyValues {
   readonly parent: string | null;
   /** The user added it. */
   readonly added?: boolean | undefined;
+  /** It is made of what an impact threw. */
+  readonly formed?: boolean | undefined;
   /** Identifier of the body whose surface it has, when it is not its own one. */
   readonly look?: string | undefined;
   /** Number of an asteroid in the official list. */

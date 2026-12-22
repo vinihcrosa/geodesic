@@ -22,7 +22,7 @@ if(GEO_SANITIZE)
 endif()
 
 set(GEO_SOURCES src/orbit.c src/simulation.c src/advance.c src/ias15.c src/leapfrog.c src/collide.c
-  src/impact.c
+  src/impact.c src/breakup.c
   src/resolve.c)
 
 if(EMSCRIPTEN)
@@ -50,7 +50,7 @@ else()
       test_${name} PRIVATE REFERENCE_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference")
   endfunction()
 
-  foreach(test orbit simulation ias15 leapfrog shape solar_system collide impact)
+  foreach(test orbit simulation ias15 leapfrog shape solar_system collide impact breakup)
     add_core_test(${test})
     add_test(NAME ${test} COMMAND test_${test})
   endforeach()

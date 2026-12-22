@@ -25,14 +25,25 @@ static double seen_radius(const subject *a) {
                : a->body.radius;
 }
 
-static void touch_distances(const subject *a, const subject *b, double *seen, double *solid) {
+/* The planet of a body, or the one of its moon. Identifiers follow the order of the subjects. */
+static int32_t family_of(const subject *all, const subject *a) {
+    const int32_t center = a->traits.center;
+    const int32_t next = center != 0 ? all[center - 1].traits.center : 0;
+    return next != 0 ? next : center != 0 ? center : a->id;
+}
+
+static void touch_distances(const subject *all, const subject *a, const subject *b, double *seen,
+                            double *solid) {
     const int32_t p = a->traits.center;
     const int32_t q = b->traits.center;
-    const bool family = (p != 0 && p == q) || p == b->id || q == a->id;
-    const bool native = a->traits.native == 1 && b->traits.native == 1 &&
+    const bool family =
+        (p != 0 && p == q) || p == b->id || q == a->id || family_of(all, a) == family_of(all, b);
+    const bool native = a->traits.origin == 1 && b->traits.origin == 1 &&
                         !(a->kind == GEO_MASSIVE && b->kind == GEO_MASSIVE);
+    const bool passive = a->kind == GEO_SMALL && b->kind == GEO_SMALL &&
+                         a->traits.origin != GEO_ADDED && b->traits.origin != GEO_ADDED;
     *solid = a->body.radius + b->body.radius;
-    *seen = family || native ? *solid : seen_radius(a) + seen_radius(b);
+    *seen = family || native || passive ? *solid : seen_radius(a) + seen_radius(b);
 }
 
 static void add_subject(geo_simulation *s, subject *a) {
@@ -96,7 +107,7 @@ static void test_random_cases(void) {
                 a->traits.seen_scale = random_between(&state, 1.0, 5.0);
                 a->traits.seen_power = random_unit(&state) < 0.5 ? 1.0 : 0.9;
             }
-            a->traits.native = random_unit(&state) < 0.4;
+            a->traits.origin = (int32_t)(random_unit(&state) * 3.0);
             add_subject(s, a);
             if (i > 0 && random_unit(&state) < 0.3) {
                 a->traits.center = 1 + (int32_t)(random_unit(&state) * i);
@@ -117,9 +128,12 @@ static void test_random_cases(void) {
                 const double xx = x[0] * x[0] + x[1] * x[1] + x[2] * x[2];
                 const double xv = x[0] * v[0] + x[1] * v[1] + x[2] * v[2];
                 const double vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+                if (all[i].traits.origin == GEO_FRAGMENT && all[j].traits.origin == GEO_FRAGMENT) {
+                    continue; /* these never touch */
+                }
                 double seen;
                 double solid;
-                touch_distances(&all[i], &all[j], &seen, &solid);
+                touch_distances(all, &all[i], &all[j], &seen, &solid);
                 /* Bodies that start inside of each other only touch with their real sizes. */
                 const moment first = touch_time(xx, xv, vv, xx < seen * seen ? solid : seen, end);
                 /* Two that go on after the first contact can touch again with their real sizes. */
@@ -195,7 +209,7 @@ static void test_crowded_system(void) {
         all[i].body.radius = i == 0 ? 4.65e-3 : 5e-4;
         CHECK(geo_set(s, i + 1, &all[i].body) == GEO_OK);
         all[i].traits = (geo_traits){.seen_scale = i == 0 ? 10.0 : 20.0, .seen_power = 1.0};
-        all[i].traits.native = i % 2;
+        all[i].traits.origin = i % 2;
         CHECK(geo_set_traits(s, i + 1, 1, &all[i].traits) == GEO_OK);
     }
     for (int32_t i = 9; i < ALL; ++i) {
@@ -213,7 +227,7 @@ static void test_crowded_system(void) {
         CHECK(geo_get(s, a->id, &a->body) == GEO_OK);
         a->body.radius = moon ? 2e-4 : 1e-2;
         CHECK(geo_set(s, a->id, &a->body) == GEO_OK);
-        a->traits = (geo_traits){.seen_scale = 2.0, .seen_power = 1.0, .native = i % 3 == 0};
+        a->traits = (geo_traits){.seen_scale = 2.0, .seen_power = 1.0, .origin = i % 3 == 0};
         a->traits.center = moon ? 4 : 0;
         CHECK(geo_set_traits(s, a->id, 1, &a->traits) == GEO_OK);
     }
@@ -257,7 +271,7 @@ static void test_crowded_system(void) {
             for (int32_t j = i + 1; j < ALL; ++j) {
                 double seen;
                 double solid;
-                touch_distances(&all[i], &all[j], &seen, &solid);
+                touch_distances(all, &all[i], &all[j], &seen, &solid);
                 const double d = distance(&all[i].body, &all[j].body);
                 if (d > seen) {
                     apart[i][j] = true;

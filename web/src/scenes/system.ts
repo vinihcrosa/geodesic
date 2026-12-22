@@ -22,6 +22,7 @@ import { Ribbons } from '../render/technical/ribbons';
 import { LARGEST_BELT } from '../sim/belt';
 import { describeGroup, traceOrbit } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
+import { ENCOUNTERS, arrange } from '../universe/encounters';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
 import { lampsAt, temperatureOf } from '../universe/stars';
@@ -69,6 +70,8 @@ const NEAR_NAMES = 0.6;
 
 /** A disk with at least this radius hides the names of what is behind it, in pixels. */
 const LARGE_DISK = 8;
+/** Distance of the camera to a body that is going to be hit, in radii. */
+const ENCOUNTER_VIEW = 9;
 
 /** Place of a body on the page. */
 interface Mark {
@@ -827,6 +830,20 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     if (parameters.get('paused') === '1') world.clock.pause();
   }
 
+  /** An impact that starts with the page, written in its address. */
+  let encounter =
+    previous === null ? ENCOUNTERS.find(({ id }) => id === parameters.get('encounter')) : undefined;
+  if (encounter && chosen < 0) {
+    const target = bodies.findIndex(({ id }) => id === encounter?.target);
+    navigator.jump(target, world.viewOf(target, ENCOUNTER_VIEW));
+    started = true;
+  }
+
+  /** Speed of time after its first impact. */
+  let slow: number | undefined;
+  /** For the checks in the browser. */
+  let impacts = 0;
+
   const releaseImage = () => {
     window.removeEventListener('keydown', onKeyDown);
     input.dispose();
@@ -874,6 +891,19 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (frame.pathProgress !== null) followTour(frame.pathProgress);
       explorer.update(frame.delta);
       world.advance(frame.delta);
+      if (encounter && world.state) {
+        if (!parameters.has('speed')) world.simulation.speed = encounter.pace;
+        arrange(world, encounter).catch((error: unknown) => showProblem(String(error)));
+        slow = encounter.slow;
+        encounter = undefined;
+      }
+      if (slow !== undefined && world.collisions.length > 0) {
+        if (!parameters.has('speed')) world.simulation.speed = slow;
+        slow = undefined;
+      }
+      impacts += world.collisions.length;
+      layer.dataset['impacts'] = String(impacts);
+      layer.dataset['fragments'] = String(world.roster.fragments.size);
       pointCamera();
       aim();
       refreshBodies();

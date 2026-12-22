@@ -128,7 +128,7 @@ The page opens the solar system on Saturn, with the title over it, until the fir
 
 ## Changes of the user
 
-Bodies appear and disappear, because the user wants it or after an impact. In the core they are always packed together, so their index changes. On the page, `web/src/universe/roster.ts` gives each one a fixed place from its first moment to its last one, and every array of positions, sizes and graphics uses that place.
+Bodies appear and disappear, because the user wants it or after an impact. In the core they are always packed together, so their index changes. On the page, `web/src/universe/roster.ts` gives each one a fixed place from its first moment to its last one, and every array of positions, sizes and graphics uses that place. Fragments have no place in that list. They are drawn with the asteroid belt, after its last asteroid, and only the roster and the world know them. A fragment that is heavy enough to attract others is a new moon: it gets a place, a name and a row in the list.
 
 1. `Workshop` (`web/src/universe/workshop.ts`) reads the values of a body relative to the one that it orbits, checks the new ones with `validation.ts`, and calls `World`.
 2. `World` sends the change to the worker, with the size on screen and the material of the body. The worker applies it between two steps, to the state that is on screen, and discards the ones calculated after it.
@@ -166,6 +166,7 @@ These options of the page address choose the initial view:
 | `distance`, `azimuth`, `elevation` | Place of the camera, in AU and degrees |
 | `speed` | Days per second |
 | `bodies` | Number of asteroids, up to 20,000 |
+| `encounter` | An impact that starts with the page, only in the main scene: `giant-impact`, `destruction` or `rain`. See `web/src/universe/encounters.ts` |
 | `budget`, `simd=0` | Milliseconds of physics for each state, and the build without SIMD |
 
 ## When the computer cannot keep up

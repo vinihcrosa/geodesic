@@ -5,6 +5,7 @@
 #include "collide.h"
 #include "geodesic/geodesic.h"
 #include "ias15.h"
+#include "impact.h"
 #include "leapfrog.h"
 
 #include <stdbool.h>
@@ -48,6 +49,8 @@ struct geo_simulation {
     geo_collision reports[GEO_MAX_REPORTS];
     int32_t report_count;
     double mass_limit;
+    geo_fragment_limits fragments;
+    piece *pieces; /* room for the ones of an impact */
     geo_losses losses;
 };
 

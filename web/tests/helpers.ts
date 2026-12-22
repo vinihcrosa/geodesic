@@ -28,7 +28,7 @@ export function createGroup(mass: number[]): BodyGroup {
     mass: Float64Array.from(mass),
     radius: new Float64Array(count),
     center: new Int32Array(count),
-    native: new Int32Array(count),
+    origin: new Int32Array(count),
     material: new Int32Array(count),
     spin: new Float64Array(3 * count),
   };

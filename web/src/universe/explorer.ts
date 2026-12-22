@@ -128,8 +128,8 @@ export class Explorer {
 
   /** True for the bodies that are always in the list, and not only while the camera is there. */
   listed(index: number): boolean {
-    const { ids, members } = this.world.roster;
-    return members.has(ids[index] ?? 0);
+    const { ids, members, bodies } = this.world.roster;
+    return members.has(ids[index] ?? 0) || bodies[index]?.formed === true;
   }
 
   /** True when the user added, changed or removed something, or an impact did. */

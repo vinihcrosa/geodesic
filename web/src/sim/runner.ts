@@ -18,6 +18,7 @@ import {
   HISTORY_LENGTH,
   MATERIALS,
   ORBIT_VALUES,
+  ORIGINS,
   OUTCOMES,
   type BodyChange,
   type BodyGroup,
@@ -92,9 +93,9 @@ export function setTraits(
 ): void {
   if (traits.length === 0) return;
   memory.withBytes(traits.length * TRAITS_BYTES, (address) => {
-    traits.forEach(({ seenScale, seenPower, center, native }, i) => {
+    traits.forEach(({ seenScale, seenPower, center, origin }, i) => {
       memory.write(address + i * TRAITS_BYTES, [seenScale, seenPower]);
-      memory.writeIntegers(address + i * TRAITS_BYTES + 16, [center, native ? 1 : 0]);
+      memory.writeIntegers(address + i * TRAITS_BYTES + 16, [center, ORIGINS.indexOf(origin)]);
     });
     check(core.geo_set_traits(simulation, firstId, traits.length, address));
   });
@@ -130,7 +131,10 @@ export function takeCollisions(
       const start = address + i * COLLISION_BYTES;
       const value = (index: number) => memory.read(start, index);
       const triple = (index: number): Triple => [value(index), value(index + 1), value(index + 2)];
-      const [a = 0, b = 0, m = 0, n = 0, outcome = 0] = memory.copyIntegers(start + 136, 5);
+      const [a = 0, b = 0, m = 0, n = 0, outcome = 0, ...pieces] = memory.copyIntegers(
+        start + 176,
+        8,
+      );
       return {
         time: value(0),
         position: triple(1),
@@ -144,6 +148,12 @@ export function takeCollisions(
         ids: [a, b],
         materials: [MATERIALS[m] ?? 'rock', MATERIALS[n] ?? 'rock'],
         outcome: OUTCOMES[outcome] ?? 'passed',
+        pieceMass: value(17),
+        dustMass: value(18),
+        dustVelocity: triple(19),
+        pieces: pieces[0] ?? 0,
+        firstPiece: pieces[1] ?? 0,
+        source: pieces[2] === 1 ? 1 : 0,
       };
     });
   });
@@ -194,6 +204,11 @@ export function buildSystem(
     setTraits(core, memory, simulation, 1, system.traits ?? []);
     setMatter(core, memory, simulation, 1, system.matter ?? []);
     check(core.geo_set_mass_limit(simulation, system.massLimit ?? 0));
+    if (system.fragments) {
+      const { each, total, seed } = system.fragments;
+      memory.writeIntegers(memory.scratch, [each, total, seed]);
+      check(core.geo_set_fragments(simulation, memory.scratch));
+    }
     if (system.collisions) check(core.geo_set_collisions(simulation, RESOLVE_COLLISIONS));
     return simulation;
   } catch (error) {
@@ -556,7 +571,7 @@ export class SimulationRunner {
       mass,
       radius,
       center: memory.readColumn(traits + 16, count, TRAITS_BYTES),
-      native: memory.readColumn(traits + 20, count, TRAITS_BYTES),
+      origin: memory.readColumn(traits + 20, count, TRAITS_BYTES),
       material: memory.readColumn(matter + 24, count, MATTER_BYTES),
       spin,
     };

@@ -1,4 +1,4 @@
-import type { BodyTraits } from '../sim/messages';
+import type { BodyTraits, Origin } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 
 /**
@@ -29,6 +29,16 @@ const ASTEROID_POWER = 0.42;
 const NEAR = 3;
 /** Compresses the distance of the moons beyond it, so that their orbits do not reach other planets. */
 const DISTANCE_POWER = 0.4;
+
+/**
+ * Debris that leaves a planet goes farther than any moon. From this distance, in radii of the planet,
+ * it stops moving away from its real place, so that it reaches the other orbits where it should.
+ */
+const FAR = 80;
+/** What the distance on screen adds to the real one then disappears in this distance, in AU. */
+const RETURN = 0.5;
+/** The size of a fragment follows the one of the body that broke, as the one of a moon. */
+const FRAGMENT_POWER = MOON_POWER;
 
 /** How the visible radius of a body in cinematic mode follows the real one: `scale * radius ** power`. */
 export interface SizeLaw {
@@ -86,15 +96,67 @@ export function sizeLaws(bodies: readonly KnownBody[]): readonly SizeLaw[] {
   return laws;
 }
 
-/** Visible distance between a moon and its planet. Both are measured in radii of the planet. */
+/**
+ * Visible distance between a moon and its planet, or between a fragment and the body that broke. Both
+ * are measured in radii of that body. It grows less and less, up to 16 radii.
+ */
 export function spreadDistance(distance: number): number {
-  return distance <= NEAR ? distance : NEAR * (distance / NEAR) ** DISTANCE_POWER;
+  if (distance <= NEAR) return distance;
+  if (distance <= FAR) return NEAR * (distance / NEAR) ** DISTANCE_POWER;
+  return FAR_SEEN * (1 + DISTANCE_POWER * (1 - FAR / distance));
+}
+const FAR_SEEN = NEAR * (FAR / NEAR) ** DISTANCE_POWER;
+
+/** The real distance that `spreadDistance` shows at some place, or infinity when there is none. */
+export function gatherDistance(seen: number): number {
+  if (seen <= NEAR) return seen;
+  if (seen <= FAR_SEEN) return NEAR * (seen / NEAR) ** (1 / DISTANCE_POWER);
+  const left = 1 + DISTANCE_POWER - seen / FAR_SEEN;
+  return left > 0 ? (DISTANCE_POWER * FAR) / left : Infinity;
 }
 
-/** The real distance that `spreadDistance` shows at some place. */
-export function gatherDistance(seen: number): number {
-  return seen <= NEAR ? seen : NEAR * (seen / NEAR) ** (1 / DISTANCE_POWER);
+/**
+ * Factor from a real distance to the center of a body, in AU, to the visible one. The body has these
+ * real and visible radii.
+ */
+export function spreadFactor(distance: number, real: number, seen: number): number {
+  if (!(distance > 0) || !(real > 0)) return 1;
+  const near = spreadDistance(distance / real) * seen;
+  const beyond = distance - FAR * real;
+  if (beyond <= 0) return near / distance;
+  return (near / (1 + (beyond / RETURN) ** 2) + beyond) / distance;
 }
+
+/**
+ * Writes the visible place of something that belongs to another body: `index` is its place in its own
+ * arrays. `radii` are the real and the visible one of the body in the center.
+ */
+export function placeAround(
+  center: {
+    readonly index: number;
+    readonly positions: Float64Array;
+    readonly places: Float64Array;
+  },
+  [real, seen]: readonly [number, number],
+  index: number,
+  positions: Float64Array,
+  places: Float64Array,
+): void {
+  const [from, to] = [3 * center.index, 3 * index];
+  const x = (positions[to] ?? 0) - (center.positions[from] ?? 0);
+  const y = (positions[to + 1] ?? 0) - (center.positions[from + 1] ?? 0);
+  const z = (positions[to + 2] ?? 0) - (center.positions[from + 2] ?? 0);
+  const factor = spreadFactor(Math.sqrt(x * x + y * y + z * z), real, seen);
+  places[to] = (center.places[from] ?? 0) + x * factor;
+  places[to + 1] = (center.places[from + 1] ?? 0) + y * factor;
+  places[to + 2] = (center.places[from + 2] ?? 0) + z * factor;
+}
+
+/** The law of what an impact threw from a body with this law and radius: as the one of a moon. */
+export const fragmentLaw = (law: SizeLaw, radius: number): SizeLaw => ({
+  scale: seenRadius(law, radius, 'cinematic') / radius ** FRAGMENT_POWER,
+  power: FRAGMENT_POWER,
+});
 
 /**
  * Relation between the places of the bodies in the simulation and on screen. The arrays have a value
@@ -133,9 +195,8 @@ export class Scale {
 
   /** The same for any moon of a planet, at some distance from it. */
   spreadAround(planet: number, distance: number): number {
-    if (this.mode === 'real' || !(distance > 0)) return 1;
-    const real = this.real[planet] ?? 0;
-    return (spreadDistance(distance / real) * (this.radii[planet] ?? 0)) / distance;
+    if (this.mode === 'real') return 1;
+    return spreadFactor(distance, this.real[planet] ?? 0, this.radii[planet] ?? 0);
   }
 
   /** Writes the visible places of the bodies, from their positions in the simulation. */
@@ -143,15 +204,10 @@ export class Scale {
     places.set(positions);
     if (this.mode === 'real') return;
     for (let i = 0; i < this.planets.length; i += 1) {
-      const p = this.planets[i] ?? -1;
-      if (p < 0) continue;
-      const x = (positions[3 * i] ?? 0) - (positions[3 * p] ?? 0);
-      const y = (positions[3 * i + 1] ?? 0) - (positions[3 * p + 1] ?? 0);
-      const z = (positions[3 * i + 2] ?? 0) - (positions[3 * p + 2] ?? 0);
-      const factor = this.spread(i, Math.hypot(x, y, z));
-      places[3 * i] = (positions[3 * p] ?? 0) + x * factor;
-      places[3 * i + 1] = (positions[3 * p + 1] ?? 0) + y * factor;
-      places[3 * i + 2] = (positions[3 * p + 2] ?? 0) + z * factor;
+      const planet = this.planets[i] ?? -1;
+      if (planet < 0) continue;
+      const center = { index: planet, positions, places };
+      placeAround(center, [this.real[planet] ?? 0, this.radii[planet] ?? 0], i, positions, places);
     }
   }
 }
@@ -161,12 +217,12 @@ export const traitsOf = (
   law: SizeLaw,
   mode: ScaleMode,
   center: number,
-  native: boolean,
+  origin: Origin,
 ): BodyTraits => ({
   seenScale: mode === 'real' ? 0 : law.scale,
   seenPower: mode === 'real' ? 0 : law.power,
   center,
-  native,
+  origin,
 });
 
 /**
@@ -180,11 +236,11 @@ export function nativeTraits(
   mode: ScaleMode,
 ): readonly BodyTraits[] {
   const laws = sizeLaws(bodies);
-  const asteroid = traitsOf(ASTEROID_LAW, mode, 0, true);
+  const asteroid = traitsOf(ASTEROID_LAW, mode, 0, 'native');
   return Array.from({ length: count }, (_, i) => {
     const [body, law] = [bodies[i], laws[i]];
     if (!body || !law || body.kind === 'asteroid') return asteroid;
     const center = body.kind === 'moon' ? bodies.findIndex(({ id }) => id === body.parent) + 1 : 0;
-    return traitsOf(law, mode, center, true);
+    return traitsOf(law, mode, center, 'native');
   });
 }

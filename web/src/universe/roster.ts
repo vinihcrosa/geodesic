@@ -1,7 +1,7 @@
 import type { Belt } from '../sim/belt';
-import type { BodyList } from '../sim/messages';
+import { MATERIALS, type BodyList, type Material } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
-import { ASTEROID_LAW, type SizeLaw } from './scale';
+import { ASTEROID_LAW, fragmentLaw, type SizeLaw } from './scale';
 
 /** An empty place in the list of bodies. */
 export const NOBODY: KnownBody = {
@@ -27,6 +27,16 @@ export interface Member {
   readonly rock: number;
 }
 
+/** Something that an impact threw. It is drawn with the asteroids, and has no place in the list. */
+export interface Fragment {
+  readonly law: SizeLaw;
+  readonly rock: number;
+  readonly material: Material;
+  readonly radius: number;
+  /** Place of the body that it belongs to, or -1. An asteroid of the belt is in `rock` instead. */
+  readonly center: { readonly slot: number; readonly rock: number };
+}
+
 /** The members by their identifier in the simulation. Every change creates another map. */
 export type Registry = ReadonlyMap<number, Member>;
 
@@ -37,6 +47,8 @@ export interface RosterOptions {
   /** Places in the list of bodies, and places for asteroids that do not belong to the belt. */
   readonly slots: number;
   readonly rocks: number;
+  /** Places for fragments, after those ones. */
+  readonly fragments: number;
   /** Identifier of the first asteroid of the belt in the simulation. The others follow it. */
   readonly firstAsteroid: number;
   /** First of the places for `GUESTS`. */
@@ -66,6 +78,10 @@ export class Roster {
   readonly rockRadii: Float64Array;
   /** Place of each massive body of the simulation, or -1. */
   massiveSlots = new Int32Array(0);
+  /** By their identifier in the simulation. */
+  fragments: ReadonlyMap<number, Fragment> = new Map();
+  /** Place of the first fragment among the asteroids. */
+  readonly firstFragment: number;
   /** Different after each change of the bodies or their data. */
   version = 0;
   /** The bodies do not follow `members` yet. */
@@ -76,20 +92,25 @@ export class Roster {
   private readonly guests: (Member | null)[] = Array.from({ length: GUESTS }, () => null);
   private readonly belt: Belt;
   private readonly options: RosterOptions;
+  /** The laws of fragments that will appear, by their identifiers. */
+  private readonly announced = new Map<number, SizeLaw>();
+  /** Bodies that attract others and that no user added: the moons that impacts make. */
+  private readonly formed = new Map<number, Member>();
   /** Index of each body by its identifier, for the last list. */
   private indices = new Int32Array(0);
 
   constructor(belt: Belt, registry: Registry, options: RosterOptions) {
     this.belt = belt;
     this.options = options;
-    const { slots, rocks } = options;
+    const { slots, rocks, fragments } = options;
+    this.firstFragment = belt.count + rocks;
     this.bodies = Array.from({ length: slots }, () => NOBODY);
     this.laws = Array.from({ length: slots }, () => ASTEROID_LAW);
     [this.ids, this.order, this.centers, this.rocks] = [0, -1, -1, -1].map((value) =>
       new Int32Array(slots).fill(value),
     ) as [Int32Array, Int32Array, Int32Array, Int32Array];
-    this.rockOrder = new Int32Array(belt.count + rocks).fill(-1);
-    this.rockRadii = new Float64Array(belt.count + rocks);
+    this.rockOrder = new Int32Array(this.firstFragment + fragments).fill(-1);
+    this.rockRadii = new Float64Array(this.firstFragment + fragments);
     this.registry = registry;
     // Until the first state arrives, the bodies are where their data says.
     for (const [id, member] of registry) this.seat(id, member, member.body);
@@ -150,7 +171,7 @@ export class Roster {
       this.rockRadii[i] = read(index).radius;
     }
 
-    const members = [...this.registry];
+    const members = [...this.registry, ...this.findFormed(massive)];
     this.guests.forEach((member) => {
       if (member) members.push([this.options.firstAsteroid + member.rock, member]);
     });
@@ -188,8 +209,121 @@ export class Roster {
       this.centers[slot] = planet;
       const body = this.bodies[slot];
       // A moon whose planet was destroyed belongs to nobody.
-      if (body?.kind === 'moon' && planet < 0) this.bodies[slot] = { ...body, parent: null };
+      const parent = this.bodies[planet]?.id ?? null;
+      if (body?.kind === 'moon' && (planet < 0 || body.formed)) {
+        this.bodies[slot] = { ...body, parent };
+      }
     }
+    this.findFragments(small);
+  }
+
+  /** The fragments of an impact, which appear in the next list, are as large as their source. */
+  announce(firstId: number, count: number, law: SizeLaw): void {
+    for (let i = 0; i < count; i += 1) this.announced.set(firstId + i, law);
+  }
+
+  /** The law of any body of the simulation. */
+  lawOf(id: number): SizeLaw {
+    const member = this.registry.get(id) ?? this.formed.get(id);
+    return member?.law ?? this.fragments.get(id)?.law ?? ASTEROID_LAW;
+  }
+
+  /** True for the identifiers of the bodies that existed at the start. */
+  private isNative(id: number): boolean {
+    return id < this.options.firstAsteroid + this.belt.count;
+  }
+
+  /** The bodies that attract others and that nobody added receive a place in the list. */
+  private findFormed({
+    count,
+    ids,
+    center,
+    mass,
+    radius,
+  }: BodyList['massive']): readonly [number, Member][] {
+    const found: [number, Member][] = [];
+    const taken = new Set(
+      [...this.registry].flatMap(([id, m]) => (this.indexOf(id) < 0 ? [] : m.slot)),
+    );
+    if (this.ghost) taken.add(this.ghost.slot);
+    for (let i = 0; i < count; i += 1) {
+      const id = ids[i] ?? 0;
+      if (this.isNative(id) || this.registry.has(id)) continue;
+      let member = this.formed.get(id);
+      // One that the user has just added, which the page will know in a moment.
+      if (!member && !this.announced.has(id) && !this.fragments.has(id)) continue;
+      if (!member || taken.has(member.slot)) {
+        const slot = this.freeSlot(taken);
+        // Without room it is one more fragment.
+        if (slot < 0) continue;
+        const number = this.formed.size + 1;
+        const law = this.announced.get(id) ?? this.lawAround(center[i] ?? 0);
+        const size = radius[i] ?? 0;
+        const body: KnownBody = {
+          ...NOBODY,
+          mass: mass[i] ?? 0,
+          radius: size,
+          axes: [size, size, size],
+          id: `formed-${number}`,
+          name: number > 1 ? `New moon ${number}` : 'New moon',
+          kind: 'moon',
+          look: 'moon',
+          added: true,
+          formed: true,
+        };
+        member = member ? { ...member, slot } : { body, law, slot, rock: -1 };
+        this.formed.set(id, member);
+      }
+      taken.add(member.slot);
+      found.push([id, member]);
+    }
+    return found;
+  }
+
+  /** Everything else that is not in the list is a fragment. Each one keeps its place. */
+  private findFragments({ count, ids, center, radius, material }: BodyList['small']): void {
+    const before = this.fragments;
+    const fragments = new Map<number, Fragment>();
+    const { firstFragment } = this;
+    const used = new Uint8Array(this.rockOrder.length - firstFragment);
+    const fresh: number[] = [];
+    const add = (i: number, rock: number, law: SizeLaw) => {
+      const id = ids[i] ?? 0;
+      const from = (center[i] ?? 0) - this.options.firstAsteroid;
+      const slot = this.find(center[i] ?? 0);
+      used[rock - firstFragment] = 1;
+      this.rockOrder[rock] = this.indexOf(id);
+      this.rockRadii[rock] = radius[i] ?? 0;
+      fragments.set(id, {
+        law,
+        rock,
+        material: MATERIALS[material[i] ?? 0] ?? 'rock',
+        radius: radius[i] ?? 0,
+        center: { slot, rock: slot < 0 && from >= 0 && from < this.belt.count ? from : -1 },
+      });
+    };
+    for (let i = 0; i < count; i += 1) {
+      const id = ids[i] ?? 0;
+      if (this.isNative(id) || this.registry.has(id)) continue;
+      const known = before.get(id);
+      if (known) add(i, known.rock, known.law);
+      else fresh.push(i);
+    }
+    let free = 0;
+    for (const i of fresh) {
+      while (used[free] === 1) free += 1;
+      if (free === used.length) break;
+      const law = this.announced.get(ids[i] ?? 0) ?? this.lawAround(center[i] ?? 0);
+      add(i, firstFragment + free, law);
+    }
+    this.announced.clear();
+    this.fragments = fragments;
+  }
+
+  /** The law of the fragments of a body as it is now. */
+  private lawAround(id: number): SizeLaw {
+    const radius = this.bodies[this.find(id)]?.radius ?? 0;
+    return radius > 0 ? fragmentLaw(this.lawOf(id), radius) : ASTEROID_LAW;
   }
 
   /** Gives an asteroid of the belt one of the places for guests, and returns the place. */
@@ -244,16 +378,16 @@ export class Roster {
   }
 
   /** The first place without a body among the ones for added bodies, or -1. */
-  freeSlot(): number {
+  freeSlot(taken: ReadonlySet<number> = new Set()): number {
     for (let slot = this.options.firstGuest + GUESTS; slot < this.bodies.length; slot += 1) {
-      if (this.ids[slot] === 0) return slot;
+      if (this.ids[slot] === 0 && !taken.has(slot)) return slot;
     }
     return -1;
   }
 
   /** The first place for an asteroid that does not belong to the belt, or -1. */
   freeRock(): number {
-    for (let rock = this.belt.count; rock < this.rockOrder.length; rock += 1) {
+    for (let rock = this.belt.count; rock < this.firstFragment; rock += 1) {
       if (this.rockOrder[rock] === -1 && !this.rocks.includes(rock)) return rock;
     }
     return -1;

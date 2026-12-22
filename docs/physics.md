@@ -158,13 +158,42 @@ Contacts are ordered by time. A test compares 10,000 random groups with an exhau
 
 1. **Merge.** When one of the bodies is a star or a giant planet, or when gravity would bring them together again. The new body has the sum of the masses and volumes, and the position and velocity of the center of mass. The orbit of one around the other becomes rotation.
 2. **Bounce.** Two solid bodies separate if their speed afterwards is still higher than their escape speed. Each material has a restitution, from 0.3 to 0.6, which is the part of the speed that is left after a frontal impact, and a friction that turns part of the motion into rotation.
-3. **Graze.** When the center of the smaller body passes over the side of the other one, it is not pushed away: it loses the speed towards the other body and part of the rest, and continues.
+3. **Graze.** When the center of the smaller body passes over the side of the other one, it is not pushed away: it loses the speed towards the other body and part of the rest, and continues. It can lose some of its own mass.
+4. **Erosion and destruction.** With more energy, part of both bodies leaves for ever. The outcome is called a destruction when less than half stays together. See [Fragments and dust](#fragments-and-dust).
 
 The heavier body keeps its identifier. A small body that grows over the mass limit of the scene becomes a massive one and starts to attract the others.
 
 **Visible sizes.** In cinematic mode bodies touch when they are still far from each other. The impact is calculated as if they had continued until their real surfaces touch, with the same angle and the speed that they would have there. The rotation of the result is therefore the one of the real bodies.
 
 **What is conserved.** Mass, momentum and angular momentum, with the rotations, have the same sum before and after each impact. What the bodies cannot keep goes to a record, `geo_losses`, and never disappears without a trace. Two things go there: the difference between the visible and the real distance, and the rotation over the speed at which a body would throw its equator to space.
+
+### Fragments and dust
+
+`core/src/breakup.c` decides how much stays together, and what leaves, from published laws that summarize simulations of impacts. It does not simulate the inside of a body.
+
+| Step | Law | Source |
+|---|---|---|
+| Energy that disperses half of the mass | Grows with the squared size. The factor `c*` goes from 5 for bodies up to 500 km to 1.9 for planets, and equal bodies need less energy than different ones | Leinhardt and Stewart, 2012 |
+| Strength of the material, which matters below some hundred meters | 3.5e7 erg/g for rock and 1.6e7 for ice at 1 cm, less for larger bodies. Carbon (1.6e7) and metal (3.5e8) are our own estimates | Benz and Asphaug, 1999 |
+| Mass that stays together | Linear with the energy, and a power law when less than a tenth of it stays | Leinhardt and Stewart, 2012 |
+| Oblique impacts | Only the part of the smaller body that enters the shadow of the other one counts. If it passes over the side, it loses mass as if that part of the planet had hit it | The same |
+| Speed at which an impact on the side stops being a merge | Between 1.1 and 1.7 escape speeds in most cases | Genda and others, 2012 |
+| Sizes | The number of fragments larger than some size follows `size^-2.85`, from the largest one, with 2.6% of the mass that leaves | Leinhardt and Stewart, 2012 |
+
+**Where they go.** A weak impact throws a cone from the place that was hit. In a strong one the whole body flies apart. Fragments leave above the escape speed, the small ones faster, and carry a tenth of the energy of the impact.
+
+**A disk and a moon.** When a large body hits the side of a planet and merges with it, a fifth of the part that passed over the side stays in orbit. The largest piece has 40% of that disk and starts at 5.6 radii of the planet, and the others make a ring at 1.8 to 3 radii. If it is heavy enough it attracts the others as any moon does. An impact with the mass, angle and speed that the theory gives for the origin of the Moon leaves 1.3 lunar masses in orbit, where detailed simulations find between 1 and 2. The real disk needs months or centuries to become a moon, and ours starts with it: this is the largest simplification here.
+
+**What is a body, and what is dust.** An impact creates up to 120 fragments, and there are up to 1,500 in the simulation: from there, the oldest ones become dust. Everything smaller is dust, which is not simulated but has a mass and a mean velocity in the report of the impact. The body that stays, the fragments and the dust have together the same mass, momentum and angular momentum as before. The dust balances the fragments, so that a body does not jump when it throws them.
+
+**The same every time.** Directions, sizes and materials come from a seed of the simulation, the number of the impact and the identifiers of both bodies. The same state always gives the same fragments, bit by bit.
+
+Fragments are small bodies with some differences:
+
+- They attract nothing and do not touch each other.
+- They are followed with longer steps than other small bodies next to a planet: eight times.
+- They hit everything else. Such an impact only makes dust, so it cannot start an endless sequence.
+- On screen, a fragment follows the scale of the body it came from, as a moon does, and its distance is drawn as the one of a moon. Beyond 80 radii of that body the drawing goes back to the real place, which it reaches after about one AU.
 
 **Groups that touch.** A bounce always leaves the bodies separating and with less energy, and those that are too slow to escape merge. Therefore a group cannot create an endless sequence.
 
@@ -181,6 +210,7 @@ Approximations: bodies have a uniform density, so the moment of inertia is 0.4 t
 | Relative energy error with flattened planets and moons over 100 years | Below 1e-10 | 4.0e-15 |
 | Mass and momentum in 10,000 random collisions | Relative error below 1e-12 | 2.7e-15 |
 | Angular momentum in the same collisions, with rotations | Relative error below 1e-12 | 4.4e-15 |
+| Mass and momentum of what stays, the fragments and the dust, in 600 impacts between planets | Relative error below 1e-12 | 2.4e-16 and 5.7e-13 |
 | Pericenter advance around a black hole | Within 0.1% of theory | Phase 6 |
 | Innermost stable orbit | Within 0.1% of `3 rs` | Phase 6 |
 
