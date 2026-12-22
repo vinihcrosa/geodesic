@@ -1,19 +1,8 @@
+#include "random.h"
 #include "systems.h"
 
 #include <stdbool.h>
 #include <string.h>
-
-/* xorshift64*: good enough for test cases, and the same on every computer. */
-static double random_unit(uint64_t *state) {
-    *state ^= *state >> 12;
-    *state ^= *state << 25;
-    *state ^= *state >> 27;
-    return (double)((*state * UINT64_C(2685821657736338717)) >> 11) / 9007199254740992.0;
-}
-
-static double random_between(uint64_t *state, double low, double high) {
-    return low + (high - low) * random_unit(state);
-}
 
 static double distance(const geo_body *a, const geo_body *b) {
     const double x = b->x - a->x;

@@ -35,6 +35,7 @@ static bool reserve_bodies(body_set *set, int32_t needed) {
     const int32_t capacity = grown_capacity(set->capacity, needed);
     bool ok = resize_array((void **)&set->ids, (size_t)capacity, sizeof(int32_t)) &&
               resize_array((void **)&set->traits, (size_t)capacity, sizeof(geo_traits)) &&
+              resize_array((void **)&set->matter, (size_t)capacity, sizeof(geo_matter)) &&
               resize_doubles(&set->contact, (size_t)capacity);
     for (int32_t f = 0; ok && f < GEO_FIELD_COUNT; ++f) {
         ok = resize_doubles(&set->fields[f], (size_t)capacity);
@@ -139,6 +140,7 @@ void geo_destroy(geo_simulation *s) {
     for (int32_t k = 0; k < GEO_KIND_COUNT; ++k) {
         free(s->sets[k].ids);
         free(s->sets[k].traits);
+        free(s->sets[k].matter);
         free(s->sets[k].contact);
         for (int32_t f = 0; f < GEO_FIELD_COUNT; ++f) {
             free(s->sets[k].fields[f]);
@@ -185,6 +187,7 @@ geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
         if (count > 0) {
             memcpy(to->ids, from->ids, count * sizeof(int32_t));
             memcpy(to->traits, from->traits, count * sizeof(geo_traits));
+            memcpy(to->matter, from->matter, count * sizeof(geo_matter));
             memcpy(to->contact, from->contact, count * sizeof(double));
             for (int32_t f = 0; f < GEO_FIELD_COUNT; ++f) {
                 memcpy(to->fields[f], from->fields[f], count * sizeof(double));
@@ -199,6 +202,8 @@ geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
     leapfrog_copy(&target->small, &source->small);
     target->collisions = source->collisions;
     detector_copy(&target->contacts, &source->contacts);
+    target->mass_limit = source->mass_limit;
+    target->losses = source->losses;
     target->report_count = source->report_count;
     memcpy(target->reports, source->reports, (size_t)source->report_count * sizeof(geo_collision));
     return GEO_OK;
@@ -259,6 +264,7 @@ int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_
     for (int32_t i = 0; i < count; ++i) {
         const int32_t index = set->count + i;
         set->traits[index] = (geo_traits){0};
+        set->matter[index] = (geo_matter){0};
         write_body(set, index, &bodies[i]);
         set->ids[index] = first + i;
         if (kind == GEO_MASSIVE) {
@@ -324,6 +330,7 @@ geo_status geo_remove(geo_simulation *s, int32_t id) {
     if (index != last) {
         const geo_body moved = read_body(set, last);
         set->traits[index] = set->traits[last];
+        set->matter[index] = set->matter[last];
         write_body(set, index, &moved);
         set->ids[index] = set->ids[last];
         if (kind == GEO_MASSIVE) {
@@ -334,6 +341,33 @@ geo_status geo_remove(geo_simulation *s, int32_t id) {
     s->slots[id] = REMOVED;
     set->count = last;
     return GEO_OK;
+}
+
+bool make_massive(geo_simulation *s, int32_t id) {
+    geo_kind kind;
+    int32_t index;
+    body_set *small = &s->sets[GEO_SMALL];
+    body_set *massive = &s->sets[GEO_MASSIVE];
+    if (!locate_body(s, id, &kind, &index) || kind == GEO_MASSIVE ||
+        massive->count == GEO_MAX_MASSIVE) {
+        return false;
+    }
+    update_all_fields(s);
+    const geo_body body = read_body(small, index);
+    if (is_occupied(massive, &body, -1) || !reserve(s, GEO_MASSIVE, massive->count + 1)) {
+        return false;
+    }
+    const int32_t place = massive->count;
+    massive->traits[place] = small->traits[index];
+    massive->matter[place] = small->matter[index];
+    write_body(massive, place, &body);
+    s->shapes[place] = (geo_shape){0};
+    (void)geo_remove(s, id);
+    massive->ids[place] = id;
+    ++massive->count;
+    s->slots[id] = 2 * place + (int32_t)GEO_MASSIVE;
+    mark_edited(s, GEO_MASSIVE);
+    return true;
 }
 
 geo_status geo_set_shape(geo_simulation *s, int32_t id, const geo_shape *shape) {
@@ -421,6 +455,53 @@ geo_status geo_get_traits(const geo_simulation *s, int32_t id, geo_traits *trait
     }
     *traits = s->sets[kind].traits[index];
     return GEO_OK;
+}
+
+geo_status geo_set_matter(geo_simulation *s, int32_t first_id, int32_t count,
+                          const geo_matter *matter) {
+    if (!s || count < 1 || !matter) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_kind kind;
+    int32_t index;
+    for (int32_t i = 0; i < count; ++i) {
+        if (i > INT32_MAX - first_id || !locate_body(s, first_id + i, &kind, &index)) {
+            return GEO_ERROR_NOT_FOUND;
+        }
+        const double *spin = matter[i].spin;
+        const int32_t material = (int32_t)matter[i].material;
+        if (!in_range(spin[0]) || !in_range(spin[1]) || !in_range(spin[2]) || material < 0 ||
+            material >= GEO_MATERIAL_COUNT) {
+            return GEO_ERROR_INVALID_ARGUMENT;
+        }
+    }
+    for (int32_t i = 0; i < count; ++i) {
+        (void)locate_body(s, first_id + i, &kind, &index);
+        s->sets[kind].matter[index] = matter[i];
+    }
+    ++s->revision;
+    return GEO_OK;
+}
+
+geo_status geo_get_matter(const geo_simulation *s, int32_t id, geo_matter *matter) {
+    if (!s || !matter) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_kind kind;
+    int32_t index;
+    if (!locate_body(s, id, &kind, &index)) {
+        return GEO_ERROR_NOT_FOUND;
+    }
+    *matter = s->sets[kind].matter[index];
+    return GEO_OK;
+}
+
+const geo_traits *geo_all_traits(const geo_simulation *s, geo_kind kind) {
+    return s && is_kind(kind) ? s->sets[kind].traits : NULL;
+}
+
+const geo_matter *geo_all_matter(const geo_simulation *s, geo_kind kind) {
+    return s && is_kind(kind) ? s->sets[kind].matter : NULL;
 }
 
 int32_t geo_count(const geo_simulation *s, geo_kind kind) {

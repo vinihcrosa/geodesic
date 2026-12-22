@@ -1,4 +1,5 @@
 /* Coordinates the integrators and the time that the public interface shows. */
+#include "resolve.h"
 #include "simulation.h"
 
 #include <math.h>
@@ -69,40 +70,74 @@ static geo_status step_massive(geo_simulation *s) {
     return status;
 }
 
-/* Reports the contacts until the current time. */
+static void remove_contacts(detector *d, int32_t count) {
+    memmove(d->found, d->found + count, (size_t)(d->count - count) * sizeof(contact));
+    d->count -= count;
+}
+
+/* Reports the contacts until the current time, when they do not change the bodies. */
 static void report_contacts(geo_simulation *s) {
     detector *d = &s->contacts;
     int32_t done = 0;
-    while (done < d->count && d->found[done].time <= s->time) {
+    while (s->collisions == GEO_REPORT_COLLISIONS && done < d->count &&
+           d->found[done].time <= s->time) {
         const contact *c = &d->found[done];
         ++done;
-        if (s->report_count == GEO_MAX_REPORTS) {
-            continue;
-        }
         const double *a = c->states[0];
         const double *b = c->states[1];
-        geo_collision *report = &s->reports[s->report_count];
-        ++s->report_count;
-        *report = (geo_collision){.time = c->time};
+        geo_collision report = {.time = c->time};
         double distance = 0.0;
-        for (int32_t k = 0; k < 3; ++k) {
-            report->normal[k] = b[k] - a[k];
-            report->velocity[k] = b[3 + k] - a[3 + k];
-            distance = hypot(distance, report->normal[k]);
+        double seen[2];
+        for (int32_t k = 0; k < 2; ++k) {
+            const body_set *set = &s->sets[c->bodies[k].kind];
+            const int32_t index = c->bodies[k].index;
+            seen[k] = set->contact[index];
+            report.ids[k] = set->ids[index];
+            report.masses[k] = set->fields[GEO_MASS][index];
+            report.radii[k] = set->fields[GEO_RADIUS][index];
+            report.materials[k] = (int32_t)set->matter[index].material;
         }
-        const body_set *first = &s->sets[c->bodies[0].kind];
-        const body_set *second = &s->sets[c->bodies[1].kind];
-        const double r1 = first->contact[c->bodies[0].index];
-        const double r2 = second->contact[c->bodies[1].index];
         for (int32_t k = 0; k < 3; ++k) {
-            report->position[k] = a[k] + report->normal[k] * (r1 / (r1 + r2));
-            report->normal[k] /= distance;
+            report.normal[k] = b[k] - a[k];
+            report.velocity[k] = b[3 + k] - a[3 + k];
+            distance = hypot(distance, report.normal[k]);
         }
-        report->ids[0] = first->ids[c->bodies[0].index];
-        report->ids[1] = second->ids[c->bodies[1].index];
+        for (int32_t k = 0; k < 3; ++k) {
+            report.position[k] = a[k] + report.normal[k] * (seen[0] / (seen[0] + seen[1]));
+            report.normal[k] /= distance;
+        }
+        report_collision(s, &report);
     }
-    memmove(d->found, d->found + done, (size_t)(d->count - done) * sizeof(contact));
-    d->count -= done;
+    remove_contacts(d, done);
+}
+
+/* The first contact between massive bodies that is waiting to be resolved, or NULL. */
+static const contact *massive_contact(const geo_simulation *s) {
+    for (int32_t i = 0; i < s->contacts.count && s->collisions == GEO_RESOLVE_COLLISIONS; ++i) {
+        const contact *c = &s->contacts.found[i];
+        if (c->bodies[0].kind == GEO_MASSIVE && c->bodies[1].kind == GEO_MASSIVE) {
+            return c;
+        }
+    }
+    return NULL;
+}
+
+/*
+ * Takes the small bodies to the moment of an impact between massive ones, whose trajectories are
+ * not valid after it.
+ */
+static geo_status follow_until(geo_simulation *s, double time) {
+    leapfrog *small = &s->small;
+    const attractors attracting = attractors_of(s);
+    double end = time;
+    while (!leapfrog_step_to(small, end, &attracting)) {
+        end = small->end + 0.5 * (end - small->end);
+        if (!(end > small->end)) {
+            return GEO_ERROR_STEP_TOO_SMALL;
+        }
+    }
+    detect_small(s);
+    return GEO_OK;
 }
 
 /* Does one unit of work: a step of the massive bodies or, if they are ahead, of the small ones. */
@@ -117,6 +152,10 @@ static geo_status work_once(geo_simulation *s) {
     int32_t divisions = small->extra;
     double end = leapfrog_next_end(small, &divisions);
     if (massive->count > 0 && ias15_time(massive) < end) {
+        const contact *waiting = massive_contact(s);
+        if (waiting) {
+            return follow_until(s, waiting->time);
+        }
         if (massive->segment_count < IAS15_HISTORY) {
             return step_massive(s);
         }
@@ -151,20 +190,53 @@ static double reached_time(const geo_simulation *s) {
     return s->small.count > 0 ? s->small.end : ias15_time(&s->massive);
 }
 
+/* Time until which nothing is missing: the next impact changes everything after it. */
+static double valid_time(const geo_simulation *s) {
+    const double reached = reached_time(s);
+    const detector *d = &s->contacts;
+    return s->collisions == GEO_RESOLVE_COLLISIONS && d->count > 0 ? fmin(d->found[0].time, reached)
+                                                                   : reached;
+}
+
+/* Resolves the next impact, which is at a moment that every body has reached. */
+static void resolve_next(geo_simulation *s) {
+    const contact *c = &s->contacts.found[0];
+    int32_t ids[2];
+    for (int32_t k = 0; k < 2; ++k) {
+        ids[k] = s->sets[c->bodies[k].kind].ids[c->bodies[k].index];
+    }
+    set_time(s, fmax(c->time, s->time));
+    remove_contacts(&s->contacts, 1);
+    update_all_fields(s);
+    resolve_contact(s, ids);
+    apply_edits(s);
+}
+
 geo_status geo_advance(geo_simulation *s, double time, int32_t max_work) {
     if (!s || !(fabs(time) <= GEO_MAX_VALUE) || time < s->time || max_work < 0) {
         return GEO_ERROR_INVALID_ARGUMENT;
     }
     apply_edits(s);
-    if (s->massive.count > 0 || s->small.count > 0) {
-        for (int32_t work = 0; reached_time(s) < time; ++work) {
-            const geo_status status =
-                max_work > 0 && work == max_work ? GEO_INCOMPLETE : work_once(s);
-            if (status != GEO_OK) {
-                set_time(s, reached_time(s));
-                report_contacts(s);
-                return status;
-            }
+    for (int32_t work = 0; s->massive.count > 0 || s->small.count > 0; ++work) {
+        const double valid = valid_time(s);
+        const bool impact = valid <= time && s->contacts.count > 0 &&
+                            s->collisions == GEO_RESOLVE_COLLISIONS &&
+                            s->contacts.found[0].time <= valid;
+        if (!impact && valid >= time) {
+            break;
+        }
+        geo_status status = GEO_OK;
+        if (max_work > 0 && work == max_work) {
+            status = GEO_INCOMPLETE;
+        } else if (impact) {
+            resolve_next(s);
+        } else {
+            status = work_once(s);
+        }
+        if (status != GEO_OK) {
+            set_time(s, valid_time(s));
+            report_contacts(s);
+            return status;
         }
     }
     set_time(s, time);
@@ -173,13 +245,30 @@ geo_status geo_advance(geo_simulation *s, double time, int32_t max_work) {
 }
 
 geo_status geo_set_collisions(geo_simulation *s, geo_collision_mode mode) {
-    if (!s || (mode != GEO_IGNORE_COLLISIONS && mode != GEO_REPORT_COLLISIONS)) {
+    if (!s || (int32_t)mode < 0 || mode > GEO_RESOLVE_COLLISIONS) {
         return GEO_ERROR_INVALID_ARGUMENT;
     }
     /* Contacts of the steps already calculated are unknown, so both groups start again. */
     update_all_fields(s);
     s->collisions = mode;
+    s->contacts.overlapping = mode == GEO_RESOLVE_COLLISIONS;
     s->sets[GEO_MASSIVE].edited = s->sets[GEO_SMALL].edited = true;
+    return GEO_OK;
+}
+
+geo_status geo_set_mass_limit(geo_simulation *s, double mass) {
+    if (!s || !(mass >= 0.0) || !(mass <= GEO_MAX_VALUE)) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    s->mass_limit = mass;
+    return GEO_OK;
+}
+
+geo_status geo_get_losses(const geo_simulation *s, geo_losses *losses) {
+    if (!s || !losses) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    *losses = s->losses;
     return GEO_OK;
 }
 
