@@ -7,6 +7,7 @@ import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
 import type { Explorer } from '../universe/explorer';
 import { AdaptiveResolution } from './adaptive-resolution';
+import { measureWork } from './frame-work';
 import { withQuality, type Backend, type RunOptions } from './options';
 import { lowerQuality, type Quality, type QualityChoice } from './quality';
 import type { ScaleControl, SceneDefinition, SceneInstance, SceneToggle } from './scene';
@@ -247,9 +248,14 @@ export async function startEngine(
   };
 
   /** Follows the time of the frames, and lowers the automatic level when it is not enough. */
-  const adapt = (current: Session, interval: number) => {
+  const adapt = (current: Session, interval: number, begin: number) => {
     const { resolution, scene } = current;
     if (!resolution) return;
+    if (resolution.searching) {
+      measureWork(current.renderer, begin, (milliseconds) => {
+        resolution.addWork(milliseconds);
+      });
+    }
     if (scene.travelling) resolution.touch();
     if (resolution.add(interval)) current.resize();
     if (!resolution.tooSlow || !options.automatic || !scene.suspend) return;
@@ -295,7 +301,7 @@ export async function startEngine(
       const physics = scene.takePhysicsTime?.() ?? null;
       if (physics !== null) recorder.physics.add(physics);
       recorder.mainThread.add(performance.now() - begin);
-      if (interval !== null) adapt(current, interval);
+      if (interval !== null) adapt(current, interval, begin);
     };
   };
 
@@ -316,8 +322,9 @@ export async function startEngine(
       // This one contains no instrumentation.
       let last: number | null = null;
       void current.renderer.setAnimationLoop((now: number) => {
-        renderFrame(current.scene, performance.now(), null);
-        if (last !== null) adapt(current, now - last);
+        const begin = performance.now();
+        renderFrame(current.scene, begin, null);
+        if (last !== null) adapt(current, now - last, begin);
         last = now;
       });
     }
