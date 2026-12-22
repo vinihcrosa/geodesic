@@ -278,6 +278,18 @@ Complete solar system with 10,000 asteroids in "High" quality, 1440×900, from t
 
 | Case | WebGPU | WebGL 2 |
 |---|---|---|
-| Impact as the one that made the Moon, 63 fragments, 5 s | 60.0 FPS, longest frame 22 ms | 60.1 FPS, 21 ms |
-| Destruction of Mars, 120 large fragments, 5 s | 60.0 FPS, 22 ms | 60.1 FPS, 23 ms |
-| 100 asteroids that reach the Earth together, 10 s | 60.0 FPS, 20 ms. The first 100 impacts in 1.1 s | 60.0 FPS, 25 ms. The first 100 in 1.0 s |
+| Impact as the one that made the Moon, 63 fragments and 7,900 particles, 5 s | 60.1 FPS, longest frame 22 ms | 60.1 FPS, 24 ms |
+| Destruction of Mars, 120 large fragments and 3,600 particles, 5 s | 60.1 FPS, 20 ms | 60.0 FPS, 25 ms |
+| One asteroid of 10 km on the Earth, seen from close, 300 particles, 4 s | 60.1 FPS, 20 ms | 60.1 FPS, 21 ms |
+| 100 asteroids that reach the Earth together, 10 s | 60.0 FPS, 22 ms. The first 100 impacts in 1.1 s | 60.0 FPS, 21 ms. The first 100 in 1.0 s |
+
+Most particles during the same rain, 5 s, with each quality level:
+
+| Level | Limit | WebGPU | WebGL 2 |
+|---|---|---|---|
+| Low | 1,500 | 1,413, 60.1 FPS, longest frame 22 ms | 1,403, 60.1 FPS, 22 ms |
+| Medium | 4,000 | 2,459, 60.0 FPS, 21 ms | 2,612, 60.1 FPS, 23 ms |
+| High | 8,000 | 3,958, 59.8 FPS, 35 ms | 3,843, 60.1 FPS, 21 ms |
+| Ultra | 14,000 | 5,855, 60.1 FPS, 22 ms | 5,721, 60.1 FPS, 21 ms |
+
+An earlier run had one frame of 211 ms with "Low" on WebGPU, while other programs were working. It did not appear in seven more runs of the same case, where the longest frame was 36 ms.

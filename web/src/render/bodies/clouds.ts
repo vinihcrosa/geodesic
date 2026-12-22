@@ -22,6 +22,7 @@ import {
 import type { Air } from './air';
 import { readWaves } from '../noise-cube';
 import { starThroughAir } from './atmosphere';
+import type { Wounds } from './wounds';
 import { locateOnMap, type MapNode } from './sphere-map';
 
 /** Height over the ground, in radii of the body. The tops of real storms reach 0.0025. */
@@ -41,6 +42,7 @@ export class Clouds {
     light: number,
     star: Node<'vec3'> & { value: Vector3 },
     starColor: Node<'vec3'>,
+    wounds: Wounds,
   ) {
     this.material.transparent = true;
     this.material.depthWrite = false;
@@ -80,7 +82,7 @@ export class Clouds {
         .mul(smoothstep(-0.15, 0.3, height));
       const white = mix(vec3(0.6), vec3(0.88), thick);
       const color = white.mul(direct.add(sky)).mul(light).mul(starColor).add(0.0012);
-      return vec4(color, smoothstep(0.12, 0.8, thick).mul(0.96));
+      return vec4(color, smoothstep(0.12, 0.8, thick).mul(0.96).mul(wounds.intact(direction)));
     })().toVar();
     this.material.colorNode = result.rgb;
     this.material.opacityNode = result.a;

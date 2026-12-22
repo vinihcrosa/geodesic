@@ -28,6 +28,9 @@ import {
 const VALUES = 16;
 /** Kinds of surface that fit in the fraction of the index of a shape. */
 const KINDS = 4;
+/** Where the heat of an asteroid is between two kinds, so that rounding never changes the kind. */
+const HEAT_START = 0.05;
+const HEAT_RANGE = 0.85;
 
 interface Level {
   readonly mesh: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;
@@ -141,7 +144,8 @@ export class AsteroidMeshes {
   /**
    * Adds an asteroid. `pixels` is its radius on the image. `turn` is the quaternion that takes its
    * axes to the ones of the simulation, at some place of an array. `form` has its proportions,
-   * whose product is 1. `kind` is the index of its surface in `SURFACES`.
+   * whose product is 1. `kind` is the index of its surface in `SURFACES`, and `heat`
+   * goes from 0 to 1.
    */
   add(
     x: number,
@@ -155,6 +159,7 @@ export class AsteroidMeshes {
     shape: number,
     color: Triple,
     kind: number,
+    heat = 0,
   ): void {
     const { level: index, morph } = this.grid.detail(pixels, this.options.edge);
     const level = this.levels[index];
@@ -177,7 +182,8 @@ export class AsteroidMeshes {
     array[at] = color[0];
     array[at + 1] = color[1];
     array[at + 2] = color[2];
-    array[at + 3] = shape + kind / KINDS;
+    // The heat uses the part between one kind and the next one.
+    array[at + 3] = shape + (kind + HEAT_START + HEAT_RANGE * heat) / KINDS;
   }
 
   finish(): void {
@@ -208,7 +214,7 @@ export class AsteroidMeshes {
     const turn = attribute<'vec4'>('turn', 'vec4');
     const form = attribute<'vec4'>('form', 'vec4');
     const look = attribute<'vec4'>('look', 'vec4');
-    const layerOf = (value: typeof look.w) => (options.shapes > 1 ? value.add(0.01).toInt() : null);
+    const layerOf = (value: typeof look.w) => (options.shapes > 1 ? value.toInt() : null);
 
     const point = shapePosition(
       nodes,
@@ -233,7 +239,8 @@ export class AsteroidMeshes {
         albedo: flat.rgb,
         // The proportions are different for each asteroid, so they are also its seed.
         seed: varying(fract(form.xyz.mul(vec3(71.3, 97.1, 53.7)))),
-        kind: fract(flat.w.add(0.01)).mul(KINDS).floor(),
+        kind: fract(flat.w).mul(KINDS).floor(),
+        heat: fract(fract(flat.w).mul(KINDS)).sub(HEAT_START).div(HEAT_RANGE).clamp(0, 1),
         measured: options.shapes === 1,
         position: varying(shape),
         starColor,

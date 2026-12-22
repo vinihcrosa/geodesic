@@ -1,6 +1,7 @@
 import type { Belt } from '../sim/belt';
-import { MATERIALS, type BodyList, type Material } from '../sim/messages';
+import { MATERIALS, type BodyList, type Material, type Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
+import { rotationAfter } from './matter';
 import { ASTEROID_LAW, fragmentLaw, type SizeLaw } from './scale';
 
 /** An empty place in the list of bodies. */
@@ -159,6 +160,9 @@ export class Roster {
         mass: group.mass[i] ?? 0,
         radius: group.radius[i] ?? 0,
         center: group.center[i] ?? 0,
+        spin: [group.spin[3 * i], group.spin[3 * i + 1], group.spin[3 * i + 2]].map(
+          (v) => v ?? 0,
+        ) as unknown as Triple,
       };
     };
 
@@ -181,16 +185,21 @@ export class Roster {
       const index = this.indexOf(id);
       return index < 0 ? [] : [{ id, member, index, ...read(index) }];
     });
-    for (const { id, member, index, mass, radius } of present) {
+    for (const { id, member, index, mass, radius, spin } of present) {
       seated.add(member.slot);
       const { body } = member;
-      const same = body.mass === mass && body.radius === radius;
+      // The rotation of small bodies is not simulated.
+      const rotation =
+        index < massive.count ? rotationAfter(body, { mass, radius, spin }) : body.rotation;
+      const same = body.mass === mass && body.radius === radius && body.rotation === rotation;
       const growth = body.radius > 0 ? radius / body.radius : 1;
       const [a, b, c] = body.axes;
       this.seat(
         id,
         member,
-        same ? body : { ...body, mass, radius, axes: [a * growth, b * growth, c * growth] },
+        same
+          ? body
+          : { ...body, mass, radius, axes: [a * growth, b * growth, c * growth], rotation },
       );
       this.order[member.slot] = index;
       if (index < massive.count) this.massiveSlots[index] = member.slot;

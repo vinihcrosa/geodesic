@@ -1,0 +1,54 @@
+import { readFile } from 'node:fs/promises';
+import { vi } from 'vitest';
+import type { Collision } from '../src/sim/messages';
+import { ENCOUNTERS, arrange } from '../src/universe/encounters';
+import { World } from '../src/universe/world';
+import { FRAME, ManualWorker, defined, loadCoreFile } from './helpers';
+
+/** The solar system a moment before an encounter. */
+export async function stage(id: string, speed?: number) {
+  const encounter = defined(ENCOUNTERS.find((one) => one.id === id));
+  const worker = new ManualWorker(await loadCoreFile());
+  vi.stubGlobal(
+    'Worker',
+    vi.fn(function () {
+      return worker;
+    }),
+  );
+  vi.stubGlobal('fetch', async (address: string) => {
+    const file = await readFile(new URL(`../public/${address}`, import.meta.url));
+    return new Response(new Uint8Array(file));
+  });
+  const world = await World.start({
+    speed: speed ?? encounter.pace,
+    mode: 'cinematic',
+    asteroids: 60,
+    onProblem: (message) => {
+      throw new Error(message);
+    },
+  });
+  const impacts: Collision[] = [];
+  const run = (frames: number) => {
+    for (let frame = 0; frame < frames; frame += 1) {
+      worker.run();
+      world.advance(FRAME);
+      impacts.push(...world.collisions);
+    }
+  };
+  const finish = async <T>(change: Promise<T>): Promise<T> => {
+    const progress = { done: false };
+    const end = () => (progress.done = true);
+    change.then(end, end);
+    while (!progress.done) {
+      run(1);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    return change;
+  };
+  run(10);
+  const target = await finish(arrange(world, encounter));
+  const untilImpact = () => {
+    for (let frame = 0; frame < 3000 && impacts.length === 0; frame += 1) run(1);
+  };
+  return { world, target, encounter, impacts, run, finish, untilImpact };
+}

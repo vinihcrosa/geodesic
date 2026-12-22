@@ -30,6 +30,9 @@ const STEPS = 9;
 /** Part of the light that arrives after more than one reflection in the air. */
 const REPEATED = 0.09;
 
+/** Optical depths of the soot that large impacts throw into the air, when there is most of it. */
+const SOOT = { scattered: [0.085, 0.06, 0.038], absorbed: [0.12, 0.17, 0.26] } as const;
+
 const sum = ({ gas, dust, absorbed }: Air) =>
   vec3(
     gas[0] + dust[0] + absorbed[0],
@@ -76,6 +79,8 @@ export class Atmosphere {
   private readonly radius: number;
   private readonly camera = uniform(new Vector3());
   private readonly star = uniform(new Vector3(1, 0, 0));
+  /** From 0 to 1. */
+  readonly soot = uniform(0);
   private readonly inverse = new Matrix4();
   private readonly outer = new Matrix4();
 
@@ -126,7 +131,19 @@ export class Atmosphere {
       const far = b.negate().mul(2).max(0).toVar();
       const length = ground.select(b.negate().sub(inside.max(0).sqrt()), far).toVar();
 
-      const all = sum(air);
+      const smoke = vec3(...SOOT.scattered)
+        .mul(this.soot)
+        .toVar();
+      // Smoke takes the place of the blue sky.
+      const clear = vec3(...air.gas)
+        .mul(this.soot.mul(0.88).oneMinus())
+        .toVar();
+      const all = sum(air)
+        .sub(vec3(...air.gas))
+        .add(clear)
+        .add(smoke)
+        .add(vec3(...SOOT.absorbed).mul(this.soot))
+        .toVar();
       const crossed = float(0).toVar();
       const single = vec3(0).toVar();
       const repeated = vec3(0).toVar();
@@ -163,12 +180,14 @@ export class Atmosphere {
             .pow(1.5),
         )
         .div(4 * Math.PI);
-      const scattered = vec3(...air.gas)
-        .mul(gas)
-        .add(vec3(...air.dust).mul(dust));
+      const scattered = clear.mul(gas).add(
+        vec3(...air.dust)
+          .add(smoke)
+          .mul(dust),
+      );
       const added = single
         .mul(scattered)
-        .add(repeated.mul(vec3(...air.gas).add(vec3(...air.dust))).mul(REPEATED / Math.PI))
+        .add(repeated.mul(clear.add(vec3(...air.dust)).add(smoke)).mul(REPEATED / Math.PI))
         .mul(light);
       const left = exp(all.mul(crossed).negate());
       return vec4(added, dot(left, vec3(0.3, 0.5, 0.2)).oneMinus());

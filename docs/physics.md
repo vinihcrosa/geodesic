@@ -186,6 +186,8 @@ The heavier body keeps its identifier. A small body that grows over the mass lim
 
 **What is a body, and what is dust.** An impact creates up to 120 fragments, and there are up to 1,500 in the simulation: from there, the oldest ones become dust. Everything smaller is dust, which is not simulated but has a mass and a mean velocity in the report of the impact. The body that stays, the fragments and the dust have together the same mass, momentum and angular momentum as before. The dust balances the fragments, so that a body does not jump when it throws them.
 
+**The rotation** of a massive body changes with its angular momentum, and the page shows it: the length of the day, the axis and the direction of the turn.
+
 **The same every time.** Directions, sizes and materials come from a seed of the simulation, the number of the impact and the identifiers of both bodies. The same state always gives the same fragments, bit by bit.
 
 Fragments are small bodies with some differences:

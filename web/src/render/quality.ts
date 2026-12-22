@@ -17,6 +17,8 @@ export interface QualitySettings {
   readonly asteroidEdge: number;
   /** Uses the largest version of the textures. The next one needs a quarter of the memory. */
   readonly fullTextures: boolean;
+  /** Most sparks and clouds of dust that impacts can have at the same time. */
+  readonly particles: number;
 }
 
 export const SETTINGS: Record<Quality, QualitySettings> = {
@@ -27,6 +29,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     anisotropy: 2,
     asteroidEdge: 9,
     fullTextures: false,
+    particles: 1500,
   },
   medium: {
     resolution: 0.8,
@@ -35,6 +38,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     anisotropy: 4,
     asteroidEdge: 6,
     fullTextures: true,
+    particles: 4000,
   },
   high: {
     resolution: 1,
@@ -43,6 +47,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     anisotropy: 8,
     asteroidEdge: 5,
     fullTextures: true,
+    particles: 8000,
   },
   ultra: {
     resolution: 1.4,
@@ -51,6 +56,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     anisotropy: 16,
     asteroidEdge: 4,
     fullTextures: true,
+    particles: 14_000,
   },
 };
 

@@ -166,7 +166,7 @@ These options of the page address choose the initial view:
 | `distance`, `azimuth`, `elevation` | Place of the camera, in AU and degrees |
 | `speed` | Days per second |
 | `bodies` | Number of asteroids, up to 20,000 |
-| `encounter` | An impact that starts with the page, only in the main scene: `giant-impact`, `destruction` or `rain`. See `web/src/universe/encounters.ts` |
+| `encounter` | An impact that starts with the page, only in the main scene: `giant-impact`, `asteroid`, `destruction`, `rain` or `comet`. See `web/src/universe/encounters.ts` |
 | `budget`, `simd=0` | Milliseconds of physics for each state, and the build without SIMD |
 
 ## When the computer cannot keep up

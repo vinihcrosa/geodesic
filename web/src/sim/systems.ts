@@ -28,6 +28,8 @@ export interface KnownBody extends BodyValues {
     readonly meridian: Triple;
     /** In radians per day. Negative when it turns against the direction of the north pole. */
     readonly speed: number;
+    /** An impact changed it. The meridian is not valid anymore, see `Rotation`. */
+    readonly changed?: boolean;
   };
 }
 

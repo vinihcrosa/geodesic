@@ -5,6 +5,7 @@ import measured from '../data/measured-asteroids.json';
 import { BeltScene } from '../render/asteroids/belt';
 import { AsteroidMeshes } from '../render/asteroids/meshes';
 import { quaternionFromAxes } from '../render/asteroids/turn';
+import { ImpactScene, type Anchor } from '../render/impacts/impacts';
 import { Globes } from '../render/bodies/globe';
 import { Star, SUN_TEMPERATURE, starlight } from '../render/bodies/star';
 import { TextureStore } from '../render/bodies/textures';
@@ -19,9 +20,11 @@ import { Stage } from '../render/stage';
 import { Labels } from '../render/technical/labels';
 import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
+import { GRAVITY } from '../sim/core';
 import { LARGEST_BELT } from '../sim/belt';
 import { describeGroup, traceOrbit } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
+import type { Blast } from '../universe/aftermath';
 import { ENCOUNTERS, arrange } from '../universe/encounters';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
@@ -70,8 +73,6 @@ const NEAR_NAMES = 0.6;
 
 /** A disk with at least this radius hides the names of what is behind it, in pixels. */
 const LARGE_DISK = 8;
-/** Distance of the camera to a body that is going to be hit, in radii. */
-const ENCOUNTER_VIEW = 9;
 
 /** Place of a body on the page. */
 interface Mark {
@@ -189,6 +190,14 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     screen,
   });
   stage.scene.add(belt.group);
+  const impactScene = new ImpactScene({
+    budget: quality.particles,
+    star: sun,
+    starColor,
+    pixelAngle: screen.pixelAngle,
+    noise,
+  });
+  stage.scene.add(impactScene.mesh);
   await stage.prepare();
 
   const layer = document.createElement('div');
@@ -522,6 +531,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const center = place(i);
       globe.place(center, world.rotation.axes, 9 * i, lengths, mark.size);
       const starSize = receiveLight(...center);
+      globe.damage(world.aftermath.damageOf(world.roster.ids[i] ?? 0));
       globe.illuminate({
         star,
         color: [light.x, light.y, light.z],
@@ -559,8 +569,82 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     });
   };
 
+  const heat = new Float32Array(world.rockRadii.length);
+  let anyHeat = false;
+  /** The asteroids whose point of light is hot. */
+  let warm = new Set<number>();
+  /** Reads the heat of what an impact threw. */
+  const warmRocks = () => {
+    if (anyHeat) heat.fill(0);
+    const now = new Set<number>();
+    const set = (rock: number, id: number) => {
+      const value = world.aftermath.heatOf(id);
+      if (value <= 0.004) return;
+      heat[rock] = value;
+      now.add(rock);
+      belt.warm(rock, value);
+    };
+    for (const [id, { rock }] of world.roster.fragments) set(rock, id);
+    world.roster.rocks.forEach((rock, slot) => {
+      if (rock >= 0) set(rock, world.roster.ids[slot] ?? 0);
+    });
+    // Also after an undo, when nothing says that they were hot.
+    for (const rock of warm) if (!now.has(rock)) belt.warm(rock, 0);
+    warm = now;
+    anyHeat = now.size > 0;
+  };
+
+  const [before, after, pole] = [new Vector3(), new Vector3(), new Vector3()];
+  /** Axis and angle that take a direction to the one where the same place of the ground is now. */
+  const groundTurn = (slot: number, normal: Triple, ground: Triple) => {
+    const axes = world.rotation.axes.subarray(9 * slot, 9 * slot + 9);
+    pole.set(...(bodies[slot]?.rotation.pole ?? ([0, 0, 1] as const)));
+    before.set(...normal).projectOnPlane(pole);
+    after.set(0, 0, 0);
+    ground.forEach((v, axis) => {
+      after.x += v * (axes[3 * axis] ?? 0);
+      after.y += v * (axes[3 * axis + 1] ?? 0);
+      after.z += v * (axes[3 * axis + 2] ?? 0);
+    });
+    after.projectOnPlane(pole);
+    const along = before.dot(after);
+    return [pole.x, pole.y, pole.z, Math.atan2(before.cross(after).dot(pole), along)] as const;
+  };
+
+  const gone = new Vector3();
+  /** The body that was hit, or the place where it was. */
+  const findAnchor = ({ anchor, normal, ground }: Blast): Anchor | null => {
+    const slot = world.roster.find(anchor);
+    if (slot >= 0) {
+      const found = { center: place(slot), radius: radii[slot] ?? 0 };
+      return ground ? { ...found, turn: groundTurn(slot, normal, ground) } : found;
+    }
+    const rock = world.rockOf(anchor);
+    if (rock < 0) return null;
+    gone.set(
+      (world.rockPositions[3 * rock] ?? 0) - stage.camera[0],
+      (world.rockPositions[3 * rock + 1] ?? 0) - stage.camera[1],
+      (world.rockPositions[3 * rock + 2] ?? 0) - stage.camera[2],
+    );
+    return { center: [gone.x, gone.y, gone.z], radius: world.rockRadii[rock] ?? 0 };
+  };
+  /** Angle of an orbit at one radius from the center of a body, since an impact. */
+  const turnOf = ({ anchor, time }: Blast): number => {
+    const body = bodies[world.roster.find(anchor)];
+    if (!body) return 0;
+    const rate = Math.sqrt((GRAVITY * body.mass) / body.radius ** 3);
+    return rate * (world.simulation.timeline.time - time);
+  };
+  const drawImpacts = () => {
+    const { aftermath } = world;
+    impactScene.calm.value = motion.matches ? 0.25 : 1;
+    impactScene.update(aftermath.now, aftermath.blasts, findAnchor, turnOf);
+  };
+
   const drawBelt = (seconds: number) => {
     if (!world.state) return;
+    warmRocks();
+    drawImpacts();
     belt.aim(stage.eye, renderer.coordinateSystem);
     belt.points.boost.value = world.scale.mode === 'real' ? 0 : SMALLEST_ASTEROID;
     belt.points.marker.value = world.scale.mode === 'real' && world.marked ? MARKER : 0;
@@ -571,6 +655,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       pixelAngle: stage.screen.pixelAngle.value,
       time: world.simulation.timeline.time,
       seconds,
+      heat: anyHeat ? heat : null,
     });
   };
 
@@ -835,7 +920,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     previous === null ? ENCOUNTERS.find(({ id }) => id === parameters.get('encounter')) : undefined;
   if (encounter && chosen < 0) {
     const target = bodies.findIndex(({ id }) => id === encounter?.target);
-    navigator.jump(target, world.viewOf(target, ENCOUNTER_VIEW));
+    navigator.jump(target, world.viewOf(target, encounter.view));
     started = true;
   }
 
@@ -856,6 +941,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     globes.dispose();
     for (const rock of rocks) rock?.dispose();
     belt.dispose();
+    impactScene.dispose();
     store.dispose();
     milkyWayMap.dispose();
     stage.dispose();
@@ -904,6 +990,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       impacts += world.collisions.length;
       layer.dataset['impacts'] = String(impacts);
       layer.dataset['fragments'] = String(world.roster.fragments.size);
+      layer.dataset['particles'] = String(impactScene.alive);
       pointCamera();
       aim();
       refreshBodies();
@@ -916,6 +1003,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       drawLaunch();
       drawLabels();
       stage.render();
+      impactScene.finish();
     },
     takePhysicsTime: () => world.simulation.timeline.physicsTime,
     suspend() {
