@@ -1,5 +1,5 @@
 import { GRAVITY } from '../sim/core';
-import { readBody } from '../sim/diagnostics';
+import { readAny } from '../sim/diagnostics';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import type { World } from './world';
@@ -99,8 +99,8 @@ export class Explorer {
     const { state, parents, positions } = this.world;
     const parent = parents[index] ?? -1;
     if (!state || parent < 0) return null;
-    const body = readBody(state, 'massive', index);
-    const other = readBody(state, 'massive', parent);
+    const body = readAny(state, index);
+    const other = readAny(state, parent);
     const apart = (i: number) =>
       Math.hypot(
         ...[0, 1, 2].map((k) => (positions[3 * index + k] ?? 0) - (positions[3 * i + k] ?? 0)),

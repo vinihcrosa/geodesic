@@ -47,6 +47,14 @@ export function readBody(state: TimedState, kind: BodyKind, index: number): Body
   };
 }
 
+/** A body by its place in the list of the massive ones followed by the small ones. */
+export function readAny(state: TimedState, index: number): BodyReading {
+  const { count } = state.bodies.massive;
+  return index < count
+    ? readBody(state, 'massive', index)
+    : readBody(state, 'small', index - count);
+}
+
 /**
  * The massive body that a body orbits: the one with the strongest tide on it among the heavier
  * ones. The Moon is attracted more by the Sun than by the Earth, but the tide of the Earth is

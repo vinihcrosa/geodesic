@@ -1,5 +1,5 @@
 import { GRAVITY } from './core';
-import { readBody, type BodyReading } from './diagnostics';
+import { readAny, type BodyReading } from './diagnostics';
 import type { Triple } from './messages';
 import { findAnomaly, findEllipse, pointOnEllipse } from './orbit';
 import type { TimedState } from './timeline';
@@ -19,8 +19,8 @@ export interface OrbitState {
 const AXES = [0, 1, 2] as const;
 
 /**
- * Orbit of the center of mass of a massive body with everything that orbits it. `parents` has the
- * index of the parent of each body, and `positions` their places at the moment on screen.
+ * Orbit of the center of mass of a body with everything that orbits it. `parents` has the index of
+ * the parent of each body, the massive ones and then small ones, and `positions` their places at the moment on screen.
  */
 export function describeGroup(
   state: TimedState,
@@ -29,12 +29,12 @@ export function describeGroup(
   index: number,
 ): OrbitState {
   const parentIndex = parents[index] ?? 0;
-  const parent = readBody(state, 'massive', parentIndex);
+  const parent = readAny(state, parentIndex);
   const members: { i: number; body: BodyReading }[] = [];
   let total = 0;
   for (let i = 0; i < parents.length; i += 1) {
     if (i !== index && parents[i] !== index) continue;
-    const body = readBody(state, 'massive', i);
+    const body = readAny(state, i);
     members.push({ i, body });
     total += body.mass;
   }

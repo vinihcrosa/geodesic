@@ -38,5 +38,8 @@ export const BODY_NOTES: Record<string, string> = {
     'It orbits Neptune backwards, so it was probably captured. Geysers of nitrogen come out of its ice.',
   pluto:
     'A dwarf planet with a glacier of nitrogen in the shape of a heart. Charon and Pluto always show each other the same side.',
+  bennu:
+    'A pile of loose rocks, half a kilometer wide. OSIRIS-REx brought 122 grams of it to the Earth in 2023. The shape is the measured one.',
+  eros: 'The first asteroid that a spacecraft orbited. NEAR Shoemaker also landed on it, in 2001. The shape is the measured one.',
   charon: 'Half as wide as Pluto. Both turn around a point that is in the space between them.',
 };

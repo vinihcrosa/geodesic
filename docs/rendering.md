@@ -118,7 +118,20 @@ Approximations: the cells are about 30 times larger than the real ones, which wo
 3. Instancing draws each group of shape and detail level together.
 4. Distant asteroids become points with matching brightness.
 
-Bennu and Eros use simplified versions of their measured shapes.
+### Bennu and Eros
+
+Both have the shape that their missions measured: Eros from the images of NEAR Shoemaker and Bennu from the laser altimeter of OSIRIS-REx. `tools/assets/measured_asteroids.py` runs Blender, which measures the original model with 4.2 million rays towards its center, and saves it on the same grid as the library below:
+
+```sh
+uv run --with spiceypy==8.4.0 python tools/assets/measured_asteroids.py <sources> --blender <program>
+```
+
+- The most detailed level has 131,072 triangles, the maps of normals have 1536 × 1536 pixels, and each body needs less than 5 MB. They are downloaded when the camera approaches.
+- Poles, prime meridians and speeds of rotation are the measured ones, so the side that is seen at each moment is the real one for the real speed of time.
+- **Dust**: 65% of the light follows the Lunar-Lambert law, as on the moons, and 35% the law of a matte surface, which shows the relief better.
+- **Own shadows**: the maps have the height of the horizon in eight directions. A point is dark when the Sun is under the horizon in its direction.
+
+Approximations: rays towards the center cannot see what is under an overhanging rock. The differences of brightness on the ground are invented, and Bennu is much brighter than in reality, where it is darker than asphalt. The edges of shadows are softer than the real ones.
 
 ### Library of shapes
 
