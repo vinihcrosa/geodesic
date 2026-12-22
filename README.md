@@ -4,9 +4,11 @@
 
 A gravity simulator for the browser: a living solar system, thousands of asteroids, collisions, and a black hole that really bends light.
 
-> **Status: [Phase 0](docs/roadmap.md) is complete.** Two prototypes run at 60 FPS: a black hole that bends light and 10,000 simulated asteroids. The real product starts with Phase 1, the physics core.
+> **Status: [Phase 1](docs/roadmap.md) is complete.** The physics core moves the Sun, the planets, Pluto, 19 moons and 10,000 asteroids at 60 FPS, with time control, and agrees with NASA data and with REBOUND. The current views are technical. Phase 2 builds the final solar system on top of them.
 
 ![The black hole prototype, seen almost from the side of its disk](https://raw.githubusercontent.com/vinihcrosa/geodesic/4af505f90dc4edd7858e36bc9b6728f080e4e0c3/pr-70/edge.png)
+
+![Jupiter and its four largest moons in the technical view](https://raw.githubusercontent.com/vinihcrosa/geodesic/9c0b5fd947d9499aef986b4d5a612133d3112012/pr-81/jupiter.png)
 
 In general relativity, a *geodesic* is the path that light and free-falling bodies follow through curved spacetime. This project is about making those paths visible.
 
@@ -71,7 +73,7 @@ npm ci
 npm run dev
 ```
 
-Open the address that Vite prints, usually <http://localhost:5173>.
+Open the address that Vite prints, usually <http://localhost:5173>. The space bar pauses, → advances one step, and ↑ ↓ change the speed.
 
 ### Commands
 
@@ -89,7 +91,7 @@ Open the address that Vite prints, usually <http://localhost:5173>.
 | `npm run format` | Formats C and TypeScript |
 | `npm run benchmark` | Measures a scene in Chrome, see [Performance](docs/performance.md) |
 | `npm run check:black-hole` | Compares the drawn black hole with direct integration of light paths |
-| `npm run check:simulation` | Checks in Chrome that slow or failed physics never freezes the page |
+| `npm run check:simulation` | Checks in Chrome the time control, the selection of bodies, and that slow or failed physics never freezes the page |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 
 ## Documentation

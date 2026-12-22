@@ -111,3 +111,25 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternative:** end a step exactly at each frame. It is simpler, but the trajectory changes with the frame rate, leapfrog loses its stability and IAS15 loses its longer steps.
 
 **Cost:** the core remembers the last steps and calculates up to one grid step ahead of the time on screen.
+
+## 10. Results of Phase 1
+
+**Decision:** build Phase 2 on this core. It confirms decisions 1 and 3, and closes the risk of synchronizing two integrators, which was open since Phase 0.
+
+| Limit | Required | Measured |
+|---|---|---|
+| Energy, Sun and planets, 1,000 years | 1e-10 | 2.0e-15 |
+| Energy of asteroids, 1,000 years | 1e-4, without steady growth | 4.8e-5, and 4.4e-5 at the end |
+| Planets compared with JPL Horizons, one year | 1e-5 AU | 1.2e-6 AU |
+| Solar system and 10,000 bodies in the technical view | 60 FPS | 60.0 FPS each |
+
+| Finding | Consequence |
+|---|---|
+| Moons of giant planets drift along their orbits, because planets are points | Phase 2 needs the flattening of planets to place moons on a given date, see issue #77 |
+| Moons limit the speed: the solar system reaches about 300 days per second, and 6.5 years per second without them | Accepted. The page shows the achieved speed |
+| Above about 100 days per second, the fastest moons turn several times between frames | Their path is not visible. The view hides their trails |
+| Two massive bodies that fall into each other stop the simulation with a message | Phase 4 adds collisions. Until then, bodies cannot be created in the interface |
+
+**Code that stays:** the core, its tests and reference data; everything in `web/src/sim`; the time bar; the technical view, as a diagnostic tool.
+
+**Code that will be replaced:** the random belt in `web/src/sim/systems.ts`, by real orbits; the scenes as separate pages, by the main interface.

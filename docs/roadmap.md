@@ -13,7 +13,12 @@ Each phase ends with a version that can be opened and evaluated. Phases follow t
 | 6. Black hole physics | Relativistic orbits, capture and tidal disruption | Precession and the innermost stable orbit match theory |
 | 7. Black hole rendering | The complete black hole, integrated with everything else | Simulation, asteroids, collisions and light bending run together at 60 FPS |
 
-Phase 0 is complete. Its results are in [performance.md](performance.md#reference-results) and its conclusions in [decision 7](decisions.md#7-results-of-phase-0).
+Phases 0 and 1 are complete:
+
+| Phase | Results | Conclusions |
+|---|---|---|
+| 0 | [Performance](performance.md#reference-results) | [Decision 7](decisions.md#7-results-of-phase-0) |
+| 1 | [Accuracy](physics.md#accuracy-limits) and [performance](performance.md#reference-results) | [Decision 10](decisions.md#10-results-of-phase-1) |
 
 A rotating black hole is an optional extension after Phase 7. It changes both the physics and the rendering, so it does not block the main plan.
 
