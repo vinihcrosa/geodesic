@@ -56,6 +56,12 @@ The core is compiled as a standalone WebAssembly module, without the JavaScript 
 
 WebAssembly memory can move when it grows. Every access from JavaScript passes through `CoreMemory`, in the same file, which recreates its views when that happens.
 
+## Frame loop
+
+`web/src/render/engine.ts` owns the renderer, the frame loop and the measurements. React only gives it an element of the page and receives events: a report, a problem or a restart. Nothing in React runs for each frame.
+
+A scene (`web/src/render/scene.ts`) creates its objects from a `SceneContext` and receives one `render` call for each frame. When the graphics card is lost, `suspend` lets it keep what does not belong to the card, such as its simulation. The next instance receives it as `previous`.
+
 ## Time control
 
 `web/src/sim/clock.ts` decides how much real time passes on screen, and `web/src/ui/TimeBar.tsx` shows it ten times per second.

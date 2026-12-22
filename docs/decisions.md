@@ -143,3 +143,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternative:** correct the masses so that the periods are right. It hides the drift, but the planes of the orbits do not turn and energy loses its meaning.
 
 **Cost:** the solar system needs about 40% more time, and reaches about 200 days per second instead of 300. Systems without flattened bodies keep their speed.
+
+## 12. Reversed floating-point depth
+
+**Decision:** draw everything in one pass, with the camera at the origin and a reversed 32-bit floating-point depth buffer.
+
+**Why:** the view can include a surface at 100 km and a planet at 30 AU. This depth has the same relative precision everywhere, costs nothing and works in the same way on WebGPU and on WebGL 2.
+
+**Alternatives:** a logarithmic depth must be written by every shader, which prevents the graphics card from discarding hidden pixels early. It is only the fallback. Drawing the scene in several ranges of distance repeats the work and complicates transparent objects.
+
+**Cost:** on WebGL 2 it depends on an extension.

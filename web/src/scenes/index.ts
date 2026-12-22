@@ -34,6 +34,12 @@ export const scenes: readonly SceneEntry[] = [
     load: async () => (await import('./asteroids')).asteroids,
   },
   {
+    id: 'scales',
+    title: 'Scales',
+    summary: 'Bodies from 50 to 70,000 km, seen from 100 km, to check the precision of the image',
+    load: async () => (await import('./scales')).scales,
+  },
+  {
     id: 'calibration',
     title: 'Calibration',
     summary: 'A constant load that checks the performance measurements',

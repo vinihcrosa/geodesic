@@ -1,0 +1,120 @@
+import {
+  AgXToneMapping,
+  PerspectiveCamera,
+  RenderPipeline,
+  Scene,
+  Vector2,
+  type Object3D,
+  type WebGPURenderer,
+} from 'three/webgpu';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import {
+  interleavedGradientNoise,
+  pass,
+  renderOutput,
+  screenCoordinate,
+  uniform,
+  vec4,
+} from 'three/tsl';
+
+/** Distances that the camera can see, in AU. */
+const FARTHEST = 1e4;
+const NEAREST = 1e-10;
+
+/** A position in AU, in double precision. */
+export type Position = readonly [number, number, number];
+
+/**
+ * What every scene of the universe shares: a camera, high dynamic range and the final image.
+ *
+ * The rendered camera never moves from the origin. Positions stay in double precision until the
+ * position of the camera is subtracted, so an object keeps its place on the screen to a fraction of
+ * a pixel at any distance from the Sun.
+ */
+export class Stage {
+  readonly scene = new Scene();
+  readonly eye = new PerspectiveCamera(40, 1, NEAREST, FARTHEST);
+  /** Place of the camera in the coordinates of the simulation, in AU. */
+  readonly camera: [number, number, number] = [0, 0, 0];
+  /** Light of the scene that becomes white, as a multiplier. */
+  readonly exposure = uniform(1);
+  readonly glow = uniform(1);
+  /** Uniforms for everything that is measured in pixels. */
+  readonly screen = {
+    size: uniform(new Vector2(1, 1)),
+    /** Pixels of the image in each pixel of the page. */
+    ratio: uniform(1),
+    near: uniform(NEAREST),
+    /** Angle covered by one pixel of the image at its center, in radians. */
+    pixelAngle: uniform(0.001),
+  };
+  /** Size of the page, in its own pixels. */
+  width = 1;
+  height = 1;
+  private readonly renderer: WebGPURenderer;
+  private readonly pipeline: RenderPipeline;
+  private readonly image: ReturnType<typeof pass>;
+  private readonly halo: ReturnType<typeof bloom>;
+
+  constructor(renderer: WebGPURenderer, samples: number) {
+    this.renderer = renderer;
+    renderer.toneMapping = AgXToneMapping;
+    renderer.toneMappingExposure = 1;
+    this.image = pass(this.scene, this.eye, { samples });
+    // Values above the range of half precision become infinite and would spread as black squares.
+    const color = this.image.getTextureNode().rgb.mul(this.exposure).min(3000);
+    this.halo = bloom(vec4(color, 1), 0.16, 0.75, 1);
+    const light = color.add(this.halo.rgb.mul(this.glow));
+    this.pipeline = new RenderPipeline(renderer);
+    this.pipeline.outputColorTransform = false;
+    // The noise hides the steps between colors in dark gradients. It is smaller than one step.
+    const noise = interleavedGradientNoise(screenCoordinate).sub(0.5).div(255);
+    this.pipeline.outputNode = vec4(renderOutput(vec4(light, 1)).rgb.add(noise), 1);
+  }
+
+  /** Creates the shaders before the first frame, without blocking the page. */
+  async prepare(): Promise<void> {
+    await this.image.compileAsync(this.renderer);
+  }
+
+  resize(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+    const ratio = this.renderer.getPixelRatio();
+    this.screen.ratio.value = ratio;
+    this.screen.size.value.set(width * ratio, height * ratio);
+    this.eye.aspect = width / height;
+    this.eye.updateProjectionMatrix();
+    this.screen.pixelAngle.value = this.pixelAngle / ratio;
+  }
+
+  /** Angle covered by one pixel of the page at its center, in radians. */
+  get pixelAngle(): number {
+    return (2 * Math.tan((this.eye.fov * Math.PI) / 360)) / this.height;
+  }
+
+  /**
+   * Sets the distance from the camera to the closest surface, in AU. Nothing closer than half of it
+   * is drawn. Depth keeps its precision even when this is much smaller than the distances.
+   */
+  setNearest(distance: number): void {
+    this.eye.near = Math.min(Math.max(distance * 0.5, NEAREST), 0.05);
+    this.screen.near.value = this.eye.near;
+    this.eye.updateProjectionMatrix();
+  }
+
+  /** Places an object of the scene at a position of the simulation. */
+  place(object: Object3D, x: number, y: number, z: number): void {
+    object.position.set(x - this.camera[0], y - this.camera[1], z - this.camera[2]);
+  }
+
+  render(): void {
+    this.pipeline.render();
+  }
+
+  dispose(): void {
+    this.pipeline.dispose();
+    this.halo.dispose();
+    this.image.dispose();
+  }
+}
