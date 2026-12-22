@@ -5,6 +5,7 @@
 #include "check.h"
 #include "geodesic/geodesic.h"
 
+#include <stdbool.h>
 #include <string.h>
 
 #define MAX_BODIES 64
@@ -45,21 +46,28 @@ static inline int32_t find_body(const solar_system *system, const char *name) {
     return 0;
 }
 
-static inline void load_solar_system(solar_system *system) {
-    char line[512];
+/* Loads the initial state, with the flattening of the planets or with spheres only. */
+static inline void load_solar_system(solar_system *system, bool flattened) {
+    char line[1024];
     FILE *file = open_reference("solar-system.txt");
     system->simulation = geo_create();
     system->count = 0;
     while (read_line(file, line, sizeof line)) {
         geo_body b;
+        geo_shape shape;
+        double *pole = shape.pole;
         char parent[NAME_LENGTH];
         CHECK(system->count < MAX_BODIES);
-        CHECK(sscanf(line, "%31s %31s %lf %lf %lf %lf %lf %lf %lf %lf",
+        CHECK(sscanf(line, "%31s %31s %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf %lf",
                      system->names[system->count], parent, &b.mass, &b.radius, &b.x, &b.y, &b.z,
-                     &b.vx, &b.vy, &b.vz) == 10);
+                     &b.vx, &b.vy, &b.vz, &shape.radius, &shape.j2, &shape.j4, &pole[0], &pole[1],
+                     &pole[2]) == 16);
         system->parents[system->count] = find_body(system, parent);
         ++system->count;
         CHECK(geo_add(system->simulation, GEO_MASSIVE, &b) == system->count);
+        if (flattened && shape.radius > 0.0) {
+            CHECK(geo_set_shape(system->simulation, system->count, &shape) == GEO_OK);
+        }
     }
     CHECK(fclose(file) == 0);
 }

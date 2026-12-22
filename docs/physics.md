@@ -26,6 +26,7 @@ Axes follow the ecliptic and equinox of J2000: x points to the March equinox, an
 
 - Positions and velocities come from [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/). They are geometric: where each body is, not where it is seen.
 - Masses and radii come from the constants published by JPL's NAIF.
+- J2, J4 and the poles of the Earth, Mars and the giant planets are the constants that JPL used to calculate the positions of their moons. JPL publishes them with each ephemeris.
 - The velocity and position of the center of mass are removed, so the system does not drift.
 - `python3 tools/data/solar_system.py --check` downloads everything again and compares it with the saved files.
 
@@ -43,6 +44,19 @@ Phobos and Deimos are not included. Phobos orbits Mars in 7.7 hours, three times
 | Integrator | IAS15 | Leapfrog |
 
 Ignoring gravity between small bodies keeps the cost proportional to *massive × small*. Their total mass is too low to visibly change the motion in the planned scenes. A small body that grows above a scene-defined mass becomes a massive body.
+
+## Flattened planets
+
+A planet that rotates is wider at its equator, and attracts a little more there. For Io, this adds 0.06% to the attraction of Jupiter, enough to move it 8 degrees along its orbit in one month.
+
+A massive body can have a shape (`geo_set_shape`) with the terms J2 and J4 of its gravity field, the radius that they refer to and its pole. The force applies between that body and every other massive one, with an equal and opposite reaction, and its energy is part of the total. The Earth, Mars, Jupiter, Saturn, Uranus and Neptune have a shape.
+
+Approximations:
+
+- The pole keeps the direction that it had on the date of the data. Real poles move slowly: the one of Neptune turns once every 690 years.
+- The planet does not receive the torque of its moons. The orbits therefore exchange a little angular momentum with a rotation that is not included: 4.5e-11 of the total in 100 years.
+- Asteroids do not feel it. Neither does the flattening of one planet act on that of another.
+- Terms after J4, tides and the flattening of the Sun and of the moons are left out.
 
 ## Integrators
 
@@ -97,11 +111,13 @@ Each collision creates a limited number of fragments. Smaller pieces become visu
 
 ## Accuracy limits
 
-| Check | Limit | Result in Phase 1 |
+| Check | Limit | Result |
 |---|---|---|
 | Relative energy error, Sun and planets over 1,000 years | Below 1e-10 | 2.0e-15 |
 | Relative orbital energy error of asteroids over 1,000 years, with planets removed | Below 1e-4, without steady growth | 4.8e-5 in the first century, 4.4e-5 in the last one |
 | Planet positions compared with JPL Horizons after one year | Below 1e-5 AU | 1.2e-6 AU |
+| Moon positions compared with JPL Horizons after 30 days | Below 1% of the size of the orbit | 0.019% (Titania) |
+| Relative energy error with flattened planets and moons over 100 years | Below 1e-10 | 4.0e-15 |
 | Mass and momentum in a collision | Relative error below 1e-12 | Phase 4 |
 | Pericenter advance around a black hole | Within 0.1% of theory | Phase 6 |
 | Innermost stable orbit | Within 0.1% of `3 rs` | Phase 6 |
@@ -114,7 +130,8 @@ Every pull request checks the limits that have a result. `npm run test:accuracy`
 |---|---|
 | IAS15, exact solution of Kepler's problem, 10 revolutions, eccentricities from 0 to 0.9 | Position error below 3e-13 AU |
 | IAS15, eccentricity 0.99, 100 revolutions | Energy error below 1e-12 |
-| IAS15, Sun, planets, Pluto and 19 moons, 100 years | Energy error 3.2e-15 |
+| IAS15, Sun, flattened planets, Pluto and 19 moons, 100 years | Energy error 4.0e-15 |
+| IAS15, turn of the plane of an orbit caused by J2 and by J4 | 0.004% and 0.001% from the first-order theory |
 | Leapfrog, comets around the Sun, 1,000 years, eccentricity 0.6, 0.9 and 0.98 | Energy error 1.9e-5, 1.4e-4 and 9.0e-4 |
 | Leapfrog, passage at 0.009 AU from Jupiter, 200 days, compared with IAS15 | 3.2e-6 AU, and 16 times less when steps are 4 times shorter |
 
@@ -122,7 +139,7 @@ Orbits with eccentricities of 0.9 or more are therefore outside the 1e-4 limit, 
 
 ### Comparison with REBOUND
 
-`tools/reference/rebound_reference.py` runs REBOUND 5.2.5 from the same initial state and saves its results. Small bodies use leapfrog in this project and IAS15 in REBOUND.
+`tools/reference/rebound_reference.py` runs REBOUND 5.2.5 from the same initial state and saves its results. Small bodies use leapfrog in this project and IAS15 in REBOUND. Planets are spheres in both.
 
 | System | Time | Largest difference |
 |---|---|---|
@@ -153,15 +170,17 @@ Here the difference measures what the model leaves out:
 | Uranus | 1.2e-6 AU | 1.1e-5 AU |
 | Neptune | 6.4e-7 AU | 6.4e-6 AU |
 | Pluto | 8.1e-8 AU | 6.0e-7 AU |
-| Io | 4.0e-3 AU | 5.4e-3 AU |
-| Titan | 1.5e-4 AU | 1.5e-3 AU |
+| Io | 9.2e-7 AU | 8.1e-6 AU |
+| Titan | 3.1e-7 AU | 2.4e-6 AU |
+
+Compared with the size of its orbit, each moon is within 0.019% after 30 days, 0.2% after one year and 2.1% after 10 years. Before planets were flattened, Io was a quarter of a turn away after one year.
 
 - Relativity is the largest omission for Mercury, whose perihelion advances 43 arcseconds per century.
-- **Moons of the giant planets drift along their orbits**, because planets are treated as points and not as flattened spheres. After one year Io is on the right orbit, but in another part of it. Issue #77 follows this.
+- Moons of the giant planets still drift slowly, up to 2.1% of an orbit in 10 years. Probable causes are masses that differ slightly between ephemerides, the omitted terms and tides.
 
 ## Known limits
 
-- Outside the black hole model, gravity is Newtonian and acts instantly. Massive bodies are points, so moons drift along their orbits, as explained above.
+- Outside the black hole model, gravity is Newtonian and acts instantly. Massive bodies are points or slightly flattened spheres.
 - The relativistic force is derived for light bodies around one black hole. It is not valid for two black holes of similar mass.
 - Bodies have no internal structure. Tidal disruption is a rule based on distance, not a fluid simulation.
 - Gravitational waves are not simulated.

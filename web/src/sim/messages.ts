@@ -1,12 +1,24 @@
 /** The x, y and z of a vector. */
 export type Triple = readonly [number, number, number];
 
+/** Flattening of the gravity field of a planet, see `geo_shape` in the core. */
+export interface BodyShape {
+  /** In AU, the one that the values of `j2` and `j4` refer to. */
+  readonly radius: number;
+  readonly j2: number;
+  readonly j4: number;
+  /** Direction of the axis of rotation, towards the north. */
+  readonly pole: Triple;
+}
+
 /** Position, velocity, mass and radius, in AU, days and solar masses. */
 export interface BodyValues {
   readonly position: Triple;
   readonly velocity: Triple;
   readonly mass: number;
   readonly radius: number;
+  /** Only massive bodies have a shape. Without it they are spheres. A `set` does not change it. */
+  readonly shape?: BodyShape | null | undefined;
 }
 
 /** Numbers that describe each small body in `SystemDescription.smallOrbits`. */

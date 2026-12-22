@@ -43,6 +43,18 @@ static bool reserve_bodies(body_set *set, int32_t needed) {
     return ok;
 }
 
+static bool reserve_shapes(geo_simulation *s, int32_t needed) {
+    if (needed <= s->shape_capacity) {
+        return true;
+    }
+    const int32_t capacity = grown_capacity(s->shape_capacity, needed);
+    if (!resize_array((void **)&s->shapes, (size_t)capacity, sizeof(geo_shape))) {
+        return false;
+    }
+    s->shape_capacity = capacity;
+    return true;
+}
+
 static bool reserve_slots(geo_simulation *s, int32_t needed) {
     if (needed <= s->slot_capacity) {
         return true;
@@ -94,7 +106,8 @@ static bool reserve(geo_simulation *s, geo_kind kind, int32_t bodies) {
         return leapfrog_reserve(&s->small, bodies);
     }
     /* IAS15 is the last one, because it forgets the trajectory. */
-    return leapfrog_reserve_massive(&s->small, bodies) && ias15_reserve(&s->massive, bodies);
+    return reserve_shapes(s, bodies) && leapfrog_reserve_massive(&s->small, bodies) &&
+           ias15_reserve(&s->massive, bodies);
 }
 
 /* ------------------------------------------------------------ simulations */
@@ -122,6 +135,7 @@ void geo_destroy(geo_simulation *s) {
     }
     ias15_free(&s->massive);
     leapfrog_free(&s->small);
+    free(s->shapes);
     free(s->slots);
     free(s);
 }
@@ -162,6 +176,10 @@ geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
                 memcpy(to->fields[f], from->fields[f], count * sizeof(double));
             }
         }
+    }
+    if (source->sets[GEO_MASSIVE].count > 0) {
+        memcpy(target->shapes, source->shapes,
+               (size_t)source->sets[GEO_MASSIVE].count * sizeof(geo_shape));
     }
     ias15_copy(&target->massive, &source->massive);
     leapfrog_copy(&target->small, &source->small);
@@ -224,6 +242,9 @@ int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_
         const int32_t index = set->count + i;
         write_body(set, index, &bodies[i]);
         set->ids[index] = first + i;
+        if (kind == GEO_MASSIVE) {
+            s->shapes[index] = (geo_shape){0};
+        }
         s->slots[first + i] = 2 * index + (int32_t)kind;
     }
     set->count += count;
@@ -285,10 +306,58 @@ geo_status geo_remove(geo_simulation *s, int32_t id) {
         const geo_body moved = read_body(set, last);
         write_body(set, index, &moved);
         set->ids[index] = set->ids[last];
+        if (kind == GEO_MASSIVE) {
+            s->shapes[index] = s->shapes[last];
+        }
         s->slots[set->ids[index]] = 2 * index + (int32_t)kind;
     }
     s->slots[id] = REMOVED;
     set->count = last;
+    return GEO_OK;
+}
+
+geo_status geo_set_shape(geo_simulation *s, int32_t id, const geo_shape *shape) {
+    if (!s) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_shape unit = {0};
+    if (shape) {
+        const double *p = shape->pole;
+        const double length = sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+        if (!(shape->radius > 0.0) || !in_range(shape->radius) || !(fabs(shape->j2) <= 1.0) ||
+            !(fabs(shape->j4) <= 1.0) || !(length > 0.0) || !in_range(length)) {
+            return GEO_ERROR_INVALID_ARGUMENT;
+        }
+        unit = (geo_shape){
+            shape->radius, shape->j2, shape->j4, {p[0] / length, p[1] / length, p[2] / length}};
+    }
+    geo_kind kind;
+    int32_t index;
+    if (!find(s, id, &kind, &index)) {
+        return GEO_ERROR_NOT_FOUND;
+    }
+    if (kind != GEO_MASSIVE) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    update_all_fields(s);
+    mark_edited(s, kind);
+    s->shapes[index] = unit;
+    return GEO_OK;
+}
+
+geo_status geo_get_shape(const geo_simulation *s, int32_t id, geo_shape *shape) {
+    if (!s || !shape) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_kind kind;
+    int32_t index;
+    if (!find(s, id, &kind, &index)) {
+        return GEO_ERROR_NOT_FOUND;
+    }
+    if (kind != GEO_MASSIVE) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    *shape = s->shapes[index];
     return GEO_OK;
 }
 
@@ -323,6 +392,22 @@ static double potential_at(const body_set *massive, int32_t first, const geo_bod
     return sum;
 }
 
+/* Potential energy that the flattening of a massive body adds, with all the other ones. */
+static double flattening_energy(const geo_simulation *s, int32_t index) {
+    const body_set *massive = &s->sets[GEO_MASSIVE];
+    const geo_body center = read_body(massive, index);
+    const flattened_body flattened = describe_flattening(&s->shapes[index], center.mass, index);
+    double sum = 0.0;
+    for (int32_t j = 0; j < massive->count; ++j) {
+        if (j != index) {
+            const geo_body b = read_body(massive, j);
+            sum += b.mass *
+                   flattening_potential(&flattened, b.x - center.x, b.y - center.y, b.z - center.z);
+        }
+    }
+    return sum;
+}
+
 geo_status geo_calculate_totals(geo_simulation *s, geo_kind kind, geo_totals *totals) {
     if (!s || !is_kind(kind) || !totals) {
         return GEO_ERROR_INVALID_ARGUMENT;
@@ -346,6 +431,9 @@ geo_status geo_calculate_totals(geo_simulation *s, geo_kind kind, geo_totals *to
         t.kinetic_energy += 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz);
         t.potential_energy +=
             b.mass * potential_at(&s->sets[GEO_MASSIVE], kind == GEO_MASSIVE ? i + 1 : 0, &b);
+        if (kind == GEO_MASSIVE && s->shapes[i].radius > 0.0) {
+            t.potential_energy += flattening_energy(s, i);
+        }
     }
     *totals = t;
     return GEO_OK;

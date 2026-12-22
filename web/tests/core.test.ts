@@ -45,6 +45,29 @@ test('advancing the solar system does not grow the memory for ever', async () =>
   expect(core.memory.buffer).toBe(buffer);
 });
 
+test('the flattening of the planets reaches the core', async () => {
+  const core = await loadCoreFile();
+  const memory = new CoreMemory(core);
+  const jupiter = solarSystem.findIndex(({ id }) => id === 'jupiter');
+  const io = solarSystem.findIndex(({ id }) => id === 'io');
+  const track = (bodies: typeof solarSystem) => {
+    const simulation = buildSystem(core, memory, describeSystem(bodies));
+    core.geo_advance(simulation, 30, 0);
+    const read = (field: number) => {
+      const address = core.geo_field(simulation, MASSIVE, field);
+      return memory.read(address, io) - memory.read(address, jupiter);
+    };
+    return [read(FIELD.x), read(FIELD.y), read(FIELD.z)] as const;
+  };
+  const real = track(solarSystem);
+  const spheres = track(solarSystem.map((body) => ({ ...body, shape: null })));
+  // Close to the equator, J2 increases the attraction by a fraction e = 3/2 J2 (R / a)^2. From the
+  // same position and velocity, the orbit becomes smaller and Io turns faster by a fraction 2 e.
+  const extra = 1.5 * 0.0146965 * (71492 / 421800) ** 2;
+  const angle = Math.atan2(real[1], real[0]) - Math.atan2(spheres[1], spheres[0]);
+  expect((angle * 180) / Math.PI).toBeCloseTo((2 * extra * 360 * 30) / 1.76914, 1);
+});
+
 test('memory can be read after it grows', async () => {
   const core = await loadCoreFile();
   const memory = new CoreMemory(core);

@@ -59,11 +59,12 @@ export function describeSystem(
   smallOrbits: Float64Array<ArrayBuffer> = new Float64Array(0),
 ): SystemDescription {
   return {
-    massive: massive.map(({ position, velocity, mass, radius }) => ({
+    massive: massive.map(({ position, velocity, mass, radius, shape }) => ({
       position,
       velocity,
       mass,
       radius,
+      shape,
     })),
     smallOrbits,
     smallStep: 1,
