@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SimulationClock } from '../sim/clock';
 import { ENCOUNTERS } from '../universe/encounters';
 import type { Explorer } from '../universe/explorer';
+import { HOLE_SCENES } from '../universe/hole-scenes';
 import { LESSONS, lessonAddress } from '../universe/lessons';
 import { formatDate } from './format';
 import {
@@ -172,19 +173,24 @@ export function SceneLibrary({
           }}
         />
       </section>
-      <section aria-label="Understand gravity">
-        <h2>Understand gravity</h2>
-        <ul>
-          {LESSONS.map((lesson) => (
-            <li key={lesson.id}>
-              <a href={lessonAddress(lesson)}>
-                {lesson.name}
-                <small>{lesson.summary}</small>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {[
+        ['Understand gravity', LESSONS] as const,
+        ['Next to a black hole', HOLE_SCENES] as const,
+      ].map(([title, scenes]) => (
+        <section key={title} aria-label={title}>
+          <h2>{title}</h2>
+          <ul>
+            {scenes.map((scene) => (
+              <li key={scene.id}>
+                <a href={lessonAddress(scene)}>
+                  {scene.name}
+                  <small>{scene.summary}</small>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       <section aria-label="Ready to watch">
         <h2>Ready to watch</h2>
         <ul>

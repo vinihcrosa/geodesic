@@ -110,7 +110,7 @@ The camera is in `web/src/universe/navigator.ts`, in double precision and withou
 | `U` | Hide or show the interface, for clean images |
 | `Esc` | Stop the journey |
 
-The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real`, `temperature` (of the star, in kelvin), `encounter` (a ready-made scene, such as `giant-impact`), `count` (asteroids of `encounter=rain`, up to 1,500), `field` (views of gravity: `grid`, `sheet`, `lines` and `map`, with commas) and `lesson` (a small world that shows one idea about gravity: `one`, `two` or `orbit`, from `web/src/universe/lessons.ts`).
+The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `elevation`, `speed`, `paused=1`, `mode=real`, `temperature` (of the star, in kelvin), `encounter` (a ready-made scene, such as `giant-impact`), `count` (asteroids of `encounter=rain`, up to 1,500), `field` (views of gravity: `grid`, `sheet`, `lines` and `map`, with commas) and `lesson` (a small world that shows one idea: `one`, `two` or `orbit`, about gravity, from `web/src/universe/lessons.ts`, and `precession`, next to a black hole, from `web/src/universe/hole-scenes.ts`).
 
 ## Interface
 

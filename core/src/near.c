@@ -31,9 +31,12 @@ static const double THIRD[STAGES] = {-0.18980075407240762, 0.0, 0.0, 0.0, 0.0, 4
 static const double FIFTH[STAGES] = {0.01312004499419488, 0.0, 0.0, 0.0, 0.0, -1.2251564463762044, -0.4957589496572502, 1.6643771824549864, -0.35032884874997366, 0.3341791187130175, 0.08192320648511571, -0.022355307863886294};
 /* clang-format on */
 
-/* A body enters at this distance from a hole and leaves at the other one, in horizon radii. */
-#define ENTER 300.0
-#define LEAVE 400.0
+/*
+ * A body enters at this distance from a hole and leaves at the other one, in horizon radii. Further
+ * away, the error of leapfrog in each turn is small compared with what relativity changes.
+ */
+#define ENTER 3000.0
+#define LEAVE 4000.0
 
 /*
  * Longest step, compared with the time in which the situation of the body changes, for a tolerance

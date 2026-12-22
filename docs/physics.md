@@ -129,8 +129,8 @@ What the page says about them:
 
 | Question | Answer |
 |---|---|
-| Which bodies? | Those that can come within 300 `rs` of a hole during the longest step of the grid, if leapfrog would have to divide that step. Around a hole so large that an orbit takes centuries, leapfrog is already precise |
-| When do they return to leapfrog? | When they cannot come within 400 `rs`, or when half of that precision is enough. The two limits are different, so a body at the border does not change all the time: an orbit that crosses it twice in each turn changes twice |
+| Which bodies? | Those that can come within 3,000 `rs` of a hole during the longest step of the grid, if leapfrog would have to divide that step. Around a hole so large that an orbit takes centuries, leapfrog is already precise |
+| When do they return to leapfrog? | When they cannot come within 4,000 `rs`, or when half of that precision is enough. The two limits are different, so a body at the border does not change all the time: an orbit that crosses it twice in each turn changes twice |
 | How long is a step? | Each body chooses its own. The estimated error of a step stays below 1e-9 of the distance to the hole and of the speed (`geo_set_near_tolerance`), and no step covers more than about 1/18 of a turn, because the position between two steps is read from a curve of fifth degree |
 | When does a body change? | Only at the end of a step of the grid, where both integrators know its complete state. Nothing is moved or corrected |
 | What do the steps see? | The same trajectories of the massive bodies as leapfrog, and their attraction, not only the one of the hole |
@@ -155,7 +155,7 @@ a = -GM x / r³ (1 - rs/r)² + rs (x·v) / (r² (r - rs)) v - 3/2 rs |x × v|² 
 
 It depends on the velocity. The first term alone is Newton's attraction, weaker close to the horizon. `core/src/hole.h` has only the difference with Newton, written so that it keeps its digits far away, where it is a small number. The code was written from the paper.
 
-Orbital frequencies have errors below 6%, according to the paper.
+Time is the part that it does not reproduce, by a proportion that is known exactly: see [Comparison with general relativity](#comparison-with-general-relativity).
 
 | Reference value, with `rs = 2GM/c²` | Radius |
 |---|---|
@@ -310,6 +310,38 @@ Every pull request checks the limits that have a result. `npm run test:accuracy`
 | Three passages at 20 `rs` from a hole of 10 Suns, from 0.05 AU | 2.9e-6 AU from IAS15 |
 
 Orbits with eccentricities of 0.9 or more are therefore outside the 1e-4 limit, which applies to asteroids.
+
+### Comparison with general relativity
+
+`tools/reference/geodesic_reference.py` calculates paths around a black hole that does not rotate directly from general relativity, with 30 digits. It shares nothing with the core, not even the language, and does not contain the force of the model. `core/tests/test_geodesic.c` compares both, in each run of the tests, for small bodies and for massive ones, which have different integrators.
+
+**Advance of the pericenter**, for four turns in a row. The limit is a relative error of 0.1%.
+
+| Closest and farthest distance | Advance in each turn | Error, small bodies | Error, massive bodies |
+|---|---|---|---|
+| 1,000 and 3,000 `rs` | 0.361° | 4e-9 | 1e-10 |
+| 50 and 100 `rs` | 8.386° | 8e-5 | 3e-12 |
+| 10 and 30 `rs` | 42.623° | 1.4e-5 | 7e-12 |
+| 4 and 20 `rs` | 128.488° | 3e-6 | 2e-12 |
+| 2.5 and 40 `rs` | 273.328° | 2.4e-6 | 5e-12 |
+| 2.1 and 200 `rs` | 492.522° | 2.5e-6 | 1.1e-11 |
+
+**Special orbits.** They are found by letting bodies go in the simulation, without a formula.
+
+| Orbit | How it is found | Expected | Found | Limit |
+|---|---|---|---|---|
+| Innermost stable | The closest circular orbit that survives a very light push, for 300 turns | 3 `rs` | 3.0007 `rs` | 0.1% |
+| Marginally bound | The closest distance from which something that fell from rest, very far away, can return | 2 `rs` | 2.0000 `rs` | 0.1% |
+
+**Whole paths**, compared at 136 points: two ellipses, a parabola, a body that turns twice at 2.02 `rs` and escapes, a fast flyby, a spiral into the hole until 1.05 `rs` and a straight fall until 1.03 `rs`. The largest difference is 4e-6 of the distance for small bodies and 1.3e-6 for massive ones.
+
+**Frequency.** The clock of the model is wrong. A body with energy `E m c²` moves at `E` times its real speed, the same at every point of its path, so the shape does not change. In a circular orbit, `E = (1 - rs/r) / sqrt(1 - 1.5 rs/r)`:
+
+| Distance | 3 `rs` | 4 `rs` | 6 `rs` | 10 `rs` | 20 `rs` | 50 `rs` | 100 `rs` | 1,000 `rs` |
+|---|---|---|---|---|---|---|---|---|
+| Frequency, compared with the real one | -5.72% | -5.13% | -3.78% | -2.38% | -1.22% | -0.50% | -0.25% | -0.025% |
+
+The error is largest at 3 `rs`, and zero for a body that comes from rest at a large distance. The simulation agrees with these values within 1e-7.
 
 ### Comparison with REBOUND
 

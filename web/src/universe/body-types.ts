@@ -1,4 +1,4 @@
-import { GRAVITY, horizonRadius } from '../sim/core';
+import { GRAVITY, LIGHT_SPEED, horizonRadius } from '../sim/core';
 import type { KnownBody } from '../sim/systems';
 
 const KILOGRAM = 1 / 1.988_41e30;
@@ -210,6 +210,18 @@ export function holeOrbitSpeed(distance: number, mass: number): number {
   const u = horizonRadius(mass) / distance;
   // Closer than 1.5 radii there is none.
   return (circularSpeed(distance, mass) * (1 - u)) / Math.sqrt(Math.max(1 - 1.5 * u, 0.01));
+}
+
+/**
+ * Speed at the farthest point of an orbit around a black hole, from its closest and farthest
+ * distances in AU. The orbit turns, but it always comes back to both distances.
+ */
+export function holeOrbitBetween(near: number, far: number, mass: number): number {
+  const horizon = horizonRadius(mass);
+  const [a, b] = [horizon / far, horizon / near];
+  // Angular momentum, compared with the horizon and the speed of light.
+  const momentum = 1 / Math.sqrt(a * b + (a + b) * (1 - a - b));
+  return LIGHT_SPEED * momentum * a * (1 - a);
 }
 
 /** Speed of a circular orbit, in AU per day. */

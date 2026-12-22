@@ -405,13 +405,14 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 
 ## 30. Small bodies near a black hole have their own integrator
 
-**Decision:** small bodies that can come within 300 horizon radii of a black hole use a Runge-Kutta method of order 8, in which each body chooses its own steps. It works inside the same grid as leapfrog and writes the same kind of curves, so reading, collisions and saving did not change.
+**Decision:** small bodies that can come within 3,000 horizon radii of a black hole use a Runge-Kutta method of order 8, in which each body chooses its own steps. It works inside the same grid as leapfrog and writes the same kind of curves, so reading, collisions and saving did not change.
 
 **Why:**
 
 - The force depends on the velocity, so leapfrog loses what makes it good for long times, and it needs 888 steps for each turn. The new method needs 18 steps of 12 forces, a quarter of the work, and its error is smaller.
 - The border between both is not a border of the physics. Both follow the same force, so the only difference there is their error.
 - A body on a long orbit that ends near the hole changes far away. Its speed near the hole depends on small differences far from it: with the change at 300 radii, the energy was wrong by 0.6% after three passages, and now by 0.003%.
+- The first limit was 300 radii. The comparison with general relativity showed that it was too close: leapfrog alone changed the advance of the pericenter by 0.2% between 1,000 and 3,000 radii, more than the 0.1% that the project accepts.
 
 **Alternatives rejected:**
 
@@ -419,3 +420,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 - A method of order 5. The curves between two steps already limit their length, and with so few steps for each turn it would not be precise enough.
 
 **Cost:** collisions near a hole are examined in more and shorter parts. The search now separates the bodies with short steps from the others: without that, 10,000 bodies near a hole needed 1.8 s for one piece of work, and now 35 ms.
+
+## 31. The clock of the model is accepted, and its error is exact
+
+**Decision:** orbits are compared with general relativity by their shape and by their time separately. The shape has to agree. The time does not, and the documentation says by how much.
+
+**Why:** comparing both formulas shows more than the "below 6%" of the paper. For a body with energy `E m c²`, everything in the model happens at `E` times the real speed, at every point of the path. The error is therefore one number for each orbit: 5.7% in the last stable orbit, 0.25% at 100 horizon radii and zero for whatever falls from rest far away. The path itself has no error.
+
+**Alternative rejected:** to correct the speed of each body with its own energy. Two bodies would then have different clocks, and could not meet or collide at one moment.
+
+**Consequence for the scenes:** a path around a black hole is drawn from where the body really was, for eight turns, and not as an ellipse calculated from its speed.

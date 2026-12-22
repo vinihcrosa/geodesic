@@ -20,6 +20,7 @@ import { Stage } from '../render/stage';
 import { GravityPointer } from '../render/gravity/pointer';
 import { GravityViews } from '../render/gravity/views';
 import { HoleMarks } from '../render/technical/hole-marks';
+import { RecentPaths } from '../render/technical/recent-paths';
 import { Labels } from '../render/technical/labels';
 import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
@@ -32,7 +33,7 @@ import { ENCOUNTERS, arrange } from '../universe/encounters';
 import { GravityControls } from '../universe/gravity-controls';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
-import { LESSONS } from '../universe/lessons';
+import { SMALL_WORLDS } from '../universe/hole-scenes';
 import { lampsAt, temperatureOf } from '../universe/stars';
 import type { Triple } from '../sim/messages';
 import { formatDuration } from '../ui/format';
@@ -55,6 +56,9 @@ const ORBIT_SEGMENTS = 64;
 const STAR_POINT = 30;
 /** Smallest radius of a body on the page, in pixels. */
 const SMALLEST_RADIUS = 2;
+/** Up to this distance from a black hole, in horizon radii, an orbit turns by itself too fast to be drawn
+ * as an ellipse: by half a degree in each turn. */
+const BENT_ORBITS = 1000;
 /** An orbit appears when its radius on the page is between these values, in pixels. */
 const HIDDEN_ORBIT = 14;
 const VISIBLE_ORBIT = 40;
@@ -97,7 +101,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const { parameters } = options;
   const quality = SETTINGS[options.quality];
   /** A small world of the address, instead of the solar system. */
-  const lesson = LESSONS.find(({ id }) => id === parameters.get('lesson'));
+  const lesson = SMALL_WORLDS.find(({ id }) => id === parameters.get('lesson'));
   const choices = {
     speed: numberParameter(parameters, 'speed', lesson?.speed ?? HOUR, 1e-6, 1e5),
     mode: parameters.get('mode') === 'real' ? 'real' : 'cinematic',
@@ -154,6 +158,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
   const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen);
   const holeMarks = new HoleMarks(screen);
+  const recentPaths = new RecentPaths(screen);
   const sunTemperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
   /** The Sun keeps the one that was measured until it receives a large mass. */
   const heatOf = (body: KnownBody) =>
@@ -167,7 +172,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   let sunAge = 0;
   /** See Star.place. Negative before the first frame. */
   let glare = -1;
-  stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh, holeMarks.mesh);
+  stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh, holeMarks.mesh, recentPaths.mesh);
   const createStar = (slot: number, body: KnownBody): Star => {
     const model = new Star(noise, heatOf(body), slot);
     starModels.set(slot, model);
@@ -785,8 +790,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
 
   const drawOrbits = () => {
     orbits.begin();
-    orbits.mesh.visible = !explorer.clean;
-    if (explorer.clean) return;
+    recentPaths.begin();
     // Next to a body, the lines would only cross the view.
     const close = 1 - smooth(70, 190, marks[navigator.focus]?.size ?? 0);
     const { state, parents } = world;
@@ -798,6 +802,25 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (body?.kind === 'asteroid' && !body.added && i !== navigator.focus) return;
       if (!world.exists(i) || !world.exists(parent)) return;
       const [x, y, z] = place(parent);
+      const center = bodies[parent];
+      if (body && center?.kind === 'black-hole') {
+        const real = (k: number) =>
+          (world.positions[3 * i + k] ?? 0) - (world.positions[3 * parent + k] ?? 0);
+        const position = [real(0), real(1), real(2)] as const;
+        if (Math.hypot(...position) < BENT_ORBITS * center.radius) {
+          recentPaths.add({
+            id: body.id,
+            center: center.id,
+            place: [x, y, z],
+            position,
+            color: colors[i] ?? [1, 1, 1],
+            opacity: explorer.clean ? 0 : 0.75 * mark.visibility,
+            spread: (distance) => world.scale.spread(i, distance),
+          });
+          return;
+        }
+      }
+      if (explorer.clean) return;
       const color = colors[i] ?? [1, 1, 1];
       // The line ends where the body fills the view.
       const opacity = 0.4 * close * mark.visibility * (1 - smooth(40, 200, mark.size));
@@ -828,6 +851,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       );
     });
     orbits.finish();
+    recentPaths.finish();
   };
 
   /** Texts next to the marks of the path, for `drawLabels`. */
@@ -1121,6 +1145,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     orbits.dispose();
     launchLines.dispose();
     holeMarks.dispose();
+    recentPaths.dispose();
     globes.dispose();
     for (const rock of rocks) rock?.dispose();
     belt.dispose();

@@ -103,14 +103,16 @@ static void test_circular(void) {
  */
 static void test_boundary(void) {
     const double rs = horizon_radius(HOLE);
-    const double far = 700.0 * rs;
+    const double far = 7000.0 * rs;
+    /* Leapfrog has to divide this step in the whole orbit. */
+    const double step = 0.02 * sqrt(far * far * far / (GEO_G * HOLE));
     const double factors[] = {0.2, 0.5, 0.75};
     for (int32_t k = 0; k < 3; ++k) {
         const geo_body start = {.x = far, .vy = factors[k] * circular_speed(HOLE, far)};
         const double e = 1.0 - factors[k] * factors[k];
         const double period = geo_orbital_period(far / (1.0 + e), HOLE);
         geo_simulation *s = create_hole(HOLE);
-        CHECK(geo_set_small_step(s, 0.25) == GEO_OK);
+        CHECK(geo_set_small_step(s, step) == GEO_OK);
         const int32_t id = geo_add(s, GEO_SMALL, &start);
         const int32_t reference = geo_add(s, GEO_MASSIVE, &start);
         const double energy = energy_of(HOLE, &start);
