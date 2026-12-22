@@ -189,3 +189,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternatives:** a random sample would represent the small objects better, but would leave out names that people know. Moving the orbits with Kepler's equation alone is simpler and less exact.
 
 **Cost:** bright surfaces are preferred: at the same size, a stony asteroid enters the list before a dark one. The files have to be created again to use newer orbits.
+
+## 15. One folded grid for every asteroid shape
+
+**Decision:** calculate the shapes and their maps with numpy on a square grid folded as an octahedral map. Blender runs that code, builds the meshes, checks that they are closed, exports them as glTF and draws the preview.
+
+**Why:** with the same grid for all shapes, one draw can mix them, levels of detail turn into each other exactly, and no tool has to unfold the surface. A bake from two million triangles takes about ten seconds for each shape and does not depend on the graphics card, so the same seeds give the same bytes.
+
+**Alternatives:** the modifiers and the baking of Blender need a different mesh and a different unfolding for each level. The shapes would then need one draw each, and transitions between levels would be visible.
+
+**Cost:** triangles are smaller near the folds, and very long shapes stretch the maps at their ends.

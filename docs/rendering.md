@@ -113,12 +113,33 @@ Approximations: the cells are about 30 times larger than the real ones, which wo
 
 ## Asteroids
 
-1. A Blender script generates about 30 base shapes with several levels of detail.
+1. Blender creates 30 base shapes with several levels of detail.
 2. Each asteroid has a seed that selects its shape and changes proportions, rotation, color and surface.
 3. Instancing draws each group of shape and detail level together.
 4. Distant asteroids become points with matching brightness.
 
 Bennu and Eros use simplified versions of their measured shapes.
+
+### Library of shapes
+
+![The 30 shapes, and the levels of detail of one of them](asteroid-shapes.jpg)
+
+`tools/assets/asteroids.py` runs Blender without its interface and creates everything from seeds. The program is an option or the variable `BLENDER`, and `basisu` 2.50 must be installed:
+
+```sh
+python3 tools/assets/asteroids.py --blender <program>            # create the library
+python3 tools/assets/asteroids.py --blender <program> --check    # compare with the files
+```
+
+It takes about three minutes. Blender 5.3.0 always gives the same files, byte by byte. The files are in the repository, so the application and the checks do not need Blender.
+
+- **Kinds**: 10 angular fragments, 7 long and bent ones as Eros, 4 piles of rubble with a ridge at the equator as Bennu, 3 round ones, 3 of two joined bodies as Itokawa, and 3 with craters almost as large as themselves as Mathilde.
+- **Surface**: craters from 1.3% of the radius up to half of it, where the small ones are the most common, with raised edges and flat bottoms; boulders, broken ridges and grooves. A large crater makes the shape irregular; small ones only change the maps.
+- **Grid**: every shape is the same square grid, folded into a closed surface as in an octahedral map. All of them share their triangles, the place of a vertex is also its coordinate in the maps, and the vertices of a level are also in the previous one. One draw can therefore mix shapes, and a level can turn into the next one without a jump.
+- **Levels**: 32,768, 8,192, 2,048, 512 and 128 triangles, all with the same volume.
+- **Maps**: 512 × 512 pixels with the normal, calculated from two million triangles, and the visible part of the sky; 128 × 128 pixels with the height of the horizon in eight directions, for the shadows that a body casts on itself. The square has a border where the image continues, which hides its edges.
+
+The complete library has 15 MB, and is downloaded after the first image.
 
 The Phase 0 prototype already uses instancing, four levels of detail and shapes calculated from a seed, without Blender. Its approximations:
 
