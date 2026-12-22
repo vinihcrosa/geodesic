@@ -21,7 +21,9 @@ if(GEO_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-set(GEO_SOURCES src/orbit.c src/simulation.c src/advance.c src/ias15.c src/leapfrog.c src/collide.c)
+set(GEO_SOURCES src/orbit.c src/simulation.c src/advance.c src/ias15.c src/leapfrog.c src/collide.c
+  src/impact.c
+  src/resolve.c)
 
 if(EMSCRIPTEN)
   # Modules without generated JavaScript: the worker instantiates them directly.
@@ -48,7 +50,7 @@ else()
       test_${name} PRIVATE REFERENCE_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference")
   endfunction()
 
-  foreach(test orbit simulation ias15 leapfrog shape solar_system collide)
+  foreach(test orbit simulation ias15 leapfrog shape solar_system collide impact)
     add_core_test(${test})
     add_test(NAME ${test} COMMAND test_${test})
   endforeach()

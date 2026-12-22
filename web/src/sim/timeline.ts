@@ -1,4 +1,4 @@
-import type { BodyList, Triple } from './messages';
+import type { BodyList, Collision, Triple } from './messages';
 
 /** A state of the simulation, stored in a buffer that is used again later. */
 export interface TimedState {
@@ -14,6 +14,7 @@ export interface TimedState {
   readonly energy: number;
   readonly momentum: Triple;
   readonly angularMomentum: Triple;
+  readonly collisions: readonly Collision[];
   readonly buffer: ArrayBuffer;
   /** Positions and velocities, see `StateMessage.buffer`. */
   readonly values: Float64Array;
@@ -36,6 +37,8 @@ export interface TimelineView {
 export class Timeline {
   /** Physics time of the states that started to be used in the last frame, or null. */
   physicsTime: number | null = null;
+  /** Impacts of the states that started to be used in the last frame. */
+  collisions: Collision[] = [];
   private previous: TimedState | null = null;
   private current: TimedState | null = null;
   private elapsed = 0;
@@ -58,6 +61,7 @@ export class Timeline {
    */
   advance(seconds: number, end = Infinity): void {
     this.physicsTime = null;
+    this.collisions = [];
     let left = seconds;
     for (;;) {
       const remaining = this.current ? this.current.duration - this.elapsed : 0;
@@ -79,6 +83,7 @@ export class Timeline {
       this.current = next;
       this.elapsed = 0;
       this.physicsTime = (this.physicsTime ?? 0) + next.physicsTime;
+      this.collisions.push(...next.collisions);
     }
   }
 
@@ -101,8 +106,8 @@ export class Timeline {
   view(): TimelineView | null {
     const to = this.current;
     if (!to) return null;
-    // States with different bodies always have the same time. The last one is shown.
-    const comparable = this.previous?.bodies === to.bodies && to.duration > 0;
+    // After a change made by the user, both states have the same time. The last one is shown.
+    const comparable = this.previous && to.duration > 0;
     return {
       from: comparable && this.previous ? this.previous : to,
       to,

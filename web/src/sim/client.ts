@@ -221,6 +221,7 @@ export class SimulationClient {
       energy: message.energy,
       momentum: message.momentum,
       angularMomentum: message.angularMomentum,
+      collisions: message.collisions,
       buffer: message.buffer,
       values: new Float64Array(message.buffer),
     });

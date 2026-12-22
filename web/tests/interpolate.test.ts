@@ -1,22 +1,12 @@
 import { expect, test } from 'vitest';
 import { CoreMemory, GRAVITY, MASSIVE } from '../src/sim/core';
 import { angularSpeed, interpolatePositions } from '../src/sim/interpolate';
-import type { BodyGroup, BodyList } from '../src/sim/messages';
+import type { BodyList } from '../src/sim/messages';
 import { ellipsePoints, findAnomaly, findEllipse, pointOnEllipse } from '../src/sim/orbit';
 import { buildSystem } from '../src/sim/runner';
 import { describeSystem, solarSystem } from '../src/sim/systems';
 import type { TimedState } from '../src/sim/timeline';
-import { defined, loadCoreFile } from './helpers';
-
-function group(mass: number[]): BodyGroup {
-  const count = mass.length;
-  return {
-    count,
-    ids: Int32Array.from(mass, (_, i) => i),
-    mass: Float64Array.from(mass),
-    radius: new Float64Array(count),
-  };
-}
+import { createGroup, defined, loadCoreFile } from './helpers';
 
 function createState(bodies: BodyList, time: number, values: Float64Array): TimedState {
   const buffer = new ArrayBuffer(0);
@@ -30,6 +20,7 @@ function createState(bodies: BodyList, time: number, values: Float64Array): Time
     energy: 0,
     momentum: [0, 0, 0],
     angularMomentum: [0, 0, 0],
+    collisions: [],
     buffer,
     values,
   };
@@ -41,7 +32,7 @@ function createCircle(angle: number): { state: TimedState; position: number[] } 
   const position = [Math.cos(angle), Math.sin(angle), 0];
   const velocity = [-n * Math.sin(angle), n * Math.cos(angle), 0];
   const values = Float64Array.from([0, 0, 0, 0, 0, 0, ...position, ...velocity]);
-  const bodies = { version: 1, massive: group([1]), small: group([0]) };
+  const bodies = { version: 1, massive: createGroup([1]), small: createGroup([0]) };
   return { state: createState(bodies, angle / n, values), position };
 }
 
@@ -77,8 +68,8 @@ test('every body of the solar system stays on its path between two states', asyn
   const simulation = buildSystem(core, memory, describeSystem(solarSystem));
   const bodies = {
     version: 1,
-    massive: group(solarSystem.map(({ mass }) => mass)),
-    small: group([]),
+    massive: createGroup(solarSystem.map(({ mass }) => mass)),
+    small: createGroup([]),
   };
   const read = (time: number) => {
     expect(core.geo_advance(simulation, time, 0)).toBe(0);
@@ -112,7 +103,11 @@ test('the angular speed of the Moon is the one of its orbit around the Earth', (
       values[field * solarSystem.length + i] = value;
     }),
   );
-  const bodies = { version: 1, massive: group(solarSystem.map((b) => b.mass)), small: group([]) };
+  const bodies = {
+    version: 1,
+    massive: createGroup(solarSystem.map((b) => b.mass)),
+    small: createGroup([]),
+  };
   const moon = solarSystem.findIndex(({ id }) => id === 'moon');
   const period = (2 * Math.PI) / angularSpeed(createState(bodies, 0, values), moon);
   expect(period).toBeGreaterThan(23); // The Moon is near its closest point on that date.

@@ -34,7 +34,9 @@ All these files are in `web/src/sim`. `messages.ts` defines every message and th
 
 **Interpolation.** The path between two states is a cubic curve that uses the velocities. At high speed, a moon can turn so much between two states that the curve would leave its orbit; it then moves in a straight line until the next state.
 
-**Changes to bodies.** Identifiers, masses and radii travel in a list, only when they change. Each state says which list it belongs to, and states with different lists are never interpolated with each other. A body therefore cannot appear in the place of another one, although removing a body changes the order of the arrays.
+**Changes to bodies.** Identifiers, masses and radii travel in a list, only when they change. Each state says which list it belongs to, and bodies are found by their identifier when two states have different lists. A body therefore cannot appear in the place of another one, although removing a body changes the order of the arrays. After a change made by the user, the new state replaces the old one without interpolation.
+
+**Impacts.** Each state carries the impacts that happened since the previous one, with the values of both bodies before them. The page receives them when that state reaches the screen (`Timeline.collisions`).
 
 **Changes start from the screen.** The worker calculates up to three states in advance. It also keeps copies of the last six simulations. When the user changes a body or the speed, the worker goes back to the state on screen, applies the change and continues. States calculated before the change are recognized by an old number, `epoch`, and discarded. Either all the changes of a command are accepted or none is.
 

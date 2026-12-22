@@ -1,15 +1,9 @@
 import { expect, test } from 'vitest';
 import type { BodyList } from '../src/sim/messages';
 import { Timeline, type TimedState } from '../src/sim/timeline';
-import { defined } from './helpers';
+import { createGroup, defined } from './helpers';
 
-const NOTHING = {
-  count: 0,
-  ids: new Int32Array(),
-  mass: new Float64Array(),
-  radius: new Float64Array(),
-};
-const LIST: BodyList = { version: 1, massive: NOTHING, small: NOTHING };
+const LIST: BodyList = { version: 1, massive: createGroup([]), small: createGroup([]) };
 
 /** States one second and `days` apart. The first one has no duration, as in the application. */
 function createStates(times: number[], bodies = LIST): TimedState[] {
@@ -23,6 +17,7 @@ function createStates(times: number[], bodies = LIST): TimedState[] {
     energy: 0,
     momentum: [0, 0, 0],
     angularMomentum: [0, 0, 0],
+    collisions: [],
     buffer: new ArrayBuffer(8),
     values: new Float64Array(1),
   }));
@@ -92,7 +87,7 @@ test('reports the physics time only for new states', () => {
   expect(timeline.physicsTime).toBeNull();
 });
 
-test('never interpolates between states with different bodies', () => {
+test('shows a change made by the user without interpolation', () => {
   const { timeline } = createTimeline([0, 1]);
   timeline.advance(1);
   const [edited] = createStates([1], { ...LIST, version: 2 });

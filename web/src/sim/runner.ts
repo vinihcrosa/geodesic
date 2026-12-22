@@ -1,24 +1,34 @@
 import {
   BODY_VALUES,
+  COLLISION_BYTES,
   CoreMemory,
   FIELD,
   INCOMPLETE,
   MASSIVE,
+  MATTER_BYTES,
+  MAX_REPORTS,
+  RESOLVE_COLLISIONS,
   SMALL,
+  TRAITS_BYTES,
   describeStatus,
   type CoreExports,
   type Kind,
 } from './core';
 import {
+  MATERIALS,
   ORBIT_VALUES,
+  OUTCOMES,
   type BodyChange,
   type BodyGroup,
   type BodyList,
+  type BodyMatter,
   type BodyTraits,
   type BodyValues,
+  type Collision,
   type Pace,
   type StateMessage,
   type SystemDescription,
+  type Triple,
   type WorkerMessage,
 } from './messages';
 
@@ -65,9 +75,6 @@ function setShape(
   check(core.geo_set_shape(simulation, id, memory.scratch));
 }
 
-/** Bytes of a geo_traits: two numbers and two integers. */
-const TRAITS_BYTES = 24;
-
 /** Tells with which radii some bodies with consecutive identifiers collide. */
 export function setTraits(
   core: CoreExports,
@@ -83,6 +90,55 @@ export function setTraits(
       memory.writeIntegers(address + i * TRAITS_BYTES + 16, [center, native ? 1 : 0]);
     });
     check(core.geo_set_traits(simulation, firstId, traits.length, address));
+  });
+}
+
+/** Says what some bodies with consecutive identifiers are made of, and how they rotate. */
+function setMatter(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+  firstId: number,
+  matter: readonly BodyMatter[],
+): void {
+  if (matter.length === 0) return;
+  memory.withBytes(matter.length * MATTER_BYTES, (address) => {
+    matter.forEach(({ spin, material }, i) => {
+      memory.write(address + i * MATTER_BYTES, spin);
+      memory.writeIntegers(address + i * MATTER_BYTES + 24, [MATERIALS.indexOf(material)]);
+    });
+    check(core.geo_set_matter(simulation, firstId, matter.length, address));
+  });
+}
+
+/** Reads the collisions of a simulation that nobody has read. */
+export function takeCollisions(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+): readonly Collision[] {
+  return memory.withBytes(MAX_REPORTS * COLLISION_BYTES, (address) => {
+    const count = check(core.geo_take_collisions(simulation, address, MAX_REPORTS));
+    return Array.from({ length: count }, (_, i): Collision => {
+      const start = address + i * COLLISION_BYTES;
+      const value = (index: number) => memory.read(start, index);
+      const triple = (index: number): Triple => [value(index), value(index + 1), value(index + 2)];
+      const [a = 0, b = 0, m = 0, n = 0, outcome = 0] = memory.copyIntegers(start + 136, 5);
+      return {
+        time: value(0),
+        position: triple(1),
+        normal: triple(4),
+        velocity: triple(7),
+        masses: [value(10), value(11)],
+        radii: [value(12), value(13)],
+        speed: value(14),
+        escapeSpeed: value(15),
+        energy: value(16),
+        ids: [a, b],
+        materials: [MATERIALS[m] ?? 'rock', MATERIALS[n] ?? 'rock'],
+        outcome: OUTCOMES[outcome] ?? 'passed',
+      };
+    });
   });
 }
 
@@ -129,6 +185,9 @@ export function buildSystem(
       });
     }
     setTraits(core, memory, simulation, 1, system.traits ?? []);
+    setMatter(core, memory, simulation, 1, system.matter ?? []);
+    check(core.geo_set_mass_limit(simulation, system.massLimit ?? 0));
+    if (system.collisions) check(core.geo_set_collisions(simulation, RESOLVE_COLLISIONS));
     return simulation;
   } catch (error) {
     core.geo_destroy(simulation);
@@ -154,6 +213,9 @@ export class SimulationRunner {
   private pace: Pace;
   private list: BodyList;
   private listVersion = 0;
+  /** The one of the core when `list` was read. */
+  private revision = 0;
+  private collisions: Collision[] = [];
   private epoch = 0;
   private serial = 0;
   private stopped = false;
@@ -168,6 +230,7 @@ export class SimulationRunner {
     this.pace = pace;
     this.simulation = buildSystem(core, this.memory, system);
     this.list = this.readList();
+    this.revision = core.geo_revision(this.simulation);
     post({ type: 'bodies', list: this.list });
   }
 
@@ -212,6 +275,7 @@ export class SimulationRunner {
       try {
         added = this.apply(changes);
         this.list = this.readList();
+        this.revision = this.core.geo_revision(this.simulation);
         this.keepChanges();
         this.post({ type: 'bodies', list: this.list });
       } catch (reason) {
@@ -248,6 +312,7 @@ export class SimulationRunner {
   }
 
   private sendState(received: ArrayBuffer, begin: number): void {
+    this.readCollisions();
     const { core, simulation, memory, list } = this;
     const { massive, small } = list;
     const length = STATE_VALUES * (massive.count + small.count);
@@ -268,6 +333,7 @@ export class SimulationRunner {
     }
     check(core.geo_calculate_totals(simulation, MASSIVE, memory.scratch));
     const total = (index: number) => memory.read(memory.scratch, index);
+    const collisions = this.collisions.splice(0);
     const physicsTime = performance.now() - begin;
 
     this.serial += 1;
@@ -283,11 +349,23 @@ export class SimulationRunner {
       momentum: [total(1), total(2), total(3)],
       angularMomentum: [total(4), total(5), total(6)],
       energy: total(7) + total(8),
+      collisions,
       buffersCreated: this.buffersCreated,
       buffer,
     };
     this.changed = false;
     this.post(message, [buffer]);
+  }
+
+  /** The impacts until this moment, which change the bodies. */
+  private readCollisions(): void {
+    const { core, simulation, memory } = this;
+    this.collisions = [...takeCollisions(core, memory, simulation)];
+    const revision = core.geo_revision(simulation);
+    if (revision === this.revision) return;
+    this.revision = revision;
+    this.list = this.readList();
+    this.post({ type: 'bodies', list: this.list });
   }
 
   private reportStop(status: number): void {
@@ -326,6 +404,7 @@ export class SimulationRunner {
     for (const { simulation } of this.saved.splice(index + 1)) this.unused.push(simulation);
     check(this.core.geo_copy(this.simulation, state.simulation));
     this.list = state.list;
+    this.revision = this.core.geo_revision(this.simulation);
     this.changed = state.changed;
   }
 
@@ -339,6 +418,10 @@ export class SimulationRunner {
       }
       if (change.type === 'traits') {
         setTraits(core, memory, simulation, change.firstId, change.traits);
+        continue;
+      }
+      if (change.type === 'matter') {
+        setMatter(core, memory, simulation, change.id, [change.matter]);
         continue;
       }
       memory.write(memory.scratch, toArray(change.body));
@@ -370,7 +453,22 @@ export class SimulationRunner {
     const radius = new Float64Array(count);
     memory.copyDoubles(core.geo_field(simulation, kind, FIELD.mass), count, mass, 0);
     memory.copyDoubles(core.geo_field(simulation, kind, FIELD.radius), count, radius, 0);
-    return { count, ids: memory.copyIntegers(core.geo_ids(simulation, kind), count), mass, radius };
+    const traits = core.geo_all_traits(simulation, kind);
+    const matter = core.geo_all_matter(simulation, kind);
+    const spin = new Float64Array(3 * count);
+    for (let i = 0; i < count; i += 1) {
+      memory.copyDoubles(matter + i * MATTER_BYTES, 3, spin, 3 * i);
+    }
+    return {
+      count,
+      ids: memory.copyIntegers(core.geo_ids(simulation, kind), count),
+      mass,
+      radius,
+      center: memory.readColumn(traits + 16, count, TRAITS_BYTES),
+      native: memory.readColumn(traits + 20, count, TRAITS_BYTES),
+      material: memory.readColumn(matter + 24, count, MATTER_BYTES),
+      spin,
+    };
   }
 }
 

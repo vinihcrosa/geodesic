@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 7
+#define GEO_INTERFACE_VERSION 8
 
 /* ---------------------------------------------------- units and constants */
 
@@ -39,6 +39,8 @@ extern "C" {
 /* Exact by definition (IAU 2012, resolution B2). */
 #define GEO_KILOMETERS_PER_AU 149597870.7
 #define GEO_SECONDS_PER_DAY 86400.0
+
+#define GEO_PI 3.14159265358979323846
 
 /* ----------------------------------------------------------------- types */
 
@@ -110,6 +112,25 @@ typedef struct {
     int32_t native; /* 1 for a body of the original system, which the user did not change */
 } geo_traits;
 
+/* What a body is made of. It decides how it breaks, bounces or absorbs another one. */
+typedef enum {
+    GEO_ROCK = 0,
+    GEO_CARBON = 1, /* dark rock with many holes, as in most asteroids */
+    GEO_METAL = 2,
+    GEO_ICE = 3,
+    GEO_GAS = 4,
+    GEO_PLASMA = 5, /* stars */
+} geo_material;
+
+#define GEO_MATERIAL_COUNT 6
+
+/* What matters in an impact, besides mass and radius. It does not change the trajectories. */
+typedef struct {
+    /* Angular momentum of the rotation, in solar mass * AU^2 / day. */
+    double spin[3];
+    geo_material material;
+} geo_matter;
+
 /*
  * Flattening of a massive body that rotates. It changes the attraction between that body and the
  * other massive ones: the terms J2 and J4 of its gravity field, with the usual sign, so J2 is
@@ -144,16 +165,54 @@ typedef enum {
     GEO_IGNORE_COLLISIONS = 0,
     /* The same, but every contact is reported. */
     GEO_REPORT_COLLISIONS = 1,
+    /* Bodies merge or bounce, and the result is reported. */
+    GEO_RESOLVE_COLLISIONS = 2,
 } geo_collision_mode;
 
-/* Two bodies that started to touch. The first one is massive if one of them is. */
+typedef enum {
+    /* They pass through each other, see GEO_REPORT_COLLISIONS. */
+    GEO_PASSED = 0,
+    /* One body stays. */
+    GEO_MERGED = 1,
+    /* Both separate, with less energy. */
+    GEO_BOUNCED = 2,
+    /* The same, when one passes over the side of the other one. */
+    GEO_GRAZED = 3,
+} geo_outcome;
+
+/*
+ * Two bodies that started to touch. The first one is massive if one of them is or, if the outcome
+ * is known, it is the heavier one, which always stays. Every value is from the moment before.
+ */
 typedef struct {
     double time;
     double position[3]; /* where the surfaces meet */
     double normal[3];   /* from the first body to the second one, with length one */
     double velocity[3]; /* of the second body relative to the first one, AU / day */
+    double masses[2];
+    double radii[2];
+    /*
+     * With visible sizes, bodies touch far from each other. These values belong to the moment when
+     * the real surfaces would touch.
+     */
+    double speed;        /* AU / day */
+    double escape_speed; /* of both bodies together */
+    double energy;       /* solar mass * AU^2 / day^2, relative to the center of mass */
     int32_t ids[2];
+    int32_t materials[2];
+    int32_t outcome; /* a geo_outcome */
 } geo_collision;
+
+/*
+ * What collisions took from the bodies of a simulation, so that nothing disappears without a trace.
+ * The bodies plus these values are conserved.
+ */
+typedef struct {
+    double mass;
+    double momentum[3];
+    double angular_momentum[3];
+    double collisions; /* how many were resolved */
+} geo_losses;
 
 /* Collisions that wait to be read. Later ones are not reported. */
 #define GEO_MAX_REPORTS 256
@@ -220,6 +279,14 @@ GEO_API geo_status geo_set_small_precision(geo_simulation *simulation, double pr
 GEO_API geo_status geo_set_collisions(geo_simulation *simulation, geo_collision_mode mode);
 
 /*
+ * A small body that grows over this mass in a collision becomes a massive one, with the same
+ * identifier. The default is zero: it never happens.
+ */
+GEO_API geo_status geo_set_mass_limit(geo_simulation *simulation, double mass);
+
+GEO_API geo_status geo_get_losses(const geo_simulation *simulation, geo_losses *losses);
+
+/*
  * Moves the oldest collisions until the current time to `collisions`, up to a maximum. Returns
  * their number, or an error.
  */
@@ -269,6 +336,15 @@ GEO_API geo_status geo_get_shape(const geo_simulation *simulation, int32_t id, g
 GEO_API geo_status geo_set_traits(geo_simulation *simulation, int32_t first_id, int32_t count,
                                   const geo_traits *traits);
 GEO_API geo_status geo_get_traits(const geo_simulation *simulation, int32_t id, geo_traits *traits);
+
+/* The same for the matter. New bodies are made of rock and do not rotate. */
+GEO_API geo_status geo_set_matter(geo_simulation *simulation, int32_t first_id, int32_t count,
+                                  const geo_matter *matter);
+GEO_API geo_status geo_get_matter(const geo_simulation *simulation, int32_t id, geo_matter *matter);
+
+/* Every value of a kind, in the order of geo_field and valid for the same time as geo_ids. */
+GEO_API const geo_traits *geo_all_traits(const geo_simulation *simulation, geo_kind kind);
+GEO_API const geo_matter *geo_all_matter(const geo_simulation *simulation, geo_kind kind);
 
 /* Number of bodies of one kind, or an error. */
 GEO_API int32_t geo_count(const geo_simulation *simulation, geo_kind kind);

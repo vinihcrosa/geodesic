@@ -32,6 +32,42 @@ export interface BodyTraits {
   readonly native: boolean;
 }
 
+/** What a body is made of. The order is the one of `geo_material` in the core. */
+export const MATERIALS = ['rock', 'carbon', 'metal', 'ice', 'gas', 'plasma'] as const;
+export type Material = (typeof MATERIALS)[number];
+
+/** What matters in an impact, besides mass and radius. */
+export interface BodyMatter {
+  readonly material: Material;
+  /** Angular momentum of the rotation, in solar mass * AU^2 / day. */
+  readonly spin: Triple;
+}
+
+/** Results of an impact, in the order of `geo_outcome` in the core. */
+export const OUTCOMES = ['passed', 'merged', 'bounced', 'grazed'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+/** An impact between two bodies, with their values before it. The first one stays. */
+export interface Collision {
+  /** In days. */
+  readonly time: number;
+  /** Where the surfaces touch, in AU, and the direction from the first body to the second one. */
+  readonly position: Triple;
+  readonly normal: Triple;
+  /** Velocity of the second body relative to the first one. */
+  readonly velocity: Triple;
+  readonly ids: readonly [number, number];
+  readonly masses: readonly [number, number];
+  readonly radii: readonly [number, number];
+  readonly materials: readonly [Material, Material];
+  /** When the real surfaces touch, and the escape speed of both bodies together. */
+  readonly speed: number;
+  readonly escapeSpeed: number;
+  /** Kinetic energy relative to the center of mass, in solar mass * AU^2 / day^2. */
+  readonly energy: number;
+  readonly outcome: Outcome;
+}
+
 /** Numbers that describe each small body in `SystemDescription.smallOrbits`. */
 export const ORBIT_VALUES = 8;
 
@@ -51,6 +87,12 @@ export interface SystemDescription {
    * on. The others collide with their real radii.
    */
   readonly traits?: readonly BodyTraits[] | undefined;
+  /** In the same order. The others are made of rock and do not rotate. */
+  readonly matter?: readonly BodyMatter[] | undefined;
+  /** Bodies that touch merge or bounce. Without it they pass through each other. */
+  readonly collisions?: boolean | undefined;
+  /** A small body that grows over this mass attracts the others. */
+  readonly massLimit?: number | undefined;
 }
 
 /** A change made by the user. Added bodies receive their identifier in the answer. */
@@ -58,6 +100,7 @@ export type BodyChange =
   | { type: 'add'; kind: 'massive' | 'small'; body: BodyValues }
   | { type: 'set'; id: number; body: BodyValues }
   | { type: 'traits'; firstId: number; traits: readonly BodyTraits[] }
+  | { type: 'matter'; id: number; matter: BodyMatter }
   | { type: 'remove'; id: number };
 
 /** How the worker advances. */
@@ -85,6 +128,13 @@ export interface BodyGroup {
   readonly ids: Int32Array<ArrayBuffer>;
   readonly mass: Float64Array<ArrayBuffer>;
   readonly radius: Float64Array<ArrayBuffer>;
+  /** See `BodyTraits`. */
+  readonly center: Int32Array<ArrayBuffer>;
+  readonly native: Int32Array<ArrayBuffer>;
+  /** Index in `MATERIALS`. */
+  readonly material: Int32Array<ArrayBuffer>;
+  /** See `BodyMatter`: three numbers for each body. */
+  readonly spin: Float64Array<ArrayBuffer>;
 }
 
 /** Messages received by the simulation worker. */
@@ -136,6 +186,8 @@ export interface StateMessage {
   momentum: Triple;
   /** Their angular momentum, in solar mass * AU^2 / day. */
   angularMomentum: Triple;
+  /** The impacts since the previous state, in the order of time. */
+  collisions: readonly Collision[];
   /** Buffers created since the simulation started. It stops growing in normal operation. */
   buffersCreated: number;
   /**
