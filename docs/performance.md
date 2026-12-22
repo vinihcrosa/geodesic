@@ -144,6 +144,21 @@ After the change to real stars (#23), the same journey gives 60.0 FPS in both mo
 
 The first image is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server. With the complete textures of the first world, the opening view downloads 5.4 MB. The limit is 25 MB, checked by `npm run check:site`.
 
+### Asteroid belt
+
+The solar system with 10,000 asteroids in "High" quality, one run of each case. "Journey" is the path of the table above. "Inside" goes from 40 to 1.3 radii of Vesta and back, with `--params=focus=asteroid-4`.
+
+| View | Mode | FPS | Frame median / p99 | GPU median / p99 | Main thread | Physics |
+|---|---|---|---|---|---|---|
+| Journey | WebGPU, capped | 60.0 | 16.7 / 16.8 | 6.0 / 9.3 | 3.2 | 0.3 |
+| Journey | WebGL 2, capped | 60.0 | 16.7 / 16.8 | 13.6 / 23.6 | 3.3 | 0.3 |
+| Journey | WebGPU, uncapped | 328 | 2.8 / 15.1 | 3.0 / 9.3 | 2.5 | 0.1 |
+| Journey | WebGL 2, uncapped | 131 | 6.5 / 27.6 | See above | 5.9 | 0.2 |
+| Inside | WebGPU, capped | 60.0 | 16.7 / 16.8 | 8.0 / 11.7 | 3.0 | 0.3 |
+| Inside | WebGL 2, capped | 60.0 | 16.7 / 16.8 | 13.5 / 18.8 | 3.3 | 0.4 |
+| Inside | WebGPU, uncapped | 406 | 2.3 / 8.2 | 2.8 / 3.9 | 2.0 | 0.1 |
+| Inside | WebGL 2, uncapped | 136 | 7.1 / 21.4 | See above | 6.6 | 0.2 |
+
 ### Asteroid prototype
 
 The Sun, eight planets, Pluto and 10,000 asteroids at 4 days per second.

@@ -1,8 +1,7 @@
 import { GRAVITY } from './core';
-import { readAny, type BodyReading } from './diagnostics';
+import type { BodyReading } from './diagnostics';
 import type { Triple } from './messages';
 import { findAnomaly, findEllipse, pointOnEllipse } from './orbit';
-import type { TimedState } from './timeline';
 
 /**
  * What is needed to draw an orbit, relative to the parent. The ellipse comes from the position and
@@ -20,21 +19,22 @@ const AXES = [0, 1, 2] as const;
 
 /**
  * Orbit of the center of mass of a body with everything that orbits it. `parents` has the index of
- * the parent of each body, the massive ones and then small ones, and `positions` their places at the moment on screen.
+ * the parent of each body and `positions` their places at the moment on screen. `read` gives a body in
+ * the newest state.
  */
 export function describeGroup(
-  state: TimedState,
+  read: (index: number) => BodyReading,
   parents: ArrayLike<number>,
   positions: ArrayLike<number>,
   index: number,
 ): OrbitState {
   const parentIndex = parents[index] ?? 0;
-  const parent = readAny(state, parentIndex);
+  const parent = read(parentIndex);
   const members: { i: number; body: BodyReading }[] = [];
   let total = 0;
   for (let i = 0; i < parents.length; i += 1) {
     if (i !== index && parents[i] !== index) continue;
-    const body = readAny(state, i);
+    const body = read(i);
     members.push({ i, body });
     total += body.mass;
   }
@@ -55,7 +55,8 @@ export function describeGroup(
 
 const point = new Float64Array(3);
 
-const turns: number[] = [];
+/** Reused for every orbit, because lists that grow in each frame would leave a lot of garbage. */
+let turns = new Float64Array(0);
 
 /**
  * Visits the points of an orbit, relative to the parent, from the opposite side of the body and
@@ -73,17 +74,19 @@ export function traceOrbit(
   if (!ellipse) return;
   const anomaly = findAnomaly(ellipse, shown);
   const near = eye ? findAnomaly(ellipse, eye) - anomaly : 0;
-  turns.length = 0;
+  const count = (eye ? 4 : 2) * segments + 1;
+  if (turns.length !== count) turns = new Float64Array(count);
   for (let i = -segments; i <= segments; i += 1) {
     const turn = Math.PI * Math.sign(i) * Math.abs(i / segments) ** 2.2;
-    turns.push(turn);
+    turns[i + segments] = turn;
     if (eye && i > -segments) {
       const other = near + turn;
-      turns.push(other - 2 * Math.PI * Math.round(other / (2 * Math.PI)));
+      turns[3 * segments + i] = other - 2 * Math.PI * Math.round(other / (2 * Math.PI));
     }
   }
-  if (eye) turns.sort((a, b) => a - b);
-  for (const turn of turns) {
+  if (eye) turns.sort();
+  for (let i = 0; i < count; i += 1) {
+    const turn = turns[i] ?? 0;
     pointOnEllipse(ellipse, anomaly + turn, point);
     visit(point[0] ?? 0, point[1] ?? 0, point[2] ?? 0, turn);
   }

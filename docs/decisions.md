@@ -209,3 +209,11 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternatives:** the Small Bodies Node has more detailed models, but its site does not accept automatic downloads. The decimation of Blender keeps overhanging rocks, but needs its own unfolding and gives visible changes between levels.
 
 **Cost:** what is under an overhanging rock is lost. Each body needs its own maps, up to 4.5 MB.
+
+## 17. One draw for each level of detail of the belt
+
+**Decision:** draw the belt with one instanced draw for each level of detail, whatever the shape, and all the distant asteroids as one group of points that always has every asteroid. JavaScript decides in each frame, in a loop over all of them.
+
+**Why:** the plan was one draw for each pair of shape and level, up to 150. With the shared grid of decision 15, five are enough. The loop takes about half a millisecond for 10,000 asteroids, so a compute shader, which WebGL 2 does not have, is not necessary.
+
+**Cost:** the shader of the vertices reads positions from a texture. Asteroids behind others are drawn, because nothing looks for hidden ones: they almost never cover each other.

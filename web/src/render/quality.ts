@@ -13,6 +13,8 @@ export interface QualitySettings {
   readonly segments: number;
   /** Samples of a texture seen from the side. */
   readonly anisotropy: number;
+  /** Edges of the triangles of asteroids, on average, in pixels. Larger ones need less triangles. */
+  readonly asteroidEdge: number;
   /** Uses the largest version of the textures. The next one needs a quarter of the memory. */
   readonly fullTextures: boolean;
 }
@@ -23,6 +25,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     samples: 0,
     segments: 128,
     anisotropy: 2,
+    asteroidEdge: 9,
     fullTextures: false,
   },
   medium: {
@@ -30,6 +33,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     samples: 4,
     segments: 256,
     anisotropy: 4,
+    asteroidEdge: 6,
     fullTextures: true,
   },
   high: {
@@ -37,6 +41,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     samples: 4,
     segments: 384,
     anisotropy: 8,
+    asteroidEdge: 5,
     fullTextures: true,
   },
   ultra: {
@@ -44,6 +49,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     samples: 4,
     segments: 384,
     anisotropy: 16,
+    asteroidEdge: 4,
     fullTextures: true,
   },
 };

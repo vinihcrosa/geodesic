@@ -41,6 +41,8 @@ export interface MeshOptions {
   readonly shapes: number;
   /** Most asteroids that can be drawn. */
   readonly capacity: number;
+  /** See `asteroidEdge` in quality.ts. */
+  readonly edge: number;
   readonly store: TextureStore;
   /** Position of the star relative to the camera, and its color. */
   readonly star: UniformNode<'vec3', Vector3>;
@@ -63,6 +65,8 @@ export class AsteroidMeshes {
   private maps: ShapeMaps;
   private state: 'empty' | 'loading' | 'ready' = 'empty';
   private disposed = false;
+  /** Draws every level once, without asteroids, because the first time reserves memory. */
+  private warm = false;
 
   constructor(options: MeshOptions) {
     this.options = options;
@@ -146,7 +150,7 @@ export class AsteroidMeshes {
     shape: number,
     color: Triple,
   ): void {
-    const { level: index, morph } = this.grid.detail(pixels);
+    const { level: index, morph } = this.grid.detail(pixels, this.options.edge);
     const level = this.levels[index];
     if (!level || level.count === this.options.capacity) return;
     const { array } = level.buffer;
@@ -172,13 +176,14 @@ export class AsteroidMeshes {
 
   finish(): void {
     for (const { mesh, buffer, count } of this.levels) {
-      mesh.visible = count > 0;
+      mesh.visible = count > 0 || (this.ready && !this.warm);
       mesh.geometry.instanceCount = count;
       if (count === 0) continue;
       buffer.clearUpdateRanges();
       buffer.addUpdateRange(0, count * VALUES);
       buffer.needsUpdate = true;
     }
+    if (this.ready) this.warm = true;
   }
 
   dispose(): void {

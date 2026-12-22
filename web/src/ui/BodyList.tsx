@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { bodyColor } from '../render/palette';
 import type { KnownBody } from '../sim/systems';
 
@@ -26,7 +26,8 @@ export function BodyList({
 }) {
   const [query, setQuery] = useState('');
   const panel = useRef<HTMLElement>(null);
-  const all = useMemo<Entry[]>(() => bodies.map((body, index) => ({ body, index })), [bodies]);
+  // The list has places without a body. See World.
+  const all: Entry[] = bodies.flatMap((body, index) => (body.id ? [{ body, index }] : []));
   const nameOf = (id: string | null) => bodies.find((body) => body.id === id)?.name ?? '';
 
   const words = query.trim().toLowerCase();
