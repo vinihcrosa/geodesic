@@ -31,7 +31,7 @@ import { CameraInput } from '../universe/input';
 import { lampsAt, temperatureOf } from '../universe/stars';
 import type { Triple } from '../sim/messages';
 import { formatDuration } from '../ui/format';
-import { World } from '../universe/world';
+import { FRAGMENTS, World } from '../universe/world';
 
 const DEGREE = Math.PI / 180;
 const HOUR = 1 / 24;
@@ -926,6 +926,16 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** An impact that starts with the page, written in its address. */
   let encounter =
     previous === null ? ENCOUNTERS.find(({ id }) => id === parameters.get('encounter')) : undefined;
+  /** The camera stays in front of an impact also in a benchmark. */
+  const watching = encounter !== undefined && chosen < 0;
+  if (encounter?.count !== undefined && parameters.has('count')) {
+    // A longer rain, as dense as the original one.
+    const count = Math.round(
+      numberParameter(parameters, 'count', encounter.count, 1, FRAGMENTS.total),
+    );
+    const spread = ((encounter.spread ?? 0) * count) / encounter.count;
+    encounter = { ...encounter, count, spread };
+  }
   if (encounter && chosen < 0) {
     const target = bodies.findIndex(({ id }) => id === encounter?.target);
     navigator.jump(
@@ -941,6 +951,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   let slow: number | undefined;
   /** For the checks in the browser. */
   let impacts = 0;
+  let [mostFragments, mostParticles] = [0, 0];
 
   const releaseImage = () => {
     window.removeEventListener('keydown', onKeyDown);
@@ -987,7 +998,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     },
     render(frame) {
       input.update(frame.delta);
-      if (frame.pathProgress !== null) followTour(frame.pathProgress);
+      if (frame.pathProgress !== null && !watching) followTour(frame.pathProgress);
       explorer.update(frame.delta);
       world.advance(frame.delta);
       if (encounter && world.state) {
@@ -1001,6 +1012,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         slow = undefined;
       }
       impacts += world.collisions.length;
+      mostFragments = Math.max(mostFragments, world.roster.fragments.size);
+      mostParticles = Math.max(mostParticles, impactScene.alive);
       layer.dataset['impacts'] = String(impacts);
       layer.dataset['fragments'] = String(world.roster.fragments.size);
       layer.dataset['particles'] = String(impactScene.alive);
@@ -1019,6 +1032,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       impactScene.finish();
     },
     takePhysicsTime: () => world.simulation.timeline.physicsTime,
+    details: () => ({ impacts, mostFragments, mostParticles }),
     suspend() {
       releaseImage();
       launcher.cancel();

@@ -155,6 +155,29 @@ try {
   await page.getByRole('button', { name: 'Geodesic, menu' }).click();
   const level = await page.locator('.scene-menu small[aria-live]').innerText();
   expect('on a very slow card, the automatic level goes down', level.includes('Medium'), level);
+
+  // The screen of the reference computer, where the full resolution is known to fit. A wrong
+  // measure of the graphics card would lower it without a reason.
+  for (const backend of ['webgpu', 'webgl']) {
+    const screen = await openPage({ width: 1512, height: 982, scale: 2 });
+    try {
+      await screen.page.goto(
+        `${server.url}?scene=system&encounter=giant-impact&title=0&backend=${backend}`,
+      );
+      await screen.page.waitForFunction(() => window.geodesicReady, null, { timeout: 30_000 });
+      await screen.page.waitForTimeout(6000);
+      const width = await screen.page.evaluate(
+        () => document.querySelector('.viewport canvas').width,
+      );
+      expect(
+        `an impact keeps every pixel of a large screen on ${backend}`,
+        width === 3024,
+        `${width} px`,
+      );
+    } finally {
+      await screen.browser.close();
+    }
+  }
 } finally {
   await browser.close();
   await server.close();

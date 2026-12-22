@@ -1088,7 +1088,7 @@ export class World {
       const back = direction === 'undo';
       const edit = this.edits[back ? this.applied - 1 : this.applied];
       if (!edit) return;
-      this.clock.pause();
+      this.clock.hold();
       await (back ? this.simulation.undo() : this.simulation.redo());
       this.applied += back ? -1 : 1;
       this.roster.members = back ? edit.before : edit.after;

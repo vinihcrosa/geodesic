@@ -70,7 +70,7 @@
       },
       "filter": {
         "include": {
-          "name": "reference|ias15|leapfrog|solar_system"
+          "name": "reference|ias15|leapfrog|solar_system|session"
         }
       }
     }

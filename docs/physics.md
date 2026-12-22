@@ -223,10 +223,13 @@ Another version of Geodesic can change an integrator. The initial state is then 
 | Mass and momentum in 10,000 random collisions | Relative error below 1e-12 | 2.7e-15 |
 | Angular momentum in the same collisions, with rotations | Relative error below 1e-12 | 4.4e-15 |
 | Mass and momentum of what stays, the fragments and the dust, in 600 impacts between planets | Relative error below 1e-12 | 2.4e-16 and 5.7e-13 |
+| Mass, momentum and angular momentum in a session of 20 years with 50,061 impacts | Relative error below 1e-12 | 5.8e-15, 2.3e-13 and 6.0e-13 |
 | Pericenter advance around a black hole | Within 0.1% of theory | Phase 6 |
 | Innermost stable orbit | Within 0.1% of `3 rs` | Phase 6 |
 
 Every pull request checks the limits that have a result. `npm run test:accuracy` runs all the checks, also the long ones, and prints the results. The Accuracy workflow of GitHub does the same on demand.
+
+**The long session** (`core/tests/test_session.c`) is the solar system with its moons, where asteroids rain on seven worlds five times a year and a body with a twentieth of the mass of the target arrives now and then. `npm run test:accuracy` runs three years of it. Small bodies attract nothing, so gravity alone changes the sum of the momentum. The test therefore adds what changes at each impact and what changes in the massive bodies between impacts. What is left is not in the collisions: with the same rains in 300 days instead of 12 years, the worst moment is 14 times smaller, as the precision of the clock is.
 
 ### Integrators alone
 

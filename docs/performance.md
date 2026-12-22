@@ -240,6 +240,29 @@ Without the limit of frames, one run of 8 seconds:
 
 The second 10,000 asteroids cost 0.2–0.4 ms of a WebGPU frame. Without the limit, WebGL 2 stopped once in each journey, for 0.54 and 0.31 s. It did not happen in the 18 capped runs, so the cause was not investigated.
 
+#### Results of Phase 4
+
+The version of #42, "High", 3024×1964, three capped runs of each case. The values are the lowest and the highest of the three. The impacts start with the page: `--params="encounter=giant-impact"`. The stress scene is a rain of 1,000 asteroids of 20 km on the Earth, without a pause: `--params="encounter=rain&count=1000"`.
+
+| Scene | Mode | FPS | GPU median | GPU p99 | Main thread median | Physics median |
+|---|---|---|---|---|---|---|
+| Journey, 10,000 asteroids | WebGPU | 60.0 | 5.2–5.6 | 9.6–10.2 | 2.9–3.2 | 0.2–0.3 |
+| Journey, 10,000 asteroids | WebGL 2 | 60.0 | 6.5–7.1 | 12.1–12.2 | 2.9–3.1 | 0.2–0.3 |
+| The Earth, close | WebGPU | 60.0 | 7.7–8.1 | 9.9–10.7 | 2.6–2.8 | 0.2–0.3 |
+| The Earth, close | WebGL 2 | 60.0 | 10.4–10.7 | 12.4–12.5 | 2.3–2.8 | 0.2–0.3 |
+| Giant impact | WebGPU | 60.0 | 5.3–6.6 | 10.2–11.6 | 3.1–3.2 | 0.3 |
+| Giant impact | WebGL 2 | 60.0 | 6.5–6.8 | 13.8–14.1 | 3.3 | 0.3–0.6 |
+| A planet is destroyed | WebGPU | 60.0 | 6.3–6.6 | 9.8–12.1 | 3.3–3.5 | 0.2–0.3 |
+| A planet is destroyed | WebGL 2 | 60.0 | 8.6–8.9 | 10.6–11.6 | 3.3–3.6 | 0.3 |
+| Stress, about 1,800 impacts in 28 s | WebGPU | 59.2–60.0 | 7.8–9.0 | 16.1–17.9 | 3.6–3.7 | 11.4–12.8 |
+| Stress, about 1,800 impacts in 28 s | WebGL 2 | 60.0 | 10.8–11.1 | 13.1–22.2 | 3.3 | 11.9–12.7 |
+
+- **The stress scene never freezes.** On the page as a user opens it, for 33 seconds with 2,400 impacts, the longest frame was 29 ms on WebGPU and 36 ms on WebGL 2, both while the scene started. In three earlier runs on each, next to other busy programs, the longest one was 96 ms.
+- Physics needs more time than a frame has, so simulated time goes at 2 to 3 hours per second instead of the 6 that the scene asks for. The page says so.
+- With 2,000 asteroids, more than the page can draw at the same time, the fixed resolution of the benchmark gives 58.0–59.2 FPS on WebGPU and 57.9–58.6 FPS on WebGL 2, with one frame of 67 ms on each. `count` therefore ends at 1,500.
+- An impact does not change the cost of the rest: the journey and the Earth are as fast as in Phase 3.
+- The first scene downloads 21.0 MB with its complete textures. The limit is 25 MB.
+
 ### Asteroid prototype
 
 This scene of Phase 0 was replaced by the belt in #33. Its measurements stay for comparison.
