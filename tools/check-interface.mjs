@@ -3,6 +3,7 @@
 //   - with the keyboard only: start, find a world, travel to it, change time, hide everything;
 //   - with the mouse only: the same journey;
 //   - the asteroid belt: search, data, real sizes with and without marks, and the guided path;
+//   - the clocks: two bodies next to the distant observer, one more, and one less;
 //   - every control can receive the focus, in a visible way;
 //   - a browser without WebGPU and WebGL 2 gets an explanation;
 //   - the panels, which change all the time, do not slow the scene down.
@@ -199,6 +200,45 @@ async function checkMouse() {
   }
 }
 
+async function checkClocks() {
+  const { browser, page } = await open('?scene=system&lesson=clocks');
+  try {
+    await ready(page);
+    const names = () => page.locator('.clocks h2').allTextContents();
+    await page.locator('.clocks').waitFor({ timeout: 5000 });
+    const shown = await names();
+    expect('the clocks say whose they are', shown.join() === 'Far away,Low clock,High clock');
+    const text = await page.locator('.clocks').textContent();
+    expect(
+      'and that the date belongs to a distant observer',
+      text.includes('the time of the simulation') && text.includes('someone far away'),
+    );
+    await page.waitForTimeout(8000);
+    // The same moment for all of them.
+    const minutes = await page.evaluate(() =>
+      [...document.querySelectorAll('.clocks strong')].map(({ textContent }) => {
+        const [large, small] = textContent.match(/\d+/g).map(Number);
+        return textContent.includes('h') ? 60 * large + small : large + small / 60;
+      }),
+    );
+    const [distant, low, high] = minutes;
+    expect(
+      'they go as slowly as the theory says',
+      Math.abs(low / distant - Math.sqrt(1 - 1.5 / 3.2)) < 0.002 &&
+        Math.abs(high / distant - Math.sqrt(1 - 1.5 / 9)) < 0.002,
+      minutes.map((value) => value.toFixed(1)).join(', '),
+    );
+    await page.getByRole('button', { name: 'Remove the clock of High clock' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.clocks h2').length === 2);
+    await page.getByRole('button', { name: 'High clock', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Show its clock' }).check();
+    await page.waitForFunction(() => document.querySelectorAll('.clocks h2').length === 3);
+    expect('a clock leaves and comes back', true, (await names()).join(', '));
+  } finally {
+    await browser.close();
+  }
+}
+
 async function checkUnsupported() {
   const { browser, page } = await open('', (page) =>
     page.addInitScript(() => {
@@ -268,7 +308,13 @@ async function checkCost() {
 }
 
 try {
-  await Promise.all([checkKeyboard(), checkMouse(), checkBelt(), checkUnsupported()]);
+  await Promise.all([
+    checkKeyboard(),
+    checkMouse(),
+    checkBelt(),
+    checkClocks(),
+    checkUnsupported(),
+  ]);
   // Alone, because it measures time.
   await checkCost();
 } finally {

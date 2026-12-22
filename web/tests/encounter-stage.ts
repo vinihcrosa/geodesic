@@ -1,13 +1,19 @@
 import { readFile } from 'node:fs/promises';
 import { vi } from 'vitest';
 import type { Collision } from '../src/sim/messages';
+import type { KnownBody } from '../src/sim/systems';
 import { ENCOUNTERS, arrange } from '../src/universe/encounters';
 import type { SavedScene } from '../src/universe/saved-scene';
 import { World } from '../src/universe/world';
 import { FRAME, ManualWorker, defined, loadCoreFile } from './helpers';
 
-/** The solar system with a small belt, or a saved scene, in a worker that the test controls. */
-export async function openWorld(speed: number, saved?: SavedScene, patient = false) {
+/** The solar system with a small belt, a saved scene or some bodies, in a worker that the test controls. */
+export async function openWorld(
+  speed: number,
+  saved?: SavedScene,
+  patient = false,
+  bodies?: readonly KnownBody[],
+) {
   const worker = new ManualWorker(await loadCoreFile());
   worker.patient = saved !== undefined || patient;
   vi.stubGlobal(
@@ -23,7 +29,8 @@ export async function openWorld(speed: number, saved?: SavedScene, patient = fal
   const world = await World.start({
     speed,
     mode: 'cinematic',
-    asteroids: 60,
+    asteroids: bodies ? 0 : 60,
+    bodies,
     saved,
     onProblem: (message) => {
       throw new Error(message);

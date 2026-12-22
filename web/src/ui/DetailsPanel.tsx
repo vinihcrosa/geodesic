@@ -127,6 +127,9 @@ export function DetailsPanel({
           </p>
         </>
       )}
+      {body && explorer.canHaveClock(focus) && (
+        <ClockSwitch key={`clock ${body.id}`} explorer={explorer} index={focus} />
+      )}
       {body && explorer.workshop.canEdit(focus) && (
         <p className="actions pair">
           <button type="button" className="primary" title="Edit (E)" onClick={onEdit}>
@@ -138,6 +141,28 @@ export function DetailsPanel({
         </p>
       )}
     </aside>
+  );
+}
+
+/** Shows the clock of the body next to the one of the simulation. */
+function ClockSwitch({ explorer, index }: { explorer: Explorer; index: number }) {
+  const [shown, setShown] = useState(() => explorer.hasClock(index));
+  useEffect(() => {
+    const timer = setInterval(() => setShown(explorer.hasClock(index)), REFRESH);
+    return () => clearInterval(timer);
+  }, [explorer, index]);
+  return (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={shown}
+        onChange={({ target }) => {
+          if (target.checked !== explorer.hasClock(index)) explorer.toggleClock(index);
+          setShown(target.checked);
+        }}
+      />
+      Show its clock
+    </label>
   );
 }
 

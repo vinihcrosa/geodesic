@@ -10,6 +10,7 @@ import { BodyGallery } from './BodyGallery';
 import { BodyList } from './BodyList';
 import { GravityBar, GravityLegend } from './GravityBar';
 import { LaunchPanel } from './LaunchPanel';
+import { ClocksPanel } from './ClocksPanel';
 import { DetailsPanel } from './DetailsPanel';
 import { QualitySwitch, type QualityControl } from './QualitySwitch';
 import { ScaleSwitch } from './ScaleSwitch';
@@ -391,6 +392,7 @@ export function ExplorerView({
           onRemove={remove}
         />
       )}
+      <ClocksPanel explorer={explorer} clock={clock} />
       {views && <GravityBar controls={gravity} onChange={refreshGravity} />}
       {message && (
         <p className="message panel" role="alert">

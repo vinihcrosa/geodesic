@@ -8,6 +8,7 @@ import type { Captured } from './captures';
 import type { Lesson } from './lessons';
 import type { GravityControls } from './gravity-controls';
 import { Launcher } from './launcher';
+import type { BodyClock } from './local-clocks';
 import { Workshop } from './workshop';
 import { readScene, writeScene, type SavedScene } from './saved-scene';
 import { ROOM, type World } from './world';
@@ -158,6 +159,32 @@ export class Explorer {
   /** What a black hole captured, or null when it was nothing. */
   captured(index: number): Captured | null {
     return this.world.captures.of(this.world.roster.ids[index] ?? 0);
+  }
+
+  /** The clocks that travel with some bodies. */
+  get clocks(): readonly BodyClock[] {
+    return this.world.clocks.list;
+  }
+
+  /** True for the bodies that can have a clock. The one of a black hole would mean nothing. */
+  canHaveClock(index: number): boolean {
+    const { ids } = this.world.roster;
+    return (ids[index] ?? 0) !== 0 && this.bodies[index]?.kind !== 'black-hole';
+  }
+
+  hasClock(index: number): boolean {
+    return this.world.clocks.has(this.world.roster.ids[index] ?? 0);
+  }
+
+  /** Gives a clock to a body, or takes it away. */
+  toggleClock(index: number): void {
+    const id = this.world.roster.ids[index] ?? 0;
+    if (this.hasClock(index)) this.world.clocks.remove(id);
+    else if (this.canHaveClock(index)) this.world.clocks.add(id, this.bodies[index]?.name ?? '');
+  }
+
+  removeClock(id: number): void {
+    this.world.clocks.remove(id);
   }
 
   /** Index of the heaviest body, in the center of the system. */

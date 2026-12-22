@@ -31,7 +31,9 @@ const UNITS = [
   { days: 1 / 24, one: 'hour', many: 'hours' },
   { days: 1 / 1440, one: 'minute', many: 'minutes' },
   { days: 1 / 86_400, one: 'second', many: 'seconds' },
-  { days: 1 / 86_400_000, one: 'millisecond', many: 'milliseconds' },
+  { days: 1 / 86_400e3, one: 'millisecond', many: 'milliseconds' },
+  { days: 1 / 86_400e6, one: 'microsecond', many: 'microseconds' },
+  { days: 1 / 86_400e9, one: 'nanosecond', many: 'nanoseconds' },
 ] as const;
 
 /** A duration in its largest unit, with three digits: "4 days", "1.25 years". */
@@ -39,9 +41,29 @@ export function formatDuration(days: number): string {
   // A value slightly below a unit, such as 0.99996 days, belongs to that unit.
   // Nothing is a duration too, and has seconds.
   const found = UNITS.find((unit) => days >= unit.days * 0.9995);
-  const { days: size, one, many } = found ?? UNITS[days > 0 ? 5 : 4];
+  const { days: size, one, many } = found ?? UNITS[days > 0 ? 7 : 4];
   const value = Number((days / size).toPrecision(3));
   return `${value.toLocaleString('en')} ${value === 1 ? one : many}`;
+}
+
+/**
+ * What a clock measured, in the two units that suit the longest of the times next to it:
+ * "24 min 05 s", "3 h 24 min", "12 d 07 h" or "3.214 years".
+ */
+export function formatElapsed(days: number, longest: number): string {
+  if (longest >= 365.25) {
+    const years = days / 365.25;
+    return `${years.toLocaleString('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} years`;
+  }
+  const [size, large, small, parts] =
+    longest >= 1
+      ? ([1, 'd', 'h', 24] as const)
+      : longest >= 1 / 24
+        ? ([1 / 24, 'h', 'min', 60] as const)
+        : ([1 / 1440, 'min', 's', 60] as const);
+  // A little more, so that an exact value is not one unit less.
+  const total = Math.floor((days / size) * parts + 1e-6);
+  return `${Math.floor(total / parts)} ${large} ${String(total % parts).padStart(2, '0')} ${small}`;
 }
 
 const KILOMETERS_PER_AU = 149_597_870.7;

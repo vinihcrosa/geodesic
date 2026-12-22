@@ -6,6 +6,7 @@ import {
   INCOMPLETE,
   MASSIVE,
   MATTER_BYTES,
+  MAX_CLOCKS,
   MAX_REPORTS,
   SMALL,
   TRAITS_BYTES,
@@ -37,8 +38,10 @@ import {
   applySettings,
   check,
   isSnapshot,
+  readClocks,
   readSnapshot,
   settingsOf,
+  writeClock,
   writeSnapshot,
   type Snapshot,
 } from './snapshot';
@@ -397,6 +400,7 @@ export class SimulationRunner {
       energy: total(7) + total(8),
       warnings: check(core.geo_check_validity(simulation)),
       collisions,
+      clocks: readClocks(core, memory, simulation),
       buffersCreated: this.buffersCreated,
       buffer,
     };
@@ -535,6 +539,10 @@ export class SimulationRunner {
         setMatter(core, memory, simulation, change.id, [change.matter]);
         continue;
       }
+      if (change.type === 'clocks') {
+        this.setClocks(change.ids, change.keep);
+        continue;
+      }
       if (change.type === 'kind') {
         check(core.geo_set_kind(simulation, change.id, KINDS[change.kind]));
         continue;
@@ -553,6 +561,21 @@ export class SimulationRunner {
       }
     }
     return added;
+  }
+
+  /** See the `clocks` change. */
+  private setClocks(ids: readonly number[], keep: boolean): void {
+    const { core, simulation, memory } = this;
+    const time = core.geo_time(simulation);
+    const old = keep ? readClocks(core, memory, simulation) : [];
+    const clocks = [...new Set(ids)].map(
+      (id) => old.find((clock) => clock.id === id) ?? { id, since: time, until: time, delay: 0 },
+    );
+    if (clocks.length > MAX_CLOCKS) throw new Error(`There are only ${MAX_CLOCKS} clocks`);
+    for (let place = 0; place < MAX_CLOCKS; place += 1) {
+      const clock = clocks[place] ?? { id: 0, since: time, until: time, delay: 0 };
+      writeClock(core, memory, simulation, { ...clock, place });
+    }
   }
 
   private readList(): BodyList {

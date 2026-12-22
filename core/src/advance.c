@@ -1,4 +1,5 @@
 /* Coordinates the integrators and the time that the public interface shows. */
+#include "clock.h"
 #include "memory.h"
 #include "resolve.h"
 #include "simulation.h"
@@ -255,6 +256,7 @@ static void resolve_next(geo_simulation *s) {
     for (int32_t k = 0; k < 2; ++k) {
         ids[k] = s->sets[c->bodies[k].kind].ids[c->bodies[k].index];
     }
+    follow_clocks(s, fmax(c->time, s->time));
     set_time(s, fmax(c->time, s->time));
     remove_contacts(&s->contacts, 1);
     update_all_fields(s);
@@ -285,14 +287,18 @@ geo_status geo_advance(geo_simulation *s, double time, int32_t max_work) {
         } else if (impact) {
             resolve_next(s);
         } else {
+            /* The next step replaces the last one, where the clocks read how the bodies moved. */
+            follow_clocks(s, valid);
             status = work_once(s);
         }
         if (status != GEO_OK) {
+            follow_clocks(s, valid_time(s));
             set_time(s, valid_time(s));
             report_contacts(s);
             return status;
         }
     }
+    follow_clocks(s, time);
     set_time(s, time);
     report_contacts(s);
     return GEO_OK;

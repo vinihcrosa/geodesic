@@ -19,6 +19,8 @@ export interface Lesson {
   readonly azimuth: number;
   readonly elevation: number;
   readonly distance: number;
+  /** Names of the bodies whose clocks are visible. */
+  readonly clocks?: readonly string[];
 }
 
 export function createLessonBody(

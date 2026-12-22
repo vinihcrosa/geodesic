@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 15
+#define GEO_INTERFACE_VERSION 16
 
 /* ---------------------------------------------------- units and constants */
 
@@ -457,6 +457,34 @@ typedef enum {
 
 /* The warnings of the current state, or an error. */
 GEO_API int32_t geo_check_validity(geo_simulation *simulation);
+
+/* Clocks that a simulation can follow at the same time. */
+#define GEO_MAX_CLOCKS 4
+
+/*
+ * A clock that travels with a body. The time of the simulation is the one of a distant observer at
+ * rest, and this clock is `delay` days behind it since the moment `since`. It has no effect on the
+ * bodies.
+ */
+typedef struct {
+    double since;
+    /* The current time or, if the body does not exist anymore, when it disappeared. The clock has
+     * measured until - since - delay. */
+    double until;
+    double delay;
+    /* How fast it goes now, compared with the distant one. Zero if the body does not exist. */
+    double rate;
+    int32_t id;      /* of the body, or zero without a clock */
+    int32_t running; /* zero after the body disappears, for example in a black hole */
+} geo_clock;
+
+/*
+ * Follows a body with the clock at a place from 0 to GEO_MAX_CLOCKS - 1, or stops with the
+ * identifier 0. A new clock has the current time in `since` and no delay. `until` only counts if
+ * the body does not exist, and `rate` and `running` never do.
+ */
+GEO_API geo_status geo_set_clock(geo_simulation *simulation, int32_t slot, const geo_clock *clock);
+GEO_API geo_status geo_get_clock(geo_simulation *simulation, int32_t slot, geo_clock *clock);
 
 /* Every value of a kind, in the order of geo_field and valid for the same time as geo_ids. */
 GEO_API const geo_traits *geo_all_traits(const geo_simulation *simulation, geo_kind kind);

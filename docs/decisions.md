@@ -444,3 +444,17 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternative rejected:** to draw the hole with its real size. From any distance where the rest is visible, it would be less than a pixel.
 
 **Cost:** something that passes within 1 AU of a small hole is drawn up to a fraction of an AU away from its real place. Around a hole of 4.3 million Suns or more, everything is real.
+
+## 33. Clocks are compared from a common start, and the distant one is always there
+
+**Decision:** the page shows the clock of the simulation, named "Far away", next to the clocks of up to three bodies. Adding a body starts all of them again together.
+
+**Why:**
+
+- One clock alone says nothing. What people can understand is the difference, and it is only visible between clocks that started at the same moment.
+- The date of the simulation looks like an absolute time. Next to the others, with its own name, it is one more clock: the one of somebody far away and at rest.
+- The slow clock is drawn with the hand of the distant one behind it. The area between both is the time that it lost.
+
+**Where it is calculated:** in the core, and not in the page. A body can go around a hole several times between two images, so the speeds that the page receives are not enough for the sum.
+
+**Left out:** what each observer would see. Light needs time to arrive and changes its color, which belongs to the images of Phase 7.

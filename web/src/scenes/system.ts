@@ -122,7 +122,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** Place of each body in the lists, which stays the same while the body exists. */
   const slots = bodies.map((_, i) => i);
   const explorer = new Explorer(world);
-  if (lesson && previous === null) explorer.lesson = lesson;
+  if (lesson && previous === null) {
+    explorer.lesson = lesson;
+    for (const name of lesson.clocks ?? []) {
+      explorer.toggleClock(bodies.findIndex((body) => body.name === name));
+    }
+  }
   // The world on screen continues until the other one is complete.
   explorer.replace = async (saved) => {
     const next = await World.start({ ...choices, saved });

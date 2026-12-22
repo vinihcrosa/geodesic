@@ -61,6 +61,28 @@ export interface BodyMatter {
 export const WARNINGS = ['comparable-holes', 'heavy-companion', 'too-fast'] as const;
 export type Warning = (typeof WARNINGS)[number];
 
+/** A clock that travels with a body, see `geo_clock` in the core. Times are in days. */
+export interface LocalClock {
+  /** From 0 to `MAX_CLOCKS - 1`. */
+  readonly place: number;
+  /** Identifier of the body. */
+  readonly id: number;
+  /** Time of the simulation, which is the one of a distant observer, when the clock started. */
+  readonly since: number;
+  /** The current one, or the one when the body disappeared. */
+  readonly until: number;
+  /** How far the clock is behind the distant one since it started. */
+  readonly delay: number;
+}
+
+/** A clock at one moment. */
+export interface ClockReading extends LocalClock {
+  /** How fast it goes compared with the distant one, from 0 to 1. */
+  readonly rate: number;
+  /** False after the body disappeared. */
+  readonly running: boolean;
+}
+
 /** Results of an impact, in the order of `geo_outcome` in the core. */
 export const OUTCOMES = [
   'passed',
@@ -158,7 +180,16 @@ export type BodyChange =
       powers: Float64Array<ArrayBuffer>;
     }
   | { type: 'matter'; id: number; matter: BodyMatter }
-  | { type: 'remove'; id: number };
+  | { type: 'remove'; id: number }
+  | {
+      /**
+       * Gives a new clock to some bodies, all of them with the current time, and takes the other
+       * clocks away. With `keep`, the bodies that had one go on with it.
+       */
+      type: 'clocks';
+      ids: readonly number[];
+      keep: boolean;
+    };
 
 /** Edits that can be undone. The oldest ones are forgotten. */
 export const HISTORY_LENGTH = 12;
@@ -310,6 +341,7 @@ export interface StateMessage {
   warnings: number;
   /** The impacts since the previous state, in the order of time. */
   collisions: readonly Collision[];
+  clocks: readonly ClockReading[];
   /** Buffers created since the simulation started. It stops growing in normal operation. */
   buffersCreated: number;
   /**
