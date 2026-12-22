@@ -22,6 +22,7 @@ The files `<body>.ktx2`, `<body>-far.ktx2` and `<body>-normal.ktx2` in `web/publ
 | `sss_mars.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `8k_mars.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Mars |
 | `sss_jupiter.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `8k_jupiter.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Jupiter |
 | `sss_saturn.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `8k_saturn.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Saturn |
+| `sss_ring.png` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `8k_saturn_ring_alpha.png` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Rings of Saturn, in `saturn-rings.bin` |
 | `sss_uranus.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `2k_uranus.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Uranus |
 | `sss_neptune.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `2k_neptune.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Neptune |
 | `sss_clouds.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/), INOVE, file `8k_earth_clouds.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Clouds of the Earth |
@@ -54,6 +55,7 @@ Data and formulas, without copied code or files:
 | IAS15 integrator, in `core/src/ias15.c` | Rein and Spiegel, [MNRAS 446, 1424 (2015)](https://arxiv.org/abs/1409.4779), and Pham, Rein and Spiegel, [Open Journal of Astrophysics 7 (2024)](https://arxiv.org/abs/2401.02849). Written from the papers, without code from REBOUND |
 | Color of black bodies, in `web/src/render/blackbody.ts` | Fit of the CIE 1931 functions by Wyman, Sloan and Shirley (2013) |
 | Amount of air along a path, in `web/src/render/bodies/atmosphere.ts` | Approximation of the Chapman function by Christian Schüler, GPU Pro 3 (2012). Written from the formula |
+| Size of the rings of Jupiter, Uranus and Neptune (their brightness is adjusted by hand), in `web/src/render/bodies/rings.ts` | [Planetary ring fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html), NASA Space Science Data Coordinated Archive |
 | Random numbers | PCG (O'Neill) and mulberry32 (Ettinger) algorithms |
 
 Libraries installed by npm, such as Three.js and React, keep their licenses in their packages.

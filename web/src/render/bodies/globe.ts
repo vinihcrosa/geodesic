@@ -33,6 +33,7 @@ import { appearanceOf, type Appearance } from './appearance';
 import { Atmosphere, starThroughAir } from './atmosphere';
 import { Clouds, CLOUD_HEIGHT } from './clouds';
 import { MAX_SHADOWS, starVisibility } from './light';
+import { RingProfile, Rings } from './rings';
 import { createMap, locateOnMap, type MapNode } from './sphere-map';
 import { flatTexture, type TextureStore } from './textures';
 
@@ -84,11 +85,12 @@ export interface Illumination {
   readonly shadows: readonly Vector4[];
 }
 
-/** Small textures of a body. Only the Earth has clouds and city lights. */
+/** Small textures of a body, and its rings. Only the Earth has clouds and city lights. */
 export interface FarMaps {
   readonly color: Texture;
   readonly clouds?: Texture;
   readonly lights?: Texture;
+  readonly rings?: RingProfile;
 }
 
 /** A planet or moon: its surface, with textures that arrive as the camera approaches. */
@@ -102,6 +104,9 @@ export class Globe {
   private readonly air: Air | null;
   private readonly atmosphere: Atmosphere | null;
   private readonly clouds: Clouds | null;
+  private readonly profile: RingProfile | null;
+  private readonly rings: Rings | null;
+  private readonly pole = uniform(new Vector3(0, 0, 1));
   /** Every map, with the texture used from far away and the name of the complete one. */
   private readonly maps: { readonly name: string; readonly node: MapNode; readonly far: Texture }[];
   private readonly color: MapNode;
@@ -116,6 +121,7 @@ export class Globe {
   private readonly starColor = uniform(new Vector3(1, 1, 1));
   private readonly starSize = uniform(0.005);
   private readonly shadows = Array.from({ length: MAX_SHADOWS }, () => new Vector4());
+  private readonly shadowNodes = uniformArray<'vec4'>(this.shadows, 'vec4');
   private readonly shadowCount = uniform(0, 'int');
   private readonly matrix = new Matrix4();
   private detail: 'far' | 'loading' | 'near' = 'far';
@@ -145,6 +151,7 @@ export class Globe {
     this.slope = this.look.relief ? map('-normal', this.flat) : createMap(this.flat);
     if (far.clouds) this.cover = map('-clouds', far.clouds);
     if (far.lights) this.cities = map('-lights', far.lights);
+    this.profile = far.rings ?? null;
     this.material.colorNode = this.shade();
     this.mesh = new Mesh(spheres.for(0), this.material);
     this.mesh.matrixAutoUpdate = false;
@@ -155,7 +162,21 @@ export class Globe {
       this.air &&
       this.cover &&
       new Clouds(this.cover, noise, this.air, small, LIGHT, this.starInside, this.starColor);
-    for (const layer of [this.clouds, this.atmosphere]) if (layer) this.mesh.add(layer.mesh);
+    this.rings =
+      this.profile &&
+      new Rings(this.profile, {
+        brightness: LIGHT,
+        direction: this.starInside,
+        position: this.star,
+        size: this.starSize,
+        color: this.starColor,
+        pole: this.pole,
+        moons: this.shadowNodes,
+        moonCount: this.shadowCount,
+      });
+    for (const layer of [this.clouds, this.atmosphere, this.rings]) {
+      if (layer) this.mesh.add(layer.mesh);
+    }
   }
 
   /**
@@ -173,6 +194,11 @@ export class Globe {
     this.mesh.matrix.copy(this.matrix);
     this.mesh.matrixWorldNeedsUpdate = true;
     this.size = size;
+    this.pole.value.set(axes[first + 6] ?? 0, axes[first + 7] ?? 0, axes[first + 8] ?? 0);
+    const [x, y, z] = center;
+    const { value: pole } = this.pole;
+    const height = (pole.x * x + pole.y * y + pole.z * z) / Math.hypot(x, y, z);
+    this.rings?.place(height, size);
   }
 
   illuminate({ star, color, starSize, shadows }: Illumination): void {
@@ -205,6 +231,7 @@ export class Globe {
   dispose(): void {
     this.atmosphere?.dispose();
     this.clouds?.dispose();
+    this.rings?.dispose();
     this.material.dispose();
     this.flat.dispose();
   }
@@ -226,8 +253,7 @@ export class Globe {
   }
 
   private shade() {
-    const { look, air, cover, cities } = this;
-    const spheres = uniformArray<'vec4'>(this.shadows, 'vec4');
+    const { look, air, cover, cities, profile } = this;
     return Fn(() => {
       const direction = varying(positionGeometry).normalize().toVar();
       const point = locateOnMap(direction);
@@ -271,7 +297,7 @@ export class Globe {
         positionWorld,
         toStar,
         this.starSize,
-        spheres,
+        this.shadowNodes,
         this.shadowCount,
       );
       const light = this.starColor
@@ -282,6 +308,7 @@ export class Globe {
             .mul(LIGHT * look.brightness),
         )
         .toVar();
+      if (profile) light.mulAssign(profile.lightThrough(direction, this.starInside, this.starSize));
       if (!air) return albedo.mul(light.add(NIGHT));
 
       // Under the air, the light is redder at sunset, and part of it comes from the whole sky.
@@ -351,7 +378,10 @@ export class Globes {
       ids.map(async (id): Promise<FarMaps | null> => {
         if (id === null) return null;
         const load = (name: string) => store.load(`bodies/${id}${name}-far`);
-        if (id !== 'earth') return { color: await load('') };
+        if (id !== 'earth') {
+          const [color, rings] = await Promise.all([load(''), RingProfile.load(id)]);
+          return rings ? { color, rings } : { color };
+        }
         const [color, clouds, lights] = await Promise.all(
           ['', '-clouds', '-lights'].map(load) as [
             Promise<Texture>,

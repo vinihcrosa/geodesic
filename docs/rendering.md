@@ -59,6 +59,8 @@ The code is in `web/src/render/bodies/`, and `web/src/scenes/system.ts` places t
 
 **Earth.** Clouds (`clouds.ts`) are a separate layer, lit through the air, with shade between them and shadows on the ground. The sea reflects the Sun. City lights appear where the Sun is more than about one degree below the horizon.
 
+**Rings.** `rings.ts` draws the rings of the four giant planets as a flat disk. A profile of 4096 points has the color and the part of the light that they stop at each distance from the planet. The light of each pixel is the one scattered once by a layer of particles, so thick rings are bright on the side of the Sun and dark on the other, where thin rings shine. Ice sends light back to the Sun, and the dust of Jupiter and Neptune sends it forward, so those rings are clear only against the light. The planet and its moons cast shadows on the rings, and the rings on the planet, all of them calculated from the position of the Sun. Seen from the edge, the rings fade when they are thinner than a pixel, so they do not flicker.
+
 Approximations:
 
 - Air is about three times taller than the real one, to be visible from space, and has half of the real amount of gas on the Earth, so that the ground stays clear. Light that is reflected several times is an estimate.
@@ -69,6 +71,9 @@ Approximations:
 - Areas without photographs, mainly on Pluto, Charon and Triton, are filled with invented ground. The surfaces of the five moons of Uranus are completely invented.
 - Moons look exactly at their planet. The real ones oscillate, the Moon by up to 8 degrees.
 - A body never turns faster than 1.6 radians per second on the page. When time is faster than that, the visible rotation is slower than the real one, and later returns to it.
+- When the Sun is close to the plane of the rings, as at Saturn in 2026, the real rings are almost dark and their shadow is a black line. Here both follow the square root of the height of the Sun, which keeps the rings bright and their gaps visible in the shadow.
+- The narrow rings of Uranus, of 2 to 100 km, are at least 150 km wide, and the faint rings of Jupiter and Neptune are brighter than the real ones. The arcs of Neptune, the F ring and the wide faint rings of Saturn are missing.
+- From very close, the rings of Saturn show ringlets that are finer than the map. They are invented.
 - Clouds do not move by themselves on Venus and the giant planets, and winds are not represented.
 
 ## Stars

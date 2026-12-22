@@ -9,6 +9,7 @@ is `basisu`, version 2.50 (https://github.com/BinomialLLC/basis_universal), whic
 Every output is an equirectangular map with the north up and the prime meridian in the center:
 
 - `<body>.ktx2` and `<body>-far.ktx2`: color, in the full size and with 1024 x 512 pixels;
+- `saturn-rings.bin`: see `rings`;
 - `<body>-normal.ktx2`: slope of the ground towards the east (red) and the north (green).
 
 Color is ETC1S, which is several times smaller. Slopes are UASTC, because their channels are
@@ -493,6 +494,20 @@ RELIEF = {
 }
 
 
+def rings(source, output):
+    """Color and opacity of the rings of Saturn from 74,500 to 137,000 km, as 4096 x 4 bytes."""
+    data = np.asarray(Image.open(source + "sss_ring.png").convert("RGBA"), np.float32)[250] / 255
+    # The rings start at the pixel 505 of the source, and the A ring ends at 7,930.
+    radius = np.linspace(74500, 137000, 4096)
+    pixel = np.interp(radius, [74500, 136775, 137500], [505, 7930, 8020])
+    bright, opaque = (np.interp(pixel, np.arange(len(data)), v) for v in (gray(data[:, :3]), data[:, 3]))
+    # The color of the thin parts of the source is not reliable. Thick rings are more yellow.
+    tint = np.stack([np.interp(opaque, [0.2, 0.9], c) for c in ((0.88, 1.0), (0.8, 0.86), (0.7, 0.64))], -1)
+    color = np.clip(bright[:, None] / 0.55, 0, 1) * tint * (radius < 136900)[:, None]
+    pixels = np.concatenate([color, opaque[:, None]], -1)
+    (np.clip(pixels, 0, 1) * 255 + 0.5).astype(np.uint8).tofile(os.path.join(output, "saturn-rings.bin"))
+
+
 def process(task):
     kind, name, source, output = task
     if kind == "relief":
@@ -515,6 +530,8 @@ def process(task):
 if __name__ == "__main__":
     source, output, *names = sys.argv[1:]
     os.makedirs(output, exist_ok=True)
+    if not names or "rings" in names:
+        rings(source + "/", output)
     kinds = os.environ.get("KINDS", "color,relief").split(",")
     tasks = [("relief", n) for n in RELIEF if "relief" in kinds] + [("color", n) for n in COLOR if "color" in kinds]
     tasks = [(kind, n, source + "/", output) for kind, n in tasks if not names or n in names]

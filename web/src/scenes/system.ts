@@ -349,13 +349,15 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     // The first view can be written in the page address, with the distance in radii of the body.
     if (chosen >= 0) {
       started = true;
+      const given = (name: string, low: number, high: number, unit = 1) =>
+        parameters.has(name) ? numberParameter(parameters, name, 0, low, high) * unit : undefined;
       navigator.jump(
         chosen,
         world.viewOf(
           chosen,
-          numberParameter(parameters, 'distance', 4.4, 1, 1e7),
-          numberParameter(parameters, 'phase', 48, -360, 360) * DEGREE,
-          numberParameter(parameters, 'elevation', 11, -89, 89) * DEGREE,
+          given('distance', 1, 1e7),
+          given('phase', -360, 360, DEGREE),
+          given('elevation', -89, 89, DEGREE),
         ),
       );
     }
