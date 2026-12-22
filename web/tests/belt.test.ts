@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest';
 import { LARGEST_BELT } from '../src/sim/belt';
-import { CoreMemory, FIELD, MASSIVE, SMALL } from '../src/sim/core';
+import { CoreMemory, FIELD, MASSIVE, SMALL, type Kind } from '../src/sim/core';
 import { ORBIT_VALUES } from '../src/sim/messages';
 import { buildSystem } from '../src/sim/runner';
-import { describeSystem, solarSystem } from '../src/sim/systems';
+import { describeSystem, solarSystem, visitedAsteroids, visitedOrbits } from '../src/sim/systems';
 import { defined, loadCoreFile, readBelt } from './helpers';
 import reference from './reference/asteroids.json';
+import visited from './reference/visited-asteroids.json';
 
 test('ten known asteroids are where JPL Horizons places them, also after one year', async () => {
   const belt = await readBelt(10_000);
@@ -75,4 +76,30 @@ test('measured values are told apart from estimates', async () => {
     if (!diameter.measured) expect(diameter.error).toBeNull();
     if (period !== null) expect(period).toBeGreaterThan(0);
   }
+});
+
+test('Bennu and Eros are where JPL Horizons places them, also after one year', async () => {
+  const core = await loadCoreFile();
+  const memory = new CoreMemory(core);
+  const simulation = buildSystem(core, memory, describeSystem(solarSystem, visitedOrbits));
+  visited.days.forEach((day, moment) => {
+    expect(core.geo_advance(simulation, day, 0)).toBe(0);
+    visited.asteroids.forEach(({ name, positions }, index) => {
+      const read = (kind: Kind, field: number, i: number) =>
+        memory.read(core.geo_field(simulation, kind, field), i);
+      const place = [FIELD.x, FIELD.y, FIELD.z].map(
+        (field) => read(SMALL, field, index) - read(MASSIVE, field, 0),
+      );
+      const error = Math.hypot(...place.map((v, k) => v - (positions[moment]?.[k] ?? NaN)));
+      console.log(`${name} after ${day} days: ${error.toExponential(1)} AU from Horizons`);
+      expect(error, `${name} after ${day} days`).toBeLessThan(day === 0 ? 1e-7 : 1e-4);
+      if (day > 0) return;
+      // The place where the scene draws it before the first state of the simulation.
+      const body = defined(visitedAsteroids[index]);
+      const sun = defined(solarSystem[0]);
+      body.position.forEach((v, k) =>
+        expect(v - (sun.position[k] ?? 0)).toBeCloseTo(positions[0]?.[k] ?? NaN, 9),
+      );
+    });
+  });
 });

@@ -411,9 +411,11 @@ def frame(d):
 
 
 STEPS = np.geomspace(0.02, 2.6, 18)
+# Large shadows have a clean edge only with many steps.
+HORIZON_STEPS = np.geomspace(0.015, 2.8, 44)
 
 
-def look_around(points, d, azimuths):
+def look_around(points, d, azimuths, steps=STEPS):
     """
     For each direction along the surface, the highest point that can be seen: the sine of its height
     over the plane of `up`, for each of the given functions of the points.
@@ -423,7 +425,7 @@ def look_around(points, d, azimuths):
     for azimuth in azimuths:
         t = first * np.cos(azimuth) + second * np.sin(azimuth)
         views = []
-        for step in STEPS:
+        for step in steps:
             there = sample(points, *fold(d * np.cos(step) + t * np.sin(step)))
             views.append(normalize(there - here))
         yield views
@@ -440,10 +442,11 @@ def occlusion(points, d, normal):
 
 def horizons(points, d):
     """Sine of the height of the horizon in eight directions, over the plane of the ball."""
-    fine = 24
+    fine = 48
     first, second = frame(d)
     highest = np.full((*d.shape[:-1], fine), -1.0)
-    for views in look_around(points, d, np.arange(fine) * 2 * np.pi / fine):
+    turns = np.arange(fine) * 2 * np.pi / fine
+    for views in look_around(points, d, turns, HORIZON_STEPS):
         for view in views:
             # In a long shape, a point is not seen in the direction that led to it on the ball.
             azimuth = np.arctan2(np.sum(view * second, -1), np.sum(view * first, -1))
@@ -455,14 +458,19 @@ def horizons(points, d):
     # Directions where no point was seen take the value of those around them.
     around = np.maximum(np.roll(highest, 1, -1), np.roll(highest, -1, -1))
     highest = np.where(highest > -1, highest, around)
-    return np.stack(
-        [
-            (highest[..., (3 * k - 1) % fine] + 2 * highest[..., 3 * k] + highest[..., 3 * k + 1])
-            / 4
-            for k in range(8)
-        ],
-        -1,
-    )
+    # The mean of the directions around each of the eight.
+    part = fine // 8
+    near = np.arange(1 - part, part)
+    weights = (part - np.abs(near)) / part**2
+    mean = sum(w * np.roll(highest, -k, -1)[..., ::part] for k, w in zip(near, weights))
+    # And of the points around, because the edge of a shadow shows every small difference.
+    for axis in (0, 1):
+        wide = np.concatenate(
+            [np.take(mean, [0], axis), mean, np.take(mean, [-1], axis)], axis=axis
+        )
+        lower, upper = (np.delete(wide, ends, axis) for ends in ([-1, -2], [0, 1]))
+        mean = (lower + 2 * mean + upper) / 4
+    return mean
 
 
 def texels(size, border):
@@ -479,7 +487,7 @@ def texels(size, border):
     return np.where(over, -u, u), np.where(over, np.sign(v) * 2 - v, v)
 
 
-def bake(points, size=512, border=8, small=128, small_border=4, cells=256):
+def bake(points, size=512, border=8, small=128, small_border=2, cells=256):
     """Normals with the visible part of the sky in the fourth channel, and horizons. From 0 to 1."""
     normal = blur(normals(points), max((points.shape[0] - 1) / size / 2.4, 0.3))
     u, v = texels(size, border)

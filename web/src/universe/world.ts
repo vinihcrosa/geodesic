@@ -1,9 +1,16 @@
 import { airHeight } from '../render/bodies/air';
 import { SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
-import { findParent, readBody } from '../sim/diagnostics';
+import { findParent, readAny } from '../sim/diagnostics';
 import { interpolatePositions } from '../sim/interpolate';
-import { SOLAR_SYSTEM_EPOCH, describeSystem, solarSystem, type KnownBody } from '../sim/systems';
+import {
+  SOLAR_SYSTEM_EPOCH,
+  describeSystem,
+  solarSystem,
+  visitedAsteroids,
+  visitedOrbits,
+  type KnownBody,
+} from '../sim/systems';
 import type { Triple } from '../sim/messages';
 import type { TimedState } from '../sim/timeline';
 import { Rotation } from './rotation';
@@ -12,6 +19,7 @@ import { Navigator, type Viewpoint } from './navigator';
 
 /** Frames between two searches of the body that each one orbits. */
 const PARENT_REFRESH = 30;
+const BODIES: readonly KnownBody[] = [...solarSystem, ...visitedAsteroids];
 const DEGREE = Math.PI / 180;
 /** Distance from which a body fills a good part of the view, in radii. */
 const CLOSE_VIEW = 4.4;
@@ -49,6 +57,7 @@ export interface WorldOptions {
  * not depend on the graphics card, so it continues when the card is lost.
  */
 export class World {
+  /** The massive bodies, and then the asteroids that spacecraft visited. */
   readonly bodies: readonly KnownBody[];
   readonly clock: SimulationClock;
   readonly navigator: Navigator;
@@ -62,15 +71,16 @@ export class World {
   readonly positions: Float64Array;
   /** Tangents of half the angle of view, horizontal and vertical. */
   spread: readonly [number, number] = [0.65, 0.36];
-  readonly rotation = new Rotation(solarSystem);
+  readonly rotation = new Rotation(BODIES);
   scale: Scale;
   simulation: SimulationClient;
   /** Newest state of the simulation. */
   state: TimedState | null = null;
+  private readonly small: Float64Array;
   private frames = 0;
 
   static async start(options: WorldOptions): Promise<World> {
-    const scale = new Scale(solarSystem, options.mode);
+    const scale = new Scale(BODIES, options.mode);
     return new World(await World.simulate(scale, options), scale, options);
   }
 
@@ -79,7 +89,7 @@ export class World {
     { speed, onProblem }: WorldOptions,
   ): Promise<SimulationClient> {
     // The core receives the sizes on screen, which are the ones that collide.
-    const system = describeSystem(withVisibleRadii(solarSystem, scale.radii));
+    const system = describeSystem(withVisibleRadii(solarSystem, scale.radii), visitedOrbits);
     const simulation = await SimulationClient.start({ system, speed });
     simulation.onStop = (message) => onProblem(`The simulation stopped. ${message}.`);
     simulation.onError = (error) => onProblem(`The physics failed. ${error.message}.`);
@@ -93,9 +103,10 @@ export class World {
     this.simulation = simulation;
     this.scale = scale;
     this.options = options;
-    const bodies = (this.bodies = solarSystem);
+    const bodies = (this.bodies = BODIES);
     this.clock = new SimulationClock(simulation, SOLAR_SYSTEM_EPOCH);
     this.positions = new Float64Array(bodies.flatMap(({ position }) => position));
+    this.small = this.positions.subarray(3 * solarSystem.length);
     this.places = new Float64Array(this.positions.length);
     scale.place(this.positions, this.places);
     this.radii = scale.radii.slice();
@@ -121,6 +132,7 @@ export class World {
     if (view) {
       this.state = view.to;
       interpolatePositions(view, 'massive', this.positions);
+      interpolatePositions(view, 'small', this.small);
       this.scale.place(this.positions, this.places);
       this.frames += 1;
       if (this.frames % PARENT_REFRESH === 1) this.updateParents(view.to);
@@ -234,7 +246,7 @@ export class World {
 
   private updateParents(state: TimedState): void {
     for (let i = 0; i < this.bodies.length; i += 1) {
-      this.parents[i] = findParent(state, readBody(state, 'massive', i));
+      this.parents[i] = findParent(state, readAny(state, i));
     }
   }
 }

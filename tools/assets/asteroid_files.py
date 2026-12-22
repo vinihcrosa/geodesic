@@ -63,10 +63,13 @@ def digest(path):
         return hashlib.sha256(file.read()).hexdigest()
 
 
-def encode(folder, name, images):
-    """Joins images in a KTX2 file, one in each layer. UASTC keeps the channels independent."""
+def encode(folder, name, images, saving="0.6"):
+    """
+    Joins images in a KTX2 file, one in each layer. UASTC keeps the channels independent. A larger
+    `saving` gives a smaller file with more noise.
+    """
     files = [part for image in images for part in ("-file", os.path.join(folder, image))]
-    quality = ["-uastc", "-uastc_level", "2", "-uastc_rdo_l", "0.6", "-uastc_rdo_m", "-linear"]
+    quality = ["-uastc", "-uastc_level", "2", "-uastc_rdo_l", saving, "-uastc_rdo_m", "-linear"]
     subprocess.run(
         ["basisu", "-tex_type", "2darray", "-mipmap", "-mip_clamp", *quality, *files]
         + ["-output_file", os.path.join(folder, f"{name}.ktx2")],

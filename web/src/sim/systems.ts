@@ -1,12 +1,17 @@
 import data from '../data/solar-system.json';
+import visited from '../data/visited-asteroids.json';
 import type { BodyValues, SystemDescription, Triple } from './messages';
+import { GRAVITY } from './core';
+import { stateOnOrbit, type OrbitElements } from './orbit';
 
 /** A body of the solar system, with data for the interface. */
 export interface KnownBody extends BodyValues {
   readonly id: string;
   readonly name: string;
-  readonly kind: 'star' | 'planet' | 'dwarf-planet' | 'moon';
+  readonly kind: 'star' | 'planet' | 'dwarf-planet' | 'moon' | 'asteroid';
   readonly parent: string | null;
+  /** Number of an asteroid in the official list. */
+  readonly number?: number;
   /** Half the length of each axis in AU. The last one is the axis of rotation. */
   readonly axes: Triple;
   readonly rotation: {
@@ -27,6 +32,41 @@ export const solarSystem = data.bodies as unknown as readonly KnownBody[];
 
 /** The same bodies without moons. Each planet keeps its own mass and its own motion. */
 export const planetsOnly = solarSystem.filter(({ kind }) => kind !== 'moon');
+
+const KILOMETERS_PER_AU = 149_597_870.7;
+
+/**
+ * Asteroids that a spacecraft measured in detail, outside the main belt. They do not attract the
+ * others, and the Sun is the first body of `solarSystem`.
+ */
+export const visitedAsteroids: readonly KnownBody[] = visited.bodies.map((body) => {
+  const orbit = body.orbit as unknown as OrbitElements;
+  const radius = body.diameterKm.value / 2 / KILOMETERS_PER_AU;
+  const { position, velocity } = stateOnOrbit(orbit, GRAVITY * (solarSystem[0]?.mass ?? 1));
+  const add = (a: Triple, b: Triple): Triple => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  return {
+    id: body.id,
+    name: body.name.replace(/^\d+ /, ''),
+    number: Number.parseInt(body.name, 10),
+    kind: 'asteroid',
+    parent: 'sun',
+    mass: body.mass,
+    radius,
+    axes: [radius, radius, radius],
+    position: add(position, solarSystem[0]?.position ?? [0, 0, 0]),
+    velocity: add(velocity, solarSystem[0]?.velocity ?? [0, 0, 0]),
+    rotation: body.rotation as unknown as KnownBody['rotation'],
+  };
+});
+
+/** The orbits of `visitedAsteroids`. See `SystemDescription.smallOrbits`. */
+export const visitedOrbits = Float64Array.from(
+  visited.bodies.flatMap(({ orbit, mass }, i) => [
+    ...orbit,
+    mass,
+    visitedAsteroids[i]?.radius ?? 0,
+  ]),
+);
 
 export function describeSystem(
   massive: readonly BodyValues[],

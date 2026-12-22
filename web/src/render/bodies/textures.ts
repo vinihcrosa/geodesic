@@ -1,4 +1,5 @@
 import {
+  DataArrayTexture,
   DataTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -36,7 +37,7 @@ export class TextureStore {
     this.loader.setTranscoderPath('./basis/').setWorkerLimit(PARALLEL).detectSupport(renderer);
   }
 
-  /** A texture by its name in `textures/`. `urgent` ones come before the others. */
+  /** A texture by its path, without the end `.ktx2`. `urgent` ones come before the others. */
   load(name: string, urgent = false): Promise<Texture> {
     let texture = this.loaded.get(name);
     if (!texture) {
@@ -48,8 +49,10 @@ export class TextureStore {
   }
 
   /** One pixel, used until the real texture arrives. */
-  flat(red: number, green: number, blue: number): DataTexture {
-    const texture = new DataTexture(new Uint8Array([red, green, blue, 255]), 1, 1);
+  flat(red: number, green: number, blue: number, layers = 1): Texture {
+    const pixels = new Uint8Array(4 * layers).map((_, i) => [red, green, blue, 255][i % 4] ?? 0);
+    const texture =
+      layers > 1 ? new DataArrayTexture(pixels, 1, 1, layers) : new DataTexture(pixels, 1, 1);
     configure(texture, this.quality.anisotropy);
     texture.needsUpdate = true;
     return texture;
@@ -88,7 +91,7 @@ export class TextureStore {
     this.active += 1;
     let texture: Texture;
     try {
-      texture = await this.loader.loadAsync(`./textures/${name}.ktx2`);
+      texture = await this.loader.loadAsync(`./${name}.ktx2`);
     } finally {
       this.active -= 1;
       this.waiting.shift()?.resolve();
@@ -116,5 +119,5 @@ function halve(texture: Texture): void {
   const [, next, ...rest] = (texture as CompressedTexture).mipmaps;
   if (!next) return;
   (texture as CompressedTexture).mipmaps = [next, ...rest];
-  texture.image = { width: next.width, height: next.height };
+  Object.assign(texture.image as object, { width: next.width, height: next.height });
 }

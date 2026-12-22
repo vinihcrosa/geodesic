@@ -1,5 +1,4 @@
 import {
-  DataTexture,
   Matrix4,
   Mesh,
   MeshBasicNodeMaterial,
@@ -118,7 +117,7 @@ export class Globe {
   private readonly slope: MapNode;
   private readonly cover: MapNode | null = null;
   private readonly cities: MapNode | null = null;
-  private readonly flat: DataTexture;
+  private readonly flat: Texture;
   private readonly star = uniform(new Vector3());
   /** Direction of the star from the body, along its own axes. */
   private readonly starInside = uniform(new Vector3(1, 0, 0));
@@ -228,7 +227,7 @@ export class Globe {
       this.detail = 'far';
       for (const { name, node, far } of this.maps) {
         node.value = far;
-        this.store.release(`bodies/${this.id}${name}`);
+        this.store.release(`textures/bodies/${this.id}${name}`);
       }
     }
   }
@@ -246,7 +245,7 @@ export class Globe {
     try {
       await Promise.all(
         this.maps.map(async ({ name, node }) => {
-          node.value = await this.store.load(`bodies/${this.id}${name}`, true);
+          node.value = await this.store.load(`textures/bodies/${this.id}${name}`, true);
         }),
       );
       this.detail = 'near';
@@ -383,7 +382,7 @@ export class Globes {
     const textures = await Promise.all(
       ids.map(async (id): Promise<FarMaps | null> => {
         if (id === null) return null;
-        const load = (name: string) => store.load(`bodies/${id}${name}-far`);
+        const load = (name: string) => store.load(`textures/bodies/${id}${name}-far`);
         if (id !== 'earth') {
           const [color, rings] = await Promise.all([load(''), RingProfile.load(id)]);
           return rings ? { color, rings } : { color };

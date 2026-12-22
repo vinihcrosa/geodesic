@@ -14,6 +14,7 @@ const KINDS: Record<KnownBody['kind'], string> = {
   planet: 'Planet',
   'dwarf-planet': 'Dwarf planet',
   moon: 'Moon',
+  asteroid: 'Asteroid',
 };
 
 const round = (value: number, digits: number) =>
@@ -23,6 +24,7 @@ function describeKind(body: KnownBody, bodies: readonly KnownBody[]): string {
   if (body.kind === 'moon') {
     return `Moon of ${bodies.find(({ id }) => id === body.parent)?.name ?? ''}`;
   }
+  if (body.kind === 'asteroid') return `Asteroid ${body.number ?? ''}, near the Earth`;
   return KINDS[body.kind];
 }
 

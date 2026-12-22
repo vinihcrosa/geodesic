@@ -17,6 +17,10 @@ const PLANET_POWER = 0.67;
 const STAR_SCALE = 23.7;
 /** The size of a moon follows the one of its planet. */
 const MOON_POWER = 0.85;
+/** Visible radius of Ceres in AU, and how much smaller the other asteroids are. */
+const CERES_SIZE = 0.0115;
+const CERES_RADIUS = 469.7 / 149_597_870.7;
+const ASTEROID_POWER = 0.42;
 /** Up to this distance, in radii of the planet, everything keeps its place. The rings end at 2.3. */
 const NEAR = 3;
 /** Compresses the distance of the moons beyond it, so that their orbits do not reach other planets. */
@@ -33,6 +37,8 @@ export function visibleRadii(bodies: readonly KnownBody[], mode: ScaleMode): Flo
     } else if (kind === 'moon') {
       const p = bodies.findIndex(({ id }) => id === parent);
       radii[i] = (radii[p] ?? 0) * (radius / (bodies[p]?.radius ?? 1)) ** MOON_POWER;
+    } else if (kind === 'asteroid') {
+      radii[i] = CERES_SIZE * (radius / CERES_RADIUS) ** ASTEROID_POWER;
     } else {
       radii[i] = EARTH_SIZE * (radius / EARTH_RADIUS) ** PLANET_POWER;
     }

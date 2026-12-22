@@ -199,3 +199,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternatives:** the modifiers and the baking of Blender need a different mesh and a different unfolding for each level. The shapes would then need one draw each, and transitions between levels would be visible.
 
 **Cost:** triangles are smaller near the folds, and very long shapes stretch the maps at their ends.
+
+## 16. Where the shapes of Bennu and Eros come from
+
+**Decision:** use the model of Eros in the archive of NAIF and the model of Bennu that NASA's Scientific Visualization Studio publishes, measure both with rays towards their centers and store them on the grid of decision 15.
+
+**Why:** both are official, in the public domain and can be downloaded by a script. With the same grid, visited asteroids and the belt share the shader, the levels of detail and the tests. Rays keep the real orientation, so craters are at their published longitudes.
+
+**Alternatives:** the Small Bodies Node has more detailed models, but its site does not accept automatic downloads. The decimation of Blender keeps overhanging rocks, but needs its own unfolding and gives visible changes between levels.
+
+**Cost:** what is under an overhanging rock is lost. Each body needs its own maps, up to 4.5 MB.

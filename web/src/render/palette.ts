@@ -19,6 +19,8 @@ const COLORS: Record<string, number> = {
   triton: 0xcfb8ae,
   pluto: 0xb89a80,
   charon: 0x9c958f,
+  bennu: 0x77797d,
+  eros: 0xb09a82,
 };
 const OTHER = 0xb4bccb;
 

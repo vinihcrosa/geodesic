@@ -45,6 +45,39 @@ export function findEllipse(position: Triple, velocity: Triple, mu: number): Ell
   return { major, minor, eccentricity };
 }
 
+/**
+ * Semi-major axis, eccentricity, inclination, longitude of the ascending node, argument of the
+ * pericenter and mean anomaly, in radians and AU.
+ */
+export type OrbitElements = readonly [number, number, number, number, number, number];
+
+/** Position and velocity relative to the parent, the opposite of `findEllipse`. */
+export function stateOnOrbit(
+  [axis, eccentricity, inclination, node, pericenter, mean]: OrbitElements,
+  mu: number,
+): { position: Triple; velocity: Triple } {
+  // Newton's method for Kepler's equation.
+  let anomaly = mean + eccentricity * Math.sin(mean);
+  for (let i = 0; i < 20; i += 1) {
+    const error = anomaly - eccentricity * Math.sin(anomaly) - mean;
+    anomaly -= error / (1 - eccentricity * Math.cos(anomaly));
+  }
+  const [cw, sw] = [Math.cos(pericenter), Math.sin(pericenter)];
+  const [cn, sn] = [Math.cos(node), Math.sin(node)];
+  const [ci, si] = [Math.cos(inclination), Math.sin(inclination)];
+  const major: Triple = [cw * cn - sw * sn * ci, cw * sn + sw * cn * ci, sw * si];
+  const minor: Triple = [-sw * cn - cw * sn * ci, -sw * sn + cw * cn * ci, cw * si];
+  const width = Math.sqrt(1 - eccentricity ** 2);
+  const [c, s] = [Math.cos(anomaly), Math.sin(anomaly)];
+  const rate = Math.sqrt(mu / axis) / (1 - eccentricity * c);
+  const along = (a: number, b: number) =>
+    major.map((v, k) => a * v + b * (minor[k] ?? 0)) as unknown as Triple;
+  return {
+    position: along(axis * (c - eccentricity), axis * width * s),
+    velocity: along(-rate * s, rate * width * c),
+  };
+}
+
 /** Eccentric anomaly of a position on the ellipse, in radians. */
 export function findAnomaly({ major, minor, eccentricity }: Ellipse, position: Triple): number {
   return Math.atan2(

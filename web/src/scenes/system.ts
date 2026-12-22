@@ -1,6 +1,9 @@
 import { smooth } from '../smooth';
 import { Fn, cross, positionLocal, uniform, varying, vec3 } from 'three/tsl';
 import { Vector3, Vector4 } from 'three/webgpu';
+import measured from '../data/measured-asteroids.json';
+import { AsteroidMeshes } from '../render/asteroids/meshes';
+import { quaternionFromAxes } from '../render/asteroids/turn';
 import { Globes } from '../render/bodies/globe';
 import { Star, SUN_TEMPERATURE, starlight } from '../render/bodies/star';
 import { TextureStore } from '../render/bodies/textures';
@@ -36,6 +39,9 @@ const HIDDEN_ORBIT = 14;
 const VISIBLE_ORBIT = 40;
 /** A click also finds a body this far from it, in pixels. */
 const CLICK_DISTANCE = 14;
+
+/** The name of an asteroid is visible up to this distance, in AU. */
+const NEAR_NAMES = 0.6;
 
 /** A disk with at least this radius hides the names of what is behind it, in pixels. */
 const LARGE_DISK = 8;
@@ -95,6 +101,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const temperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
   const sunlight = starlight(temperature);
   const sunBody = new Star(noise, temperature);
+  const starColor = uniform(new Vector3(...sunlight));
   let sunAge = 0;
   /** See Star.place. Negative before the first frame. */
   let glare = -1;
@@ -102,13 +109,30 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   // Uploads happen in the frame loop, which has not started yet.
   const uploads = setInterval(() => store.upload(), 4);
   const globes = await Globes.load(
-    bodies.map(({ id, kind }) => (kind === 'star' ? null : id)),
+    bodies.map(({ id, kind }) => (kind === 'star' || kind === 'asteroid' ? null : id)),
     store,
     stage,
     noise,
     quality.segments,
   );
   clearInterval(uploads);
+  /** The asteroids whose shape a spacecraft measured, by the index of the body. */
+  const rocks = bodies.map(({ id }) => {
+    const shape = id === 'bennu' || id === 'eros' ? measured[id] : null;
+    if (!shape) return null;
+    const meshes = new AsteroidMeshes({
+      name: id,
+      levels: shape.levels,
+      shapes: 1,
+      capacity: 1,
+      store,
+      star: sun,
+      starColor,
+      noise,
+    });
+    stage.scene.add(meshes.group);
+    return meshes;
+  });
   await stage.prepare();
 
   const layer = document.createElement('div');
@@ -152,7 +176,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       canvas.style.cursor = pick(x, y) >= 0 ? 'pointer' : '';
     },
   });
-  const planets = bodies.flatMap(({ kind }, i) => (kind === 'moon' ? [] : [i]));
+  const planets = bodies.flatMap(({ kind }, i) =>
+    kind === 'moon' || kind === 'asteroid' ? [] : [i],
+  );
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target instanceof HTMLElement && event.target.closest('input, select, textarea')) {
@@ -250,7 +276,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const point = 1 - smooth(0.8, 1.6, mark.size / SMALLEST_RADIUS);
       if (point > 0 && (mark.visibility > 0 || mark.size > 0.5)) {
         const [r, g, b] = colors[i] ?? [1, 1, 1];
-        const light = globe ? point : STAR_POINT;
+        const light = i === 0 ? STAR_POINT : point;
         spheres.add(...place(i), smallest, [r * light, g * light, b * light], 1);
       }
     });
@@ -277,6 +303,24 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     });
   };
 
+  const turn = new Float64Array(4);
+  const drawRocks = () => {
+    rocks.forEach((rock, i) => {
+      const mark = marks[i];
+      if (!rock || !mark) return;
+      // The shape is downloaded when it can be distinguished, or during the journey to it.
+      if ((mark.inFront && mark.size > 1.5) || navigator.focus === i) rock.load();
+      rock.begin();
+      if (rock.ready && mark.inFront && mark.size > 0.4) {
+        quaternionFromAxes(world.rotation.axes, 9 * i, turn);
+        const [r, g, b] = colors[i] ?? [1, 1, 1];
+        const pixels = mark.size * stage.screen.ratio.value;
+        rock.add(...place(i), radii[i] ?? 0, pixels, turn, 0, [1, 1, 1], 0, [r, g, b]);
+      }
+      rock.finish();
+    });
+  };
+
   const drawOrbits = () => {
     orbits.begin();
     orbits.mesh.visible = !explorer.clean;
@@ -287,6 +331,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     marks.forEach((mark, i) => {
       const parent = parents[i] ?? -1;
       if (!state || parent < 0 || mark.visibility === 0) return;
+      // Their orbits cross those of the planets, so only the chosen one is drawn.
+      if (bodies[i]?.kind === 'asteroid' && i !== navigator.focus) return;
       const [x, y, z] = place(parent);
       const color = colors[i] ?? [1, 1, 1];
       // The line ends where the body fills the view.
@@ -314,7 +360,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
 
   /** Order of importance of the names: planets, from the largest one, and then moons. */
   const byImportance = bodies
-    .map(({ kind, mass }, i) => ({ i, value: mass + (kind === 'moon' ? 0 : 1) }))
+    .map(({ kind, mass }, i) => ({
+      i,
+      value: mass + (kind === 'moon' || kind === 'asteroid' ? 0 : 1),
+    }))
     .sort((a, b) => b.value - a.value)
     .map(({ i }) => i);
   /** True if a rectangle of the page touches the disk of a body that is in front of this one. */
@@ -337,6 +386,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const mark = marks[i];
       if (!mark?.inFront || (i !== focus && mark.visibility < 0.5)) return;
       if (covered(i, mark.x, mark.y, mark.x, mark.y)) return;
+      if (bodies[i]?.kind === 'asteroid' && i !== focus && mark.distance > NEAR_NAMES) return;
       // From far away, only the names of the planets.
       if (bodies[i]?.kind === 'moon' && planetOf(i) !== planetOf(focus)) return;
       const opacity = i === focus ? 1 : mark.visibility * 0.8;
@@ -422,6 +472,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     noise.dispose();
     orbits.dispose();
     globes.dispose();
+    for (const rock of rocks) rock?.dispose();
     store.dispose();
     milkyWayMap.dispose();
     stage.dispose();
@@ -458,6 +509,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       measureBodies();
       store.upload();
       drawBodies(frame.delta);
+      drawRocks();
       drawOrbits();
       drawLabels();
       stage.render();
