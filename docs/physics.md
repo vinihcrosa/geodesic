@@ -92,6 +92,16 @@ Approximations:
 
 The views of gravity show these values, see [Rendering](rendering.md#gravity). They are Newtonian: they are not a calculation of curved spacetime.
 
+What the page says about them:
+
+| On the page | In physics |
+|---|---|
+| "How strong gravity is" (colors) | The size of the attraction in m/s², on a logarithmic scale |
+| "The energy it takes to leave" (grid and sheet) | The potential: `G M / r` is the energy that each kilogram needs to go infinitely far away from there, starting at rest |
+| "Something starts to fall along the line" (lines) | The attraction is the tangent of the line. A body that already moves does not follow it, which is why planets do not fall into the Sun |
+| "Takes no energy, as on level ground" (curves of the map) | Equipotential lines. In cinematic scale, they are the ones of the field as it is drawn |
+| "Next to the Sun only by some parts in a million" | `G M / (r c²)` is 2.1e-6 on the surface of the Sun and 7e-10 on the one of the Earth |
+
 ## Integrators
 
 **Massive bodies use IAS15**, a 15th-order integrator with an adaptive step ([Rein and Spiegel, 2015](https://arxiv.org/abs/1409.4779)). It handles close encounters and velocity-dependent forces, which the relativistic model needs. It also supports any hierarchy the user creates, without assuming one dominant star.

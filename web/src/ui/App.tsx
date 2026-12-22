@@ -8,7 +8,7 @@ export function App() {
   const scene = chosen ?? scenes[0];
   if (!scene) return null;
   // The application opens on its most beautiful view, unless the address asks for something.
-  const opening = !chosen && !parameters.has('focus');
+  const opening = !chosen && !['focus', 'encounter', 'lesson'].some((name) => parameters.has(name));
   if (opening) parameters.set('focus', 'saturn');
   return <SceneView scene={scene} parameters={`?${parameters}`} opening={opening} />;
 }

@@ -290,7 +290,7 @@ Between two bodies whose masses differ less than 20 times, a mark shows the plac
 
 **The image.** The part of the grid at the distance of the center stands out: lines close to the camera, far behind and in front of the body are weaker. Each corner of a cell has a small light, which shows the depth. The colors are the ones of the strength of gravity, brighter where it is weak.
 
-**The sheet** is the usual drawing with a flat grid, for comparison: under each body it sinks by `w² / sqrt(d² + w²)`, where `d` is the distance. Bodies stay in their place over it. What is far out of the view does not move the sheet down, it only tilts it: around the Earth it falls toward the Sun.
+**The sheet** is the usual drawing with a flat grid, for comparison: under each body it sinks by `0.55 × w² / sqrt(d² + w²)`, where `d` is the distance. Bodies stay in their place over it. What is far out of the view does not move the sheet down, it only tilts it: around the Earth it falls toward the Sun.
 
 `check:field` compares the points of the grid on the graphics card with the ones of the page. The largest difference is 0.018% of the distance to the body.
 

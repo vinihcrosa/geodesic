@@ -20,6 +20,8 @@ Every image comes from the application.
 
 **Ready to watch:** [the impact that made the Moon](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=giant-impact), [the end of the dinosaurs](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=asteroid), [a planet is destroyed](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=destruction), [a rain of asteroids](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=rain), [a broken comet](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=comet) and [a star that passes by](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=star).
 
+**Understand gravity:** [one star](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=one), [two equal stars](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=two), [an orbit](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=orbit), and the grid around [the whole system](https://vinihcrosa.github.io/geodesic/?scene=system&focus=system&field=grid), [the Earth](https://vinihcrosa.github.io/geodesic/?scene=system&focus=earth&distance=16&elevation=22&field=grid), [Jupiter](https://vinihcrosa.github.io/geodesic/?scene=system&focus=jupiter&distance=16&elevation=22&field=grid) and [the Sun](https://vinihcrosa.github.io/geodesic/?scene=system&focus=sun&distance=16&elevation=22&field=grid).
+
 > **Status: [Phase 4](docs/roadmap.md) is complete.** You can travel between the Sun, the planets, Pluto and 19 moons, which attract each other from their real positions on 1 January 2026, and visit 10,000 real asteroids. You can also add planets and stars, throw them at each other, watch them merge, bounce or break, undo it, and save or share the scene. The black hole is a prototype. The gravitational field comes in the next phase.
 
 In general relativity, a *geodesic* is the path that light and free-falling bodies follow through curved spacetime. This project is about making those paths visible.
@@ -28,7 +30,7 @@ In general relativity, a *geodesic* is the path that light and free-falling bodi
 
 - Simulate stars, planets, moons and at least 10,000 asteroids in real time.
 - Let you create bodies, launch them, and watch them merge, bounce or shatter.
-- Show the gravitational field and a 3D picture of curved spacetime.
+- Show the gravitational field with lines, a map and a 3D grid that contracts toward the masses.
 - Simulate motion near a black hole with relativistic effects.
 - Render the black hole with its shadow, photon ring, accretion disk and distorted background.
 

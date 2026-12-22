@@ -4,6 +4,7 @@ import { ORBIT_VALUES } from '../sim/messages';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import { meanSpacing, planTour } from './belt-tour';
+import type { Lesson } from './lessons';
 import type { GravityControls } from './gravity-controls';
 import { Launcher } from './launcher';
 import { Workshop } from './workshop';
@@ -88,6 +89,9 @@ export class Explorer {
   /** See `Navigator.commands`, when the last step of the path started. */
   private commands = 0;
   private spacing: number | null = null;
+
+  /** The small world of the page, until the user changes it. */
+  lesson: Lesson | null = null;
 
   constructor(world: World) {
     this.world = world;

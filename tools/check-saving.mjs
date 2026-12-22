@@ -160,7 +160,8 @@ async function checkScene(backend) {
       .waitFor({ state: 'detached' });
     expect('a scene can be deleted', !(await library(page).innerText()).includes('First'));
 
-    const ready = await library(page).locator('a').count();
+    const links = (name) => library(page).getByRole('region', { name }).locator('a').count();
+    const [ready, lessons] = [await links('Ready to watch'), await links('Understand gravity')];
     await library(page).locator('a', { hasText: 'A star passes by' }).click();
     await page.waitForFunction(
       () => window.geodesicReady && document.body.textContent.includes('Nemesis'),
@@ -168,6 +169,7 @@ async function checkScene(backend) {
       { timeout: 60_000 },
     );
     expect('a ready-made scene starts', ready === 6, `${ready} of them`);
+    expect('the scenes about gravity are there too', lessons === 3, `${lessons} of them`);
     expect('no errors in the page', errors.length === 0, errors.join('; '));
   } finally {
     await browser.close();

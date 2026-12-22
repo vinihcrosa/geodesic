@@ -7,6 +7,8 @@ export interface Lesson {
   readonly id: string;
   readonly name: string;
   readonly summary: string;
+  /** What to look at, for people who never studied physics. */
+  readonly explanation: readonly string[];
   readonly bodies: readonly KnownBody[];
   /** The views of gravity that explain it. */
   readonly views: string;
@@ -35,11 +37,35 @@ function create(
 const APART = 1.3;
 const PAIR_SPEED = circularSpeed(APART, 2) / 2;
 
+/** Distance of a planet from a star like the Sun, in AU, and the speed of a circular orbit there. */
+const ORBIT = 1;
+
 export const LESSONS: readonly Lesson[] = [
+  {
+    id: 'one',
+    name: 'One star',
+    summary: 'A mass pulls in the grid from every side',
+    explanation: [
+      'A star, alone in space. Far from it, the cells of the grid are regular. Closer to it, they are pulled in from every side.',
+      'Where the cells are pulled in more, it takes more energy to leave the star.',
+    ],
+    bodies: [create('sun', 'Star', [0, 0, 0])],
+    views: 'grid',
+    speed: 1,
+    focus: 0,
+    azimuth: -65,
+    elevation: 24,
+    distance: 5,
+  },
   {
     id: 'two',
     name: 'Two equal stars',
     summary: 'Halfway between them, their pulls cancel out',
+    explanation: [
+      'Castor and Pollux are equally heavy, and they turn around the point between them.',
+      'Each line shows where something would start to fall if you let it go. Every line ends at one of the two stars.',
+      'At the balance point both pull equally, in opposite directions. Something placed there would not know where to fall.',
+    ],
     bodies: [
       create('sun', 'Castor', [-APART / 2, 0, 0], [0, -PAIR_SPEED, 0]),
       create('sun', 'Pollux', [APART / 2, 0, 0], [0, PAIR_SPEED, 0]),
@@ -51,4 +77,32 @@ export const LESSONS: readonly Lesson[] = [
     elevation: 40,
     distance: 4.4,
   },
+  {
+    id: 'orbit',
+    name: 'An orbit',
+    summary: 'A planet falls all the time, and always misses',
+    explanation: [
+      'The pull of the star reaches the planet and bends its path. Without it, the planet would leave in a straight line.',
+      'The planet is falling toward the star all the time. It also moves sideways so fast that it always misses. That is an orbit.',
+      'Its own small well travels with it.',
+    ],
+    bodies: [
+      create('sun', 'Star', [0, 0, 0]),
+      create('earth', 'Planet', [ORBIT, 0, 0], [0, circularSpeed(ORBIT, 1), 0]),
+    ],
+    views: 'sheet',
+    speed: 20,
+    focus: 0,
+    azimuth: -90,
+    elevation: 32,
+    distance: 3.6,
+  },
 ];
+
+export const lessonAddress = ({ id }: Lesson): string => `?scene=system&lesson=${id}`;
+
+/** The same view of three bodies, each from the same number of its radii, to compare their wells. */
+export const COMPARED = ['earth', 'jupiter', 'sun'].map((id) => ({
+  name: id === 'jupiter' ? 'Jupiter' : id === 'sun' ? 'the Sun' : 'the Earth',
+  address: `?scene=system&focus=${id}&distance=16&elevation=22&field=grid`,
+}));
