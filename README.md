@@ -11,7 +11,7 @@ A gravity simulator for the browser: a living solar system, thousands of asteroi
 | | |
 |---|---|
 | ![The Earth, with the interface](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/earth.jpg) | ![Jupiter with the shadow of a moon](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/jupiter.jpg) |
-| ![Saturn against the light, with the Sun behind the rings](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/saturn-backlight.jpg) | ![The Moon in its last quarter](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/moon.jpg) |
+| ![Saturn against the light, with the Sun behind the rings](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/saturn-backlight.jpg) | ![The Moon, with low light over its craters](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/moon.jpg) |
 | ![The surface and the corona of the Sun](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/sun.jpg) | ![The black hole prototype](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/black-hole.jpg) |
 
 Every image comes from the application.
