@@ -11,6 +11,8 @@ export interface Surroundings {
   readonly radii: ArrayLike<number>;
   /** Height of the air of each body, in radii. The camera stays above it. */
   readonly air?: ArrayLike<number>;
+  /** Longest distance from the center of each body to its surface, in radii. */
+  readonly reach?: ArrayLike<number>;
 }
 
 /** A view of a body: where the camera is, relative to it. Angles in radians, distance in AU. */
@@ -272,8 +274,9 @@ export class Navigator {
 
   /** Shortest distance to the center of a body, in AU. */
   private lowest(body: number): number {
-    const { radii, air } = this.bodies;
-    return (radii[body] ?? 0) * (1 + Math.max(LOWEST_HEIGHT, 1.3 * (air?.[body] ?? 0)));
+    const { radii, air, reach } = this.bodies;
+    const ground = (reach?.[body] ?? 1) * (1 + LOWEST_HEIGHT);
+    return (radii[body] ?? 0) * Math.max(ground, 1 + 1.3 * (air?.[body] ?? 0));
   }
 
   private locate({ body, offset }: Anchor): Position {
@@ -371,7 +374,7 @@ export class Navigator {
 
   /** Keeps the camera outside of every body, and measures the distance to the closest surface. */
   private avoidBodies(seconds: number): void {
-    const { positions, radii, count, air } = this.bodies;
+    const { positions, radii, count, air, reach } = this.bodies;
     const { camera } = this;
     // The body in the center does not push: the user chooses the distance to it. The change is
     // gradual, because a journey can start or end very close to a surface.
@@ -397,7 +400,10 @@ export class Navigator {
         camera[1] = (positions[3 * i + 1] ?? 0) + dy * scale;
         camera[2] = (positions[3 * i + 2] ?? 0) + (distance > 0 ? dz * scale : kept);
       }
-      this.nearest = Math.min(this.nearest, kept - radius * (1 + (air?.[i] ?? 0)));
+      this.nearest = Math.min(
+        this.nearest,
+        kept - radius * Math.max(1 + (air?.[i] ?? 0), reach?.[i] ?? 1),
+      );
     }
   }
 }

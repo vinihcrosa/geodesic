@@ -125,9 +125,9 @@ Approximations: the cells are about 30 times larger than the real ones, which wo
 
 | Radius in pixels | Drawing |
 |---|---|
-| Less than 1.6 | A point with the light of a lit ball with the same size, color and phase |
-| From 1.6 to 2.8 | Both. The light of one goes down while the other one grows |
-| More than 2.8 | A mesh, with triangles whose edges have about 5 pixels. See the quality levels |
+| Less than 2 | A point with the light of a lit ball with the same size, color and phase |
+| From 2 to 3.6 | Both. The light of one goes down while the other one grows |
+| More than 3.6 | A mesh, with triangles whose edges have about 5 pixels. See the quality levels |
 
 - Meshes outside the view are not drawn. Points are cheap: all of them are one draw of the same buffer.
 - Before a level of detail takes the place of another one, its vertices have moved to the triangles of the next one, so nothing jumps.
@@ -136,6 +136,26 @@ Approximations: the cells are about 30 times larger than the real ones, which wo
 - Every buffer has its final size from the start. `npm run check:belt` counts the reservations of memory of the graphics card during a flight, which must be zero, and measures the light of an asteroid during a slow approach.
 - Asteroids turn with their real period, or with one between 5 and 20 hours when it is unknown. The axes are invented. No turn is faster than 1.6 radians per second on screen.
 - They do not cast shadows on each other. In reality they are too far apart.
+
+### Ground of the asteroids
+
+The maps of the shapes end at details of 1% of the radius. From closer, `web/src/render/asteroids/ground.ts` calculates the rest in each pixel, from the position and the seed of the asteroid:
+
+- **Craters and stones**: one or none in each cell of four grids, from 34 to 780 cells in each radius. Old craters are shallow, new ones have bright rock around them, some areas have more of them, and none is a perfect circle. Large stones are rare, except on Bennu.
+- **Dust**: five sizes of waves, up to 1,900 in each radius, change the slope and the brightness.
+- **Cost**: each part starts when it has some pixels, and empty cells end early. A surface that covers the page is the most expensive view of the belt: see [performance](performance.md#ground-of-the-asteroids).
+
+The surface depends on the kind that the data gives to the asteroid:
+
+| Kind | Look |
+|---|---|
+| Rocky | Reddish dust. On steep slopes, where dust falls, the rock is brighter and less red, as on Ida and Eros |
+| Rich in carbon | Dark and gray, with more stones |
+| Metallic | Dust with a wide and weak reflection of the Sun, stronger on steep slopes |
+
+The seed changes the shape, proportions, color, roughness, number of craters and stones, law of the reflected light, axis and, when it is unknown, period. `web/tests/asteroid-appearance.test.ts` checks that each asteroid is always the same, and that no two of each 100 have the same look.
+
+Approximations: everything on this ground is invented, also on Bennu and Eros, where it only adds what is smaller than the measured details. The look of metallic asteroids is a guess: no spacecraft has seen one that is mostly metal from close. Small craters and stones do not cast shadows.
 
 ### Bennu and Eros
 
@@ -147,10 +167,10 @@ uv run --with spiceypy==8.4.0 python tools/assets/measured_asteroids.py <sources
 
 - The most detailed level has 131,072 triangles, the maps of normals have 1536 × 1536 pixels, and each body needs less than 5 MB. They are downloaded when the camera approaches.
 - Poles, prime meridians and speeds of rotation are the measured ones, so the side that is seen at each moment is the real one for the real speed of time.
-- **Dust**: 65% of the light follows the Lunar-Lambert law, as on the moons, and 35% the law of a matte surface, which shows the relief better.
+- **Dust**: most of the light follows the Lunar-Lambert law, as on the moons, and between 25% and 60% the law of a matte surface, which shows the relief better.
 - **Own shadows**: the maps have the height of the horizon in eight directions. A point is dark when the Sun is under the horizon in its direction.
 
-Approximations: rays towards the center cannot see what is under an overhanging rock. The differences of brightness on the ground are invented, and Bennu is much brighter than in reality, where it is darker than asphalt. The edges of shadows are softer than the real ones.
+Approximations: rays towards the center cannot see what is under an overhanging rock. The camera cannot be closer to the center than the longest side of the asteroid. The differences of brightness on the ground are invented, and Bennu is much brighter than in reality, where it is darker than asphalt. The edges of shadows are softer than the real ones.
 
 ### Library of shapes
 

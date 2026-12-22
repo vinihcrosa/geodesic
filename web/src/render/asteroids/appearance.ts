@@ -1,5 +1,5 @@
 import { createRandom } from '../../random';
-import type { AsteroidData, Surface } from '../../sim/belt';
+import { SURFACES, type AsteroidData, type Surface } from '../../sim/belt';
 import library from '../../data/asteroid-shapes.json';
 
 type Kind = 'round' | 'angular' | 'long' | 'double' | 'rubble' | 'hollow';
@@ -53,10 +53,14 @@ const TINTS: Record<Surface, readonly [number, number, number]> = {
 export interface Appearance {
   /** Index in the library. */
   readonly shape: number;
+  /** Index of its surface in `SURFACES`. */
+  readonly kind: number;
   /** Proportions compared with the shape. Their product is 1. */
   readonly form: readonly [number, number, number];
   /** Half of its length along each axis, in radii, for an ellipsoid with the same volume. */
   readonly axes: readonly [number, number, number];
+  /** Longest distance from the center to the surface, in radii. */
+  readonly reach: number;
   /** Albedo of each channel, brighter than the real one. */
   readonly color: readonly [number, number, number];
   /** Quaternion of its orientation at the start. The axis of rotation is its own z. */
@@ -103,5 +107,14 @@ export function describeAppearance(data: AsteroidData, seed: number): Appearance
   // Unknown periods are between 5 and 20 hours, as most of the known ones.
   const hours = data.period ?? 5 * 4 ** random();
   const direction = random() < 0.5 ? -1 : 1;
-  return { shape, form, axes, color, turn, speed: (direction * 2 * Math.PI * 24) / hours };
+  return {
+    shape,
+    kind: SURFACES.indexOf(data.surface.value),
+    form,
+    axes,
+    reach: (library.shapes[shape]?.reach ?? 1) * Math.max(...form),
+    color,
+    turn,
+    speed: (direction * 2 * Math.PI * 24) / hours,
+  };
 }

@@ -10,7 +10,7 @@ import {
   type UniformNode,
   type Vector3,
 } from 'three/webgpu';
-import { Fn, attribute, positionGeometry, varying, vec3 } from 'three/tsl';
+import { Fn, attribute, fract, positionGeometry, varying, vec3 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
 import type { TextureStore } from '../bodies/textures';
 import { Grid } from './grid';
@@ -26,6 +26,8 @@ import {
 
 /** Values of each instance: see `add`. */
 const VALUES = 16;
+/** Kinds of surface that fit in the fraction of the index of a shape. */
+const KINDS = 4;
 
 interface Level {
   readonly mesh: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;
@@ -65,7 +67,10 @@ export class AsteroidMeshes {
   private maps: ShapeMaps;
   private state: 'empty' | 'loading' | 'ready' = 'empty';
   private disposed = false;
-  /** Draws every level once, without asteroids, because the first time reserves memory. */
+  /**
+   * The first frame draws an asteroid without size in every level. The first draw reserves memory,
+   * and on WebGL 2 it waits for the driver to translate the shader, which was a pause of 0.2 s.
+   */
   private warm = false;
 
   constructor(options: MeshOptions) {
@@ -136,7 +141,7 @@ export class AsteroidMeshes {
   /**
    * Adds an asteroid. `pixels` is its radius on the image. `turn` is the quaternion that takes its
    * axes to the ones of the simulation, at some place of an array. `form` has its proportions,
-   * whose product is 1.
+   * whose product is 1. `kind` is the index of its surface in `SURFACES`.
    */
   add(
     x: number,
@@ -149,6 +154,7 @@ export class AsteroidMeshes {
     form: Triple,
     shape: number,
     color: Triple,
+    kind: number,
   ): void {
     const { level: index, morph } = this.grid.detail(pixels, this.options.edge);
     const level = this.levels[index];
@@ -171,19 +177,21 @@ export class AsteroidMeshes {
     array[at] = color[0];
     array[at + 1] = color[1];
     array[at + 2] = color[2];
-    array[at + 3] = shape;
+    array[at + 3] = shape + kind / KINDS;
   }
 
   finish(): void {
     for (const { mesh, buffer, count } of this.levels) {
-      mesh.visible = count > 0 || (this.ready && !this.warm);
-      mesh.geometry.instanceCount = count;
+      // The buffer starts with zeros, which are an asteroid without size.
+      const drawn = this.warm ? count : Math.max(count, 1);
+      mesh.visible = drawn > 0;
+      mesh.geometry.instanceCount = drawn;
       if (count === 0) continue;
       buffer.clearUpdateRanges();
       buffer.addUpdateRange(0, count * VALUES);
       buffer.needsUpdate = true;
     }
-    if (this.ready) this.warm = true;
+    this.warm = true;
   }
 
   dispose(): void {
@@ -200,7 +208,7 @@ export class AsteroidMeshes {
     const turn = attribute<'vec4'>('turn', 'vec4');
     const form = attribute<'vec4'>('form', 'vec4');
     const look = attribute<'vec4'>('look', 'vec4');
-    const layerOf = (value: typeof look.w) => (options.shapes > 1 ? value.add(0.5).toInt() : null);
+    const layerOf = (value: typeof look.w) => (options.shapes > 1 ? value.add(0.01).toInt() : null);
 
     const point = shapePosition(
       nodes,
@@ -223,6 +231,10 @@ export class AsteroidMeshes {
         toStar: varying(rotateBack(star.sub(place.xyz), turn)),
         toEye: varying(rotateBack(vec3(position).negate(), turn).div(place.w)),
         albedo: flat.rgb,
+        // The proportions are different for each asteroid, so they are also its seed.
+        seed: varying(fract(form.xyz.mul(vec3(71.3, 97.1, 53.7)))),
+        kind: fract(flat.w.add(0.01)).mul(KINDS).floor(),
+        measured: options.shapes === 1,
         position: varying(shape),
         starColor,
         noise,

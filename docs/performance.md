@@ -183,6 +183,20 @@ Before #71, WebGL 2 needed about twice the time of WebGPU for the same image. Th
 
 With a limit of 60 FPS the clock of the card changes, so the times of WebGPU are not precise. Uncapped, inside the belt, both versions need 2.8 ms of GPU, and a frame 1.9 ms instead of 2.0–2.1.
 
+#### Ground of the asteroids
+
+The craters, stones and dust of #32 cost the most when an asteroid covers the page. Runs of 6 seconds at 60 FPS, with the GPU time in ms, median / p99:
+
+| View | WebGPU | WebGL 2 |
+|---|---|---|
+| Inside, without the ground (#71) | 6.3–6.9 / 8.8 | 6.7–7.3 / 8.2 |
+| Inside, first version | 7.3 / 15.8 | 10.4 / 33.3 |
+| Inside, final version | 6.9–8.6 / 9.9–11.9 | 7.7–9.8 / 11.9–12.3 |
+| Bennu, from 2 to 1.2 radii | 8.2 / 12.3 | 10.8 / 11.4 |
+
+- The final version ends empty and distant cells early, and reads the noise 12 times instead of 17.
+- On WebGL 2, the first asteroid with a shape stopped the image for 0.2 s, because the driver translates a shader in its first draw. Now the first frame of the scene draws an asteroid without size.
+
 ### Asteroid prototype
 
 The Sun, eight planets, Pluto and 10,000 asteroids at 4 days per second.
