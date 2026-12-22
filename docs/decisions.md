@@ -153,3 +153,29 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternatives:** a logarithmic depth must be written by every shader, which prevents the graphics card from discarding hidden pixels early. It is only the fallback. Drawing the scene in several ranges of distance repeats the work and complicates transparent objects.
 
 **Cost:** on WebGL 2 it depends on an extension.
+
+## 13. Results of Phase 2
+
+**Decision:** the solar system is the first public version, at <https://vinihcrosa.github.io/geodesic/>. Phases 3 and 4 build on it.
+
+| Limit | Required | Measured |
+|---|---|---|
+| Solar system, "High", 3024×1964 | 60 FPS | 60.0 FPS on WebGPU and on WebGL 2 |
+| GPU, median on the camera path | 12 ms | 6.0–7.7 ms on WebGPU, 11.9–12.3 ms on WebGL 2 |
+| Main thread | 4 ms | 2.6–2.9 ms, median; 4.3 ms in the slowest 5% |
+| "Low" compared with "High", GPU | 50% | 29–44% |
+| Movement of a followed planet on the screen | Not visible | 0.00 pixels |
+| Moons compared with JPL Horizons, 30 days | 1% of the orbit | 0.019% |
+| Download of the first scene | 25 MB | 5.3 MB |
+
+| Finding | Consequence |
+|---|---|
+| Four samples per pixel take almost half of a frame on WebGL 2, and nothing on WebGPU | Accepted, because 60 FPS are reached. Close to the Earth the GPU is above its budget on WebGL 2. #71 looks for another way |
+| Enlarged planets cover the real positions of their moons in the core, and shadows on moons are larger than in reality | Collisions of Phase 4 need the real radius of a planet with its own moons |
+| The brightness of stars depended on the resolution | Everything drawn as a point needs `pointLight()` in `web/src/render/sky.ts` |
+| Browsers do not tell the speed of the graphics card | "Auto" starts in "High" and adapts to the time of the frames |
+| Safari, Firefox and Windows could not be tested with the real browsers | #97 |
+
+**Code that stays:** everything in `web/src/universe`, `web/src/render/bodies` and `web/src/ui`; the resolution control; the sky, which the black hole also uses.
+
+**Code that will be replaced:** the asteroid scene, by the belt inside the solar system in Phase 3; the black hole scene, in Phase 7.

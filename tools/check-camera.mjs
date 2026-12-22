@@ -202,6 +202,53 @@ async function checkSurface() {
   }
 }
 
+/** The names of distant planets never appear over the disk of the closest body. */
+async function checkNames() {
+  const { browser, page } = await open('paused=1');
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [key, name] of ['Sun', 'Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter'].entries()) {
+      const over = new Set();
+      await page.keyboard.press(`Digit${key}`);
+      for (let turn = 0; turn < 8; turn += 1) {
+        await page.waitForTimeout(150);
+        const found = await page.evaluate((focus) => {
+          const visible = [...document.querySelectorAll('.labels span')].filter(
+            (node) => node.style.opacity !== '0',
+          );
+          const own = visible.find((node) => node.textContent === focus);
+          // The name of a large body is at the right of its disk, 8 pixels away.
+          const [left, top] = /translate\((.+)px, (.+)px\)/
+            .exec(own.style.transform)
+            .slice(1)
+            .map(Number);
+          const [x, y] = [innerWidth / 2, top + 9];
+          const radius = left - 8 - x;
+          return visible
+            .filter((node) => {
+              if (node === own) return false;
+              const box = node.getBoundingClientRect();
+              const dx = Math.min(Math.max(x, box.left), box.right) - x;
+              const dy = Math.min(Math.max(y, box.top), box.bottom) - y;
+              return Math.hypot(dx, dy) < radius - 1;
+            })
+            .map((node) => node.textContent);
+        }, name);
+        found.forEach((text) => over.add(text));
+        await page.mouse.move(400, 300);
+        await page.mouse.down();
+        await page.mouse.move(560, 300);
+        await page.mouse.up();
+      }
+      const moons = { Earth: ['Moon'], Jupiter: ['Io', 'Europa', 'Ganymede', 'Callisto'] };
+      const wrong = [...over].filter((text) => !moons[name]?.includes(text));
+      expect(`no name of a distant planet covers ${name}`, wrong.length === 0, wrong.join(', '));
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
 /** The first view shows the eight planets, and changing the scale starts the simulation again. */
 async function checkModes() {
   const { browser, page } = await open('speed=30');
@@ -235,7 +282,13 @@ async function checkModes() {
 
 try {
   await checkJourney(); // Alone, because it measures the time of each frame.
-  await Promise.all([checkSpeeds(), checkInterruption(), checkSurface(), checkModes()]);
+  await Promise.all([
+    checkSpeeds(),
+    checkInterruption(),
+    checkSurface(),
+    checkModes(),
+    checkNames(),
+  ]);
 } finally {
   await server.close();
 }
