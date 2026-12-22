@@ -1,7 +1,10 @@
+/** The x, y and z of a vector. */
+export type Triple = readonly [number, number, number];
+
 /** Position, velocity, mass and radius, in AU, days and solar masses. */
 export interface BodyValues {
-  readonly position: readonly [number, number, number];
-  readonly velocity: readonly [number, number, number];
+  readonly position: Triple;
+  readonly velocity: Triple;
   readonly mass: number;
   readonly radius: number;
 }
@@ -100,10 +103,10 @@ export interface StateMessage {
   physicsTime: number;
   /** Energy of the massive bodies, in solar mass * AU^2 / day^2. */
   energy: number;
-  /** Size of the momentum of the massive bodies, in solar mass * AU / day. */
-  momentum: number;
-  /** Size of their angular momentum, in solar mass * AU^2 / day. */
-  angularMomentum: number;
+  /** Momentum of the massive bodies, in solar mass * AU / day. */
+  momentum: Triple;
+  /** Their angular momentum, in solar mass * AU^2 / day. */
+  angularMomentum: Triple;
   /** Buffers created since the simulation started. It stops growing in normal operation. */
   buffersCreated: number;
   /**

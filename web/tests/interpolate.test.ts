@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { CoreMemory, GRAVITY, MASSIVE } from '../src/sim/core';
 import { angularSpeed, interpolatePositions } from '../src/sim/interpolate';
 import type { BodyGroup, BodyList } from '../src/sim/messages';
-import { ellipsePoints } from '../src/sim/orbit';
+import { ellipsePoints, findAnomaly, findEllipse, pointOnEllipse } from '../src/sim/orbit';
 import { buildSystem } from '../src/sim/runner';
 import { describeSystem, solarSystem } from '../src/sim/systems';
 import type { TimedState } from '../src/sim/timeline';
@@ -28,8 +28,8 @@ function createState(bodies: BodyList, time: number, values: Float64Array): Time
     duration: 1,
     physicsTime: 0,
     energy: 0,
-    momentum: 0,
-    angularMomentum: 0,
+    momentum: [0, 0, 0],
+    angularMomentum: [0, 0, 0],
     buffer,
     values,
   };
@@ -122,7 +122,8 @@ test('the angular speed of the Moon is the one of its orbit around the Earth', (
 test('an ellipse passes through the body and has its focus on the parent', () => {
   const position = [0.7, 0.2, 0.1] as const;
   const velocity = [-0.004, 0.017, 0.002] as const;
-  const points = defined(ellipsePoints(position, velocity, GRAVITY, 20_000));
+  const ellipse = defined(findEllipse(position, velocity, GRAVITY));
+  const points = ellipsePoints(ellipse, 20_000);
   let nearest = Infinity;
   for (let i = 0; i <= 20_000; i += 1) {
     const offset = Math.hypot(
@@ -134,5 +135,8 @@ test('an ellipse passes through the body and has its focus on the parent', () =>
   }
   expect(nearest).toBeLessThan(2e-4);
   expect(points.slice(0, 3)).toEqual(points.slice(-3));
-  expect(ellipsePoints(position, [0, 0.05, 0], GRAVITY, 8)).toBeNull();
+  expect(findEllipse(position, [0, 0.05, 0], GRAVITY)).toBeNull();
+  const point = new Float64Array(3);
+  pointOnEllipse(ellipse, findAnomaly(ellipse, position), point);
+  expect(distance(point, position)).toBeLessThan(1e-15);
 });

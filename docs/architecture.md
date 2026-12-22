@@ -73,6 +73,24 @@ WebAssembly memory can move when it grows. Every access from JavaScript passes t
 
 Dates are in barycentric dynamical time (TDB), the scale of the planet data. It is about 69 seconds ahead of UTC.
 
+## Technical view
+
+The scenes `solar-system` and `stress` show the physics directly, without final graphics. They stay available as a diagnostic tool. `web/src/scenes/technical.ts` draws them and `web/src/ui/InspectorPanel.tsx` shows the numbers, ten times per second.
+
+- The numbers of a body come from the last state of the core, without interpolation. **Copy exact values** copies them with every digit.
+- **Conservation error** compares energy, momentum and angular momentum of the massive bodies with the start. Momentum is compared with the sum of the momentum of each body, because the total is close to zero. A change made by the user is a new start.
+- Orbits and trails are relative to the body that each one orbits: the heavier body with the strongest tide on it.
+
+These options of the page address choose the initial view:
+
+| Option | Meaning |
+|---|---|
+| `focus`, `select` | Body followed by the camera and selected body, as in `focus=jupiter&select=io` |
+| `distance`, `azimuth`, `elevation` | Place of the camera, in AU and degrees |
+| `speed` | Days per second |
+| `bodies`, `seed` | Number of small bodies and their random seed |
+| `budget`, `simd=0` | Milliseconds of physics for each state, and the build without SIMD |
+
 ## When the computer cannot keep up
 
 The physics may use 8 ms for each state. The core works in small parts and the worker checks the clock between them. When the requested speed does not fit, the state is sent with the time that was reached, and simulated time advances more slowly. States still represent the same real time, so the motion stays smooth. The steps of the integrators do not change, and neither does the accuracy.

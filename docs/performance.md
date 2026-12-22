@@ -65,7 +65,7 @@ Both modes are needed because they answer different questions.
 
 ## Problems of the physics
 
-`npm run check:simulation` tests the time control and opens the asteroid scene with slow physics, an excessive speed, a collision that stops the core and a core that cannot be downloaded. It fails if any frame takes more than 50 ms or if a click has no quick answer. Reference: 60 FPS in every case, and the longest frame took 26 ms, also when each state needed 400 ms. With a requested speed of 274 years per second, the achieved one was 6.5 years per second.
+`npm run check:simulation` tests the time control and the selection of bodies, and opens the asteroid scene with slow physics, an excessive speed, a collision that stops the core and a core that cannot be downloaded. It fails if any frame takes more than 50 ms or if a click has no quick answer. Reference: 60 FPS in every case, and the longest frame took 26 ms, also when each state needed 400 ms. With a requested speed of 274 years per second, the achieved one was 6.5 years per second.
 
 ## Reference results
 
@@ -86,6 +86,18 @@ Apple M3 Pro with 14 GPU cores, Chrome 159, 3024×1964 rendered, "High" quality.
 | 20,000 | 0.376 ms | 0.635 ms | 21 |
 
 A step costs 1.8 times more than in the prototype of Phase 0, because it also measures how fast the situation of each body changes, to detect close encounters.
+
+### Technical view
+
+| Scene | Mode | FPS | Frame p99 | GPU median | Main thread | Physics median / p99 |
+|---|---|---|---|---|---|---|
+| Solar system, 29 bodies | Capped, 2 runs | 60.0 | 16.8 | 3.4–3.7 | 1.7–1.8 | 0.3–0.4 / 0.7 |
+| Stress, 10,010 bodies | Capped, 2 runs | 60.0 | 16.8 | 4.1–4.5 | 1.9–2.0 | 0.3 / 1.2 |
+| Solar system | Uncapped, 1 run | 542 | 6.7 | 2.3 | 1.3 | 0.1 / 0.3 |
+| Stress | Uncapped, 1 run | 525 | 6.3 | 2.4 | 1.5 | 0.2 / 1.0 |
+| Stress, WebGL 2 | Capped, 1 run | 59.8 | 16.8 | 11.5 | 2.1 | 0.4 / 1.7 |
+
+The default speeds were used: 4 and 10 days per second. Moons need many short steps, so the solar system reaches at most about 290 days per second. Without moons, 10,000 small bodies reach 6.5 years per second.
 
 ### Asteroid prototype
 

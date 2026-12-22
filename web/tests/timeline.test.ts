@@ -21,8 +21,8 @@ function createStates(times: number[], bodies = LIST): TimedState[] {
     duration: i === 0 ? 0 : 1,
     physicsTime: 1,
     energy: 0,
-    momentum: 0,
-    angularMomentum: 0,
+    momentum: [0, 0, 0],
+    angularMomentum: [0, 0, 0],
     buffer: new ArrayBuffer(8),
     values: new Float64Array(1),
   }));

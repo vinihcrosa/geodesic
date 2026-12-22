@@ -4,6 +4,7 @@ import { activeBackend, describeEnvironment } from '../perf/environment';
 import { createOverlay } from '../perf/overlay';
 import { PerformanceRecorder } from '../perf/recorder';
 import type { SimulationClock } from '../sim/clock';
+import type { Inspector } from '../sim/inspector';
 import type { Backend, RunOptions } from './options';
 import type { SceneDefinition, SceneToggle } from './scene';
 
@@ -18,6 +19,7 @@ export interface Engine {
   readonly backend: Backend;
   readonly toggles: readonly SceneToggle[];
   readonly clock: SimulationClock | null;
+  readonly inspector: Inspector | null;
   setOverlay(visible: boolean): void;
   dispose(): void;
 }
@@ -50,6 +52,7 @@ export async function startEngine(
 
   const canvas = renderer.domElement;
   container.append(canvas);
+  if (scene.overlay) container.append(scene.overlay);
   const resize = () => {
     renderer.setPixelRatio(window.devicePixelRatio * options.resolutionScale);
     renderer.setSize(container.clientWidth, container.clientHeight);
@@ -170,6 +173,7 @@ export async function startEngine(
     backend: activeBackend(renderer),
     toggles: scene.toggles ?? [],
     clock: scene.clock ?? null,
+    inspector: scene.inspector ?? null,
     setOverlay,
     dispose() {
       void renderer.setAnimationLoop(null);
@@ -179,6 +183,7 @@ export async function startEngine(
       scene.dispose();
       void renderer.dispose();
       canvas.remove();
+      scene.overlay?.remove();
     },
   };
 }

@@ -1,5 +1,6 @@
 import type { WebGPURenderer } from 'three/webgpu';
 import type { SimulationClock } from '../sim/clock';
+import type { Inspector } from '../sim/inspector';
 import type { RunOptions } from './options';
 
 export interface SceneContext {
@@ -31,6 +32,10 @@ export interface SceneInstance {
   readonly toggles?: readonly SceneToggle[];
   /** Present in scenes whose time the user can control. */
   readonly clock?: SimulationClock;
+  /** Present in scenes that show the data of their bodies. */
+  readonly inspector?: Inspector;
+  /** Page element placed over the image, for example for labels. */
+  readonly overlay?: HTMLElement;
   resize(width: number, height: number): void;
   render(frame: FrameInfo): void;
   /** Physics time of the newest state, in milliseconds. Returns null when there is none to report. */

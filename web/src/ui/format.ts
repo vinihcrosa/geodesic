@@ -40,3 +40,46 @@ export function formatDuration(days: number): string {
   const value = Number((days / (size || 1 / 86_400)).toPrecision(3));
   return `${value.toLocaleString('en')} ${value === 1 ? one : many}`;
 }
+
+const KILOMETERS_PER_AU = 149_597_870.7;
+const KILOGRAMS_PER_SUN = 1.988_41e30;
+const EARTH_MASS = 3.003489615450203e-6;
+const SECONDS_PER_DAY = 86_400;
+
+/** Writes a number in scientific notation with superscripts: "5.97 × 10²⁴". */
+export function formatScientific(value: number, digits: number): string {
+  if (value === 0 || !Number.isFinite(value)) return String(value);
+  const [mantissa = '', exponent = ''] = value.toExponential(digits - 1).split('e');
+  const superscript = exponent
+    .replace('+', '')
+    .replace('-', '⁻')
+    .replace(/\d/g, (digit) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(Number(digit)));
+  return `${mantissa.replace('-', '−')} × 10${superscript}`;
+}
+
+function formatNumber(value: number, digits: number): string {
+  return value.toLocaleString('en', { maximumSignificantDigits: digits });
+}
+
+/** A distance given in AU, in the unit that reads better. */
+export function formatDistance(distance: number): string {
+  if (distance >= 0.0995) return `${formatNumber(distance, 4)} AU`;
+  const kilometers = distance * KILOMETERS_PER_AU;
+  if (kilometers >= 999_500) return `${formatNumber(kilometers / 1e6, 4)} million km`;
+  return `${formatNumber(kilometers, 4)} km`;
+}
+
+/** A speed given in AU per day. */
+export function formatSpeed(speed: number): string {
+  return `${((speed * KILOMETERS_PER_AU) / SECONDS_PER_DAY).toFixed(3)} km/s`;
+}
+
+/** A mass given in solar masses, in kilograms and compared with the Earth. */
+export function formatMass(mass: number): { kilograms: string; earths: string } {
+  if (mass === 0) return { kilograms: 'None', earths: 'attracts nothing' };
+  const earths = mass / EARTH_MASS;
+  return {
+    kilograms: `${formatScientific(mass * KILOGRAMS_PER_SUN, 4)} kg`,
+    earths: `${earths < 0.001 ? formatScientific(earths, 3) : formatNumber(earths, 4)} × Earth`,
+  };
+}

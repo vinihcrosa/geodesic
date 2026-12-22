@@ -46,6 +46,7 @@ import {
 } from 'three/tsl';
 import { numberParameter } from '../render/options';
 import { createRandom } from '../random';
+import { bodyColor } from '../render/palette';
 import { createRockGeometry } from '../render/rocks';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { loadMilkyWay, milkyWay, stars } from '../render/sky';
@@ -53,8 +54,8 @@ import { CoreConnection, SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
 import { GRAVITY } from '../sim/core';
 import { interpolatePositions } from '../sim/interpolate';
-import type { SystemDescription } from '../sim/messages';
-import { ellipsePoints } from '../sim/orbit';
+import type { SystemDescription, Triple } from '../sim/messages';
+import { ellipsePoints, findEllipse } from '../sim/orbit';
 import { SOLAR_SYSTEM_EPOCH, createBelt, describeSystem, planetsOnly } from '../sim/systems';
 import type { TimelineView } from '../sim/timeline';
 
@@ -71,21 +72,19 @@ const MIN_PIXELS = 0.8;
 /** Simulated days used to measure the physics alone. */
 const MEASURED_DAYS = 400;
 
-/** Color and size on screen, in AU. Sizes are cinematic: every body can be seen. */
-const LOOKS: Record<string, { readonly radius: number; readonly color: number }> = {
-  mercury: { radius: 0.016, color: 0x9a8f86 },
-  venus: { radius: 0.026, color: 0xe3c58c },
-  earth: { radius: 0.028, color: 0x4b80d8 },
-  mars: { radius: 0.021, color: 0xc7633a },
-  jupiter: { radius: 0.17, color: 0xd2ab82 },
-  saturn: { radius: 0.14, color: 0xdcc793 },
-  uranus: { radius: 0.09, color: 0x9ed4dc },
-  neptune: { radius: 0.09, color: 0x4a6fdc },
-  pluto: { radius: 0.03, color: 0xb89a80 },
+/** Radius on screen, in AU. Sizes are cinematic: every body can be seen. */
+const RADII: Record<string, number> = {
+  mercury: 0.016,
+  venus: 0.026,
+  earth: 0.028,
+  mars: 0.021,
+  jupiter: 0.17,
+  saturn: 0.14,
+  uranus: 0.09,
+  neptune: 0.09,
+  pluto: 0.03,
 };
 const SUN_RADIUS = 0.07;
-
-type Triple = readonly [number, number, number];
 
 /** Instances of one shape at one level of detail. */
 interface Batch {
@@ -275,14 +274,11 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
   const [center, ...others] = planetsOnly;
   if (!center) throw new Error('The solar system has no Sun');
   const planets = others.map(({ id }) => {
-    const { radius, color } = LOOKS[id] ?? { radius: 0.02, color: 0x888888 };
     const material = new MeshBasicNodeMaterial();
-    const albedo = uniform(
-      new Vector3(...[16, 8, 0].map((s) => (((color >> s) & 255) / 255) ** 2.2)),
-    );
+    const albedo = uniform(new Vector3(...bodyColor(id)));
     material.colorNode = dustySurface(normalWorld, sun.sub(positionWorld), albedo);
     const mesh = new Mesh(sphere, material);
-    mesh.scale.setScalar(radius);
+    mesh.scale.setScalar(RADII[id] ?? 0.02);
     scene.add(mesh);
     return mesh;
   });
@@ -297,15 +293,14 @@ async function create({ renderer, options, showProblem }: SceneContext): Promise
   /** The ellipse of each planet on the first day. */
   const guides = others.flatMap(({ position, velocity, mass }) => {
     const relative = (a: Triple, b: Triple): Triple => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    const points = ellipsePoints(
+    const ellipse = findEllipse(
       relative(position, center.position),
       relative(velocity, center.velocity),
       GRAVITY * (center.mass + mass),
-      512,
     );
-    if (!points) return [];
+    if (!ellipse) return [];
     const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
+    geometry.setAttribute('position', new Float32BufferAttribute(ellipsePoints(ellipse, 512), 3));
     const guide = new Line(geometry, guideMaterial);
     guide.frustumCulled = false;
     scene.add(guide);
