@@ -52,6 +52,23 @@ interface Shock {
   readonly time: number;
 }
 
+/** What is still visible of the impacts, with the age of everything in seconds of the animation. */
+export interface SavedMarks {
+  readonly bodies: readonly {
+    readonly id: number;
+    readonly fluid: boolean;
+    readonly wounds: readonly (Omit<Wound, 'born'> & { readonly age: number })[];
+    readonly shocks: readonly (Omit<Shock, 'born'> & { readonly age: number })[];
+    readonly worn: readonly { readonly time: number; readonly share: number }[];
+  }[];
+  readonly embers: readonly {
+    readonly id: number;
+    readonly heat: number;
+    readonly age: number;
+    readonly time: number;
+  }[];
+}
+
 /** The state of the surface of a body now. */
 export interface Damage {
   readonly wounds: readonly {
@@ -269,6 +286,41 @@ export class Aftermath {
     const worth = ({ angle, born: start }: Blast) => angle * Math.exp((start - born) / 6);
     const least = this.blasts.reduce((a, b) => (worth(b) < worth(a) ? b : a));
     this.blasts = this.blasts.filter((other) => other !== least);
+  }
+
+  /** Everything but the light and dust, which are over in some seconds. */
+  save(): SavedMarks {
+    const aged = <T extends { readonly born: number }>({ born, ...rest }: T) => ({
+      ...rest,
+      age: this.now - born,
+    });
+    return {
+      bodies: [...this.records].map(([id, { wounds, shocks, worn, fluid }]) => ({
+        id,
+        fluid,
+        wounds: wounds.map(aged),
+        shocks: shocks.map(aged),
+        worn: worn.map((part) => ({ ...part })),
+      })),
+      embers: [...this.embers].map(([id, ember]) => ({ id, ...aged(ember) })),
+    };
+  }
+
+  /** Continues with the marks of a saved scene. */
+  restore({ bodies, embers }: SavedMarks): void {
+    const born = <T extends { readonly age: number }>({ age, ...rest }: T) => ({
+      ...rest,
+      born: this.now - age,
+    });
+    for (const { id, fluid, wounds, shocks, worn } of bodies) {
+      this.records.set(id, {
+        fluid,
+        wounds: wounds.map(born),
+        shocks: shocks.map(born),
+        worn: worn.map((part) => ({ ...part })),
+      });
+    }
+    for (const { id, ...ember } of embers) this.embers.set(id, born(ember));
   }
 
   /** How the surface of a body looks now, or null when nothing hit it. */

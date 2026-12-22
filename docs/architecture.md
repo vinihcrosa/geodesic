@@ -150,6 +150,30 @@ After the user chooses a type, `Launcher` (`web/src/universe/launcher.ts`) pause
 
 The path covers one orbit, at most 30 years. Next to a planet it covers four times the time to cross the distance, at most two years. For long paths, moons are added to their planets, except the heavy moons of the planet in the center: without the Moon as a separate body, the Earth would be 4,700 km away from its place. Asteroids are not in the path, because they attract nothing.
 
+### Saved scenes
+
+A saved scene is a file of JSON text with everything that is needed to continue from one moment: `web/src/universe/saved-scene.ts` writes and reads it.
+
+| Part | Content |
+|---|---|
+| `format`, `version`, `natives` | `geodesic-scene`, the version of the format, now 1, and how many bodies the original list has |
+| `name`, `saved`, `mode`, `speed`, `paused`, `camera`, `belt` | What the user chose, and how many asteroids the belt had at the start |
+| `members`, `formed`, `debris` | Names, looks, places in the list and sizes on screen. A body of the original system is only its name |
+| `turns`, `marks` | Orientation of the worlds that an impact changed, and the heat and marks on them |
+| `snapshot` | The simulation: time, limits, seed, next identifier, losses, and for each body its position, velocity, mass, radius, shape, spin and material |
+
+Numbers of the simulation are the bytes of their arrays in base64, so not a single bit is lost. With 10,000 asteroids the file has 1.6 MB.
+
+- **Saving** goes from `World.save()` to `SimulationClient.save()` and the worker, which reads the state on screen (`snapshot.ts`). The core restarts its integrators at that moment, see [Saved scenes](physics.md#saved-scenes).
+- **Opening** first checks every value of the file, and then creates another `World` with its own worker, where the core checks it again. Only when it is complete does the engine replace the scene, with the same path as a change of quality (`SceneContext.replace`). If anything fails before that, the scene on screen has not noticed.
+- **The list** is in IndexedDB, in this browser (`web/src/ui/scene-store.ts`). Nothing goes to a server.
+
+The history of edits, and light and dust that are in the air, are not saved.
+
+A change that older pages cannot read increases `FORMAT_VERSION`. The page then has to convert the older versions, or say that it cannot.
+
+The scenes that are ready to watch are not files. `encounters.ts` calculates where a body has to be to hit its target, and `?encounter=<id>` opens one: `giant-impact`, `asteroid`, `destruction`, `rain`, `comet` or `star`.
+
 ## Technical view
 
 The scenes `solar-system` and `stress` show the physics directly, without final graphics. They stay available as a diagnostic tool. `web/src/scenes/technical.ts` draws them and `web/src/ui/InspectorPanel.tsx` shows the numbers, ten times per second.

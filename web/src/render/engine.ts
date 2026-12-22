@@ -128,6 +128,7 @@ export async function startEngine(
         options,
         previous,
         showProblem: (message) => events.onProblem?.(message),
+        replace,
       });
     } catch (error) {
       void renderer.dispose();
@@ -205,8 +206,18 @@ export async function startEngine(
     }
   };
 
-  /** Creates the scene again with other options. The last image covers the page meanwhile. */
-  const rebuild = async (current: Session): Promise<void> => {
+  /** Shows other content, see `SceneContext`. */
+  const replace = async (previous: unknown): Promise<void> => {
+    if (!session || disposed) throw new Error('The scene is changing. Try again in a moment');
+    events.onProblem?.(null);
+    await rebuild(session, previous);
+  };
+
+  /**
+   * Creates the scene again with other options, or with other content. The last image covers the page
+   * meanwhile.
+   */
+  const rebuild = async (current: Session, content: unknown = null): Promise<void> => {
     const { renderer, scene } = current;
     session = null;
     removeOverlay?.();
@@ -225,8 +236,9 @@ export async function startEngine(
     if (kept === null) scene.dispose();
     void renderer.dispose();
     try {
-      const next = await createSession(kept);
+      const next = await createSession(content ?? kept);
       session = next;
+      if (content !== null) kept?.dispose();
       if (isDisposed()) {
         close(next);
         return;
@@ -236,7 +248,7 @@ export async function startEngine(
       events.onRestart?.();
     } catch (error) {
       console.error(error);
-      events.onProblem?.('The quality could not be changed. Reload the page to continue.');
+      events.onProblem?.('The image could not be created again. Reload the page to continue.');
       return;
     }
     // The first frames of the new scene are ready behind it.

@@ -8,10 +8,15 @@ import type { RunOptions } from './options';
 export interface SceneContext {
   readonly renderer: WebGPURenderer;
   readonly options: RunOptions;
-  /** What `suspend` returned before the graphics card was lost, or null in a normal start. */
+  /** What `suspend` or `replace` gave, or null in a normal start. */
   readonly previous: unknown;
   /** Tells the user about a problem while the scene continues, or removes the message. */
   readonly showProblem: (message: string | null) => void;
+  /**
+   * Creates the scene again with something else as `previous`, and releases this one with everything
+   * that its `suspend` returns.
+   */
+  readonly replace: (previous: unknown) => Promise<void>;
 }
 
 export interface FrameInfo {
@@ -62,7 +67,7 @@ export interface SceneInstance {
    * Releases what belongs to the graphics card, after it was lost, and returns what a new instance
    * needs to continue. Without this function, the scene starts from the beginning.
    */
-  suspend?(): unknown;
+  suspend?(): { dispose(): void };
   dispose(): void;
 }
 

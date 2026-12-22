@@ -1,3 +1,5 @@
+import type { Snapshot } from './snapshot';
+
 /** The x, y and z of a vector. */
 export type Triple = readonly [number, number, number];
 
@@ -240,7 +242,7 @@ export type WorkerCommand =
       /** Uses the build with SIMD instructions. */
       simd: boolean;
     }
-  | { type: 'create'; system: SystemDescription; pace: Pace }
+  | { type: 'create'; system: SystemDescription | Snapshot; pace: Pace }
   | {
       /** Gives a buffer to the worker, which returns it with the next state. */
       type: 'fill';
@@ -257,6 +259,8 @@ export type WorkerCommand =
       pace: Pace;
       changes: readonly BodyChange[];
       history?: HistoryAction | undefined;
+      /** Asks for everything that is needed to continue from here in another moment. */
+      save?: boolean | undefined;
     }
   | { type: 'path'; query: PathQuery }
   | {
@@ -312,6 +316,7 @@ export type WorkerMessage =
       added: readonly number[];
       /** Why the changes were rejected, or null. The simulation continues without them. */
       error: string | null;
+      snapshot: Snapshot | null;
     }
   | {
       /** The physics cannot continue after this time. A `continue` with changes may solve it. */

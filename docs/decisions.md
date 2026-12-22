@@ -289,3 +289,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternative:** simulate the hot gas and the melt on the graphics card. It would need WebGPU compute, which WebGL 2 does not have, and would still not be a real simulation of a fluid with shocks.
 
 **Cost:** each world can show eight marks. Older ones become a uniform layer of ash.
+
+## 23. Saving restarts the simulation that is saved
+
+**Decision:** a file has only public values of the bodies. The simulation that is saved restarts its integrators at that moment, in the same way as the one that is opened later.
+
+**Why:** both continue from identical numbers, so the copy is exact in every bit, and the file does not depend on the internal memory of an integrator. An experiment that someone shares ends in the same way for everyone, also after many impacts, where the smallest difference would grow.
+
+**Alternative:** store the memory of the integrators. The simulation would not notice that it was saved, but any change of the core would make old files useless. Or accept a small difference, which changes every later impact.
+
+**Cost:** saving changes the later trajectories a little: 100 times in ten years move a planet by 5.3e-13 AU, less than their error.

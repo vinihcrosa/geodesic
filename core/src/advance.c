@@ -246,16 +246,26 @@ geo_status geo_advance(geo_simulation *s, double time, int32_t max_work) {
     return GEO_OK;
 }
 
+geo_status geo_restart(geo_simulation *s) {
+    if (!s) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    update_all_fields(s);
+    /* What the last steps taught, which an impact keeps because the next one is usually close. */
+    s->small.extra = 0;
+    s->sets[GEO_MASSIVE].edited = s->sets[GEO_SMALL].edited = true;
+    ++s->revision;
+    return GEO_OK;
+}
+
 geo_status geo_set_collisions(geo_simulation *s, geo_collision_mode mode) {
     if (!s || (int32_t)mode < 0 || mode > GEO_RESOLVE_COLLISIONS) {
         return GEO_ERROR_INVALID_ARGUMENT;
     }
-    /* Contacts of the steps already calculated are unknown, so both groups start again. */
-    update_all_fields(s);
     s->collisions = mode;
     s->contacts.overlapping = mode == GEO_RESOLVE_COLLISIONS;
-    s->sets[GEO_MASSIVE].edited = s->sets[GEO_SMALL].edited = true;
-    return GEO_OK;
+    /* Contacts of the steps already calculated are unknown, so both groups start again. */
+    return geo_restart(s);
 }
 
 geo_status geo_set_mass_limit(geo_simulation *s, double mass) {

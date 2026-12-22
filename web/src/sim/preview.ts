@@ -8,7 +8,8 @@ import {
   type CoreExports,
 } from './core';
 import type { PathImpact, PathMessage, PathQuery, Triple } from './messages';
-import { buildSystem, check, setTraits, takeCollisions, toArray } from './runner';
+import { buildSystem, setTraits, takeCollisions, toArray } from './runner';
+import { check } from './snapshot';
 
 /** Values of each point of a path: time in days, and place relative to the reference in AU. */
 export const PATH_VALUES = 4;

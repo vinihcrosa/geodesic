@@ -8,6 +8,7 @@ import type {
   WorkerCommand,
   WorkerMessage,
 } from './messages';
+import { isSnapshot, type Snapshot } from './snapshot';
 import { Timeline } from './timeline';
 
 type MessageOf<T extends WorkerMessage['type']> = Extract<WorkerMessage, { type: T }>;
@@ -76,7 +77,8 @@ export class CoreConnection {
 }
 
 export interface SimulationOptions {
-  readonly system: SystemDescription;
+  /** The bodies at the start, or a simulation that was saved. */
+  readonly system: SystemDescription | Snapshot;
   /** Simulated days for each second of real time. */
   readonly speed: number;
   /** Uses the build with SIMD instructions. */
@@ -100,7 +102,7 @@ export class SimulationClient {
   private readonly lists = new Map<number, BodyList>();
   private readonly answers = new Map<
     number,
-    { resolve: (added: readonly number[]) => void; reject: (error: Error) => void }
+    { resolve: (answer: MessageOf<'continued'>) => void; reject: (error: Error) => void }
   >();
   private pace: Pace;
   private epoch = 0;
@@ -128,7 +130,11 @@ export class SimulationClient {
       budget: options.budget ?? 8,
       delay: options.delay ?? 0,
     };
-    this.timeline = new Timeline((buffer) => this.recycle(buffer));
+    const { system } = options;
+    this.timeline = new Timeline(
+      (buffer) => this.recycle(buffer),
+      isSnapshot(system) ? system.time : 0,
+    );
     core.onMessage = (message) => this.receive(message);
     core.onError = (error) => {
       for (const { reject } of this.answers.values()) reject(error);
@@ -151,8 +157,15 @@ export class SimulationClient {
    * Adds, changes or removes bodies in the state on screen. Either all the changes are applied or
    * none is. Returns the identifiers of the added bodies.
    */
-  edit(changes: readonly BodyChange[], history?: 'record'): Promise<readonly number[]> {
-    return this.continue(changes, history);
+  async edit(changes: readonly BodyChange[], history?: 'record'): Promise<readonly number[]> {
+    return (await this.continue(changes, history)).added;
+  }
+
+  /** Reads all of the state on screen. A simulation that starts from it continues like this one. */
+  async save(): Promise<Snapshot> {
+    const { snapshot } = await this.continue([], undefined, true);
+    if (!snapshot) throw new Error('The simulation could not be read');
+    return snapshot;
   }
 
   /** Goes back to the exact state before the last recorded edit, also in time. */
@@ -174,7 +187,8 @@ export class SimulationClient {
   private continue(
     changes: readonly BodyChange[],
     history?: HistoryAction,
-  ): Promise<readonly number[]> {
+    save?: boolean,
+  ): Promise<MessageOf<'continued'>> {
     const { latest } = this.timeline;
     if (!latest) return Promise.reject(new Error('The simulation has not started'));
     this.epoch += 1;
@@ -186,6 +200,7 @@ export class SimulationClient {
       pace: this.pace,
       changes,
       history,
+      save,
     });
     this.timeline.discard();
     return new Promise((resolve, reject) => {
@@ -209,7 +224,7 @@ export class SimulationClient {
       case 'continued': {
         const answer = this.answers.get(message.epoch);
         this.answers.delete(message.epoch);
-        if (message.error === null) answer?.resolve(message.added);
+        if (message.error === null) answer?.resolve(message);
         else answer?.reject(new Error(message.error));
         break;
       }

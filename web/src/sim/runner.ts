@@ -7,7 +7,6 @@ import {
   MASSIVE,
   MATTER_BYTES,
   MAX_REPORTS,
-  RESOLVE_COLLISIONS,
   SMALL,
   TRAITS_BYTES,
   describeStatus,
@@ -34,6 +33,15 @@ import {
   type Triple,
   type WorkerMessage,
 } from './messages';
+import {
+  applySettings,
+  check,
+  isSnapshot,
+  readSnapshot,
+  settingsOf,
+  writeSnapshot,
+  type Snapshot,
+} from './snapshot';
 
 /** Values of each body in a state: position and velocity. */
 export const STATE_VALUES = 6;
@@ -58,12 +66,6 @@ interface SavedState {
 
 export function toArray(body: BodyValues): number[] {
   return [...body.position, ...body.velocity, body.mass, body.radius];
-}
-
-/** Checks a status of the core and turns errors into exceptions. */
-export function check(status: number): number {
-  if (status < 0) throw new Error(describeStatus(status));
-  return status;
 }
 
 /** Gives its flattening to a massive body, if it has one. */
@@ -159,16 +161,20 @@ export function takeCollisions(
   });
 }
 
-/** Adds the described bodies to a new simulation of the core and returns its address. */
+/** Adds the bodies to a new simulation of the core and returns its address. */
 export function buildSystem(
   core: CoreExports,
   memory: CoreMemory,
-  system: SystemDescription,
+  system: SystemDescription | Snapshot,
 ): number {
   const simulation = core.geo_create();
   if (simulation === 0) throw new Error(describeStatus(-2));
   try {
-    check(core.geo_set_small_step(simulation, system.smallStep));
+    if (isSnapshot(system)) {
+      writeSnapshot(core, memory, simulation, system);
+      applySettings(core, memory, simulation, system);
+      return simulation;
+    }
     if (system.massive.length > 0) {
       memory.withBodies(system.massive.length, (address) => {
         memory.write(address, system.massive.flatMap(toArray));
@@ -203,13 +209,8 @@ export function buildSystem(
     }
     setTraits(core, memory, simulation, 1, system.traits ?? []);
     setMatter(core, memory, simulation, 1, system.matter ?? []);
-    check(core.geo_set_mass_limit(simulation, system.massLimit ?? 0));
-    if (system.fragments) {
-      const { each, total, seed } = system.fragments;
-      memory.writeIntegers(memory.scratch, [each, total, seed]);
-      check(core.geo_set_fragments(simulation, memory.scratch));
-    }
-    if (system.collisions) check(core.geo_set_collisions(simulation, RESOLVE_COLLISIONS));
+    applySettings(core, memory, simulation, settingsOf(system));
+
     return simulation;
   } catch (error) {
     core.geo_destroy(simulation);
@@ -228,6 +229,7 @@ export class SimulationRunner {
   private readonly memory: CoreMemory;
   private readonly post: Post;
   private readonly simulation: number;
+  private readonly settings: ReturnType<typeof settingsOf>;
   private readonly saved: SavedState[] = [];
   private readonly unused: number[] = [];
   /** Copies of the simulation before and after each edit. Two edits in a row share one. */
@@ -251,12 +253,13 @@ export class SimulationRunner {
   private changed = true;
   private work = 1;
 
-  constructor(core: CoreExports, system: SystemDescription, pace: Pace, post: Post) {
+  constructor(core: CoreExports, system: SystemDescription | Snapshot, pace: Pace, post: Post) {
     this.core = core;
     this.memory = new CoreMemory(core);
     this.post = post;
     this.pace = pace;
     this.simulation = buildSystem(core, this.memory, system);
+    this.settings = settingsOf(system);
     this.list = this.readList();
     this.revision = core.geo_revision(this.simulation);
     post({ type: 'bodies', list: this.list });
@@ -299,6 +302,7 @@ export class SimulationRunner {
     pace: Pace,
     changes: readonly BodyChange[],
     history?: HistoryAction,
+    save = false,
   ): void {
     this.restore(serial);
     this.epoch = epoch;
@@ -320,7 +324,14 @@ export class SimulationRunner {
         error = reason instanceof Error ? reason.message : String(reason);
       }
     }
-    this.post({ type: 'continued', epoch, added, error });
+    let snapshot: Snapshot | null = null;
+    if (save) {
+      const { core, memory, simulation, settings } = this;
+      snapshot = readSnapshot(core, memory, simulation, settings);
+      this.revision = core.geo_revision(simulation);
+      this.keepChanges();
+    }
+    this.post({ type: 'continued', epoch, added, error, snapshot });
     this.stopped = false;
     for (const buffer of this.waiting.splice(0)) this.fill(buffer);
   }

@@ -11,6 +11,7 @@ import { LaunchPanel } from './LaunchPanel';
 import { DetailsPanel } from './DetailsPanel';
 import { QualitySwitch, type QualityControl } from './QualitySwitch';
 import { ScaleSwitch } from './ScaleSwitch';
+import { SceneLibrary } from './SceneLibrary';
 import { TimeBar } from './TimeBar';
 
 /** Time between readings of the camera, in milliseconds. */
@@ -27,6 +28,7 @@ const SHORTCUTS = [
   ['N', 'Add a body: click or drag to place it'],
   ['E, Delete', 'Edit or remove it'],
   ['⌘ Z, ⇧ ⌘ Z', 'Undo and redo'],
+  ['⌘ S', 'Save or open a scene'],
   ['Space', 'Pause and continue'],
   ['↑ ↓', 'Speed of time'],
   ['→', 'One step of time'],
@@ -36,6 +38,13 @@ const SHORTCUTS = [
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.closest('input, select, textarea') !== null;
+
+/** The address does not describe the scene anymore. */
+function forgetEncounter(): void {
+  const parameters = new URLSearchParams(window.location.search);
+  for (const name of ['encounter', 'speed', 'mode', 'bodies', 'paused']) parameters.delete(name);
+  window.history.replaceState(null, '', `?${parameters}`);
+}
 
 /** The interface of the solar system, over the image. */
 export function ExplorerView({
@@ -65,6 +74,7 @@ export function ExplorerView({
   const [id, setId] = useState(explorer.bodies[focus]?.id);
   /** What replaces the details: the types that can be added, or the editor of a body. */
   const [adding, setAdding] = useState(false);
+  const [library, setLibrary] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   /** The type of the body that waits for its place, or null. */
   const [placing, setPlacing] = useState<BodyType | null>(null);
@@ -164,8 +174,15 @@ export function ExplorerView({
     explorer.launcher.cancel();
     setPlacing(null);
   }, [explorer]);
+  const openLibrary = useCallback(() => {
+    cancelPlacing();
+    setEditing(null);
+    setAdding(false);
+    setLibrary(true);
+  }, [cancelPlacing]);
   const openGallery = useCallback(() => {
     cancelPlacing();
+    setLibrary(false);
     setEditing(null);
     setAdding(true);
   }, [cancelPlacing]);
@@ -173,6 +190,7 @@ export function ExplorerView({
     cancelPlacing();
     if (!explorer.workshop.canEdit(explorer.focus)) return;
     setAdding(false);
+    setLibrary(false);
     setEditing(explorer.bodies[explorer.focus]?.id ?? null);
   }, [explorer, cancelPlacing]);
   const remove = useCallback(() => {
@@ -183,7 +201,14 @@ export function ExplorerView({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTyping(event.target) || title) return;
+      if (title) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        setHidden(false);
+        openLibrary();
+        return;
+      }
+      if (isTyping(event.target)) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         cancelPlacing();
@@ -201,7 +226,7 @@ export function ExplorerView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [title, travel, openGallery, edit, remove, cancelPlacing]);
+  }, [title, travel, openGallery, openLibrary, edit, remove, cancelPlacing]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -275,7 +300,12 @@ export function ExplorerView({
   return (
     <div className="explorer" ref={root}>
       <header>
-        <SceneMenu quality={quality} overlay={overlay} onOverlay={onOverlay} />
+        <SceneMenu
+          quality={quality}
+          overlay={overlay}
+          onOverlay={onOverlay}
+          onLibrary={openLibrary}
+        />
         <BodyList
           explorer={explorer}
           focus={focus}
@@ -284,7 +314,17 @@ export function ExplorerView({
           onAdd={openGallery}
         />
       </header>
-      {adding ? (
+      {library ? (
+        <SceneLibrary
+          explorer={explorer}
+          clock={clock}
+          onOpened={() => {
+            setLibrary(false);
+            forgetEncounter();
+          }}
+          onClose={() => setLibrary(false)}
+        />
+      ) : adding ? (
         <BodyGallery onChoose={choosePlace} onClose={() => setAdding(false)} />
       ) : placing ? (
         <LaunchPanel
@@ -329,6 +369,18 @@ export function ExplorerView({
       <TimeBar clock={clock} quiet />
       <footer>
         <History history={history} onTravel={travel} />
+        <button
+          type="button"
+          className="round panel"
+          aria-label="Scenes"
+          title="Save or open a scene (⌘ S)"
+          aria-pressed={library}
+          onClick={() => (library ? setLibrary(false) : openLibrary())}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6.5 3.5h11v17L12 16.6l-5.5 3.9zm1.8 1.8v11.7l3.7-2.6 3.7 2.6V5.3z" />
+          </svg>
+        </button>
         <ScaleSwitch scale={scale} />
         <Shortcuts />
         <button
@@ -434,10 +486,12 @@ function SceneMenu({
   quality,
   overlay,
   onOverlay,
+  onLibrary,
 }: {
   quality: QualityControl;
   overlay: boolean;
   onOverlay: () => void;
+  onLibrary: () => void;
 }) {
   return (
     <Disclosure
@@ -454,6 +508,14 @@ function SceneMenu({
     >
       <h2>Scenes</h2>
       <SceneLinks technical={false} />
+      <ul>
+        <li>
+          <button type="button" onClick={onLibrary}>
+            Save, open and collisions
+            <small>Your scenes, and some that are ready to watch</small>
+          </button>
+        </li>
+      </ul>
       <h2>Technical scenes</h2>
       <SceneLinks technical />
       <h2>Image quality</h2>

@@ -5,6 +5,7 @@ import { instantiateCore, type CoreExports } from '../src/sim/core';
 import {
   ORBIT_VALUES,
   type BodyGroup,
+  type Pace,
   type WorkerCommand,
   type WorkerMessage,
 } from '../src/sim/messages';
@@ -45,6 +46,8 @@ export class ManualWorker {
   onmessage: ((event: { data: WorkerMessage }) => void) | null = null;
   private readonly core: CoreExports;
   private runner: SimulationRunner | null = null;
+  /** Every state reaches its time, whatever the computer needs for it. */
+  patient = false;
   private readonly received: WorkerCommand[] = [];
   private readonly results: WorkerMessage[] = [];
 
@@ -62,6 +65,10 @@ export class ManualWorker {
     this.runner = null;
   }
 
+  private paceOf({ pace }: { readonly pace: Pace }): Pace {
+    return this.patient ? { ...pace, budget: 1e9 } : pace;
+  }
+
   /** Executes the commands received until now, then delivers the answers. */
   run(): void {
     const post = (message: WorkerMessage, transfer: Transferable[] = []) => {
@@ -70,13 +77,18 @@ export class ManualWorker {
     for (const command of this.received.splice(0)) {
       if (command.type === 'load') post({ type: 'ready', yearLength: 0 });
       if (command.type === 'create') {
-        this.runner = new SimulationRunner(this.core, command.system, command.pace, post);
-        post({ type: 'created' });
+        try {
+          const pace = this.paceOf(command);
+          this.runner = new SimulationRunner(this.core, command.system, pace, post);
+          post({ type: 'created' });
+        } catch (error) {
+          post({ type: 'error', message: (error as Error).message });
+        }
       }
       if (command.type === 'fill') this.runner?.fill(command.buffer);
       if (command.type === 'continue') {
-        const { epoch, serial, pace, changes, history } = command;
-        this.runner?.continue(epoch, serial, pace, changes, history);
+        const { epoch, serial, changes, history, save } = command;
+        this.runner?.continue(epoch, serial, this.paceOf(command), changes, history, save);
       }
       if (command.type === 'path') {
         const finder = new PathFinder(this.core, command.query);

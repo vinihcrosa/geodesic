@@ -293,3 +293,13 @@ Most particles during the same rain, 5 s, with each quality level:
 | Ultra | 14,000 | 5,855, 60.1 FPS, 22 ms | 5,721, 60.1 FPS, 21 ms |
 
 An earlier run had one frame of 211 ms with "Low" on WebGPU, while other programs were working. It did not appear in seven more runs of the same case, where the longest frame was 36 ms.
+
+### Saved scenes
+
+After a giant impact, with 10,045 small bodies, on both graphics interfaces. `npm run check:saving` measures the size and the time to open.
+
+| | |
+|---|---|
+| Size of the file | 1.63 MB |
+| Longest frame while a scene is saved | 16.8 ms |
+| Time until a saved scene is on screen | 1.5 s |

@@ -15,6 +15,15 @@ interface Turning {
   readonly since: number;
 }
 
+/** The turn of a body that is not the one of the real data anymore, in a saved scene. */
+export interface SavedTurn {
+  readonly slot: number;
+  readonly rotation: Pick<KnownBody['rotation'], 'pole' | 'meridian' | 'speed'>;
+  readonly base: readonly number[];
+  readonly since: number;
+  readonly offset: number;
+}
+
 /**
  * Orientation of each body. Planets turn around the real axis at the real speed, from their real
  * orientation at the start. Moons always show the same side to their planet, like the real ones,
@@ -41,6 +50,23 @@ export class Rotation {
     this.turnings = bodies.map(() => null);
     this.faced = new Uint8Array(bodies.length);
     this.planets = planets;
+  }
+
+  save(): SavedTurn[] {
+    return this.turnings.flatMap((turning, slot) => {
+      const offset = this.offsets[slot] ?? 0;
+      if (!turning || (turning.since === 0 && offset === 0)) return [];
+      const { rotation, base, since } = turning;
+      const { pole, meridian, speed } = rotation;
+      return [{ slot, rotation: { pole, meridian, speed }, base: Array.from(base), since, offset }];
+    });
+  }
+
+  restore(turns: readonly SavedTurn[]): void {
+    for (const { slot, rotation, base, since, offset } of turns) {
+      this.turnings[slot] = { rotation, base, since };
+      this.offsets[slot] = offset;
+    }
   }
 
   /** Another body has this place now. */

@@ -88,22 +88,30 @@ interface Mark {
 }
 
 async function create(context: SceneContext): Promise<SceneInstance> {
-  const { renderer, options, previous, showProblem } = context;
+  const { renderer, options, previous, showProblem, replace } = context;
   const { parameters } = options;
   const quality = SETTINGS[options.quality];
-  const world =
-    previous instanceof World
-      ? previous
-      : await World.start({
-          speed: numberParameter(parameters, 'speed', HOUR, 1e-6, 1e5),
-          mode: parameters.get('mode') === 'real' ? 'real' : 'cinematic',
-          asteroids: Math.round(numberParameter(parameters, 'bodies', ASTEROIDS, 0, LARGEST_BELT)),
-          onProblem: showProblem,
-        });
+  const choices = {
+    speed: numberParameter(parameters, 'speed', HOUR, 1e-6, 1e5),
+    mode: parameters.get('mode') === 'real' ? 'real' : 'cinematic',
+    asteroids: Math.round(numberParameter(parameters, 'bodies', ASTEROIDS, 0, LARGEST_BELT)),
+    onProblem: showProblem,
+  } as const;
+  const world = previous instanceof World ? previous : await World.start(choices);
   const { bodies, navigator, places, radii } = world;
   /** Place of each body in the lists, which stays the same while the body exists. */
   const slots = bodies.map((_, i) => i);
   const explorer = new Explorer(world);
+  // The world on screen continues until the other one is complete.
+  explorer.replace = async (saved) => {
+    const next = await World.start({ ...choices, saved });
+    try {
+      await replace(next);
+    } catch (error) {
+      next.dispose();
+      throw error;
+    }
+  };
   const store = new TextureStore(renderer, quality);
   const [milkyWayMap, starCatalog, noise] = await Promise.all([
     loadMilkyWay(),
@@ -920,7 +928,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     previous === null ? ENCOUNTERS.find(({ id }) => id === parameters.get('encounter')) : undefined;
   if (encounter && chosen < 0) {
     const target = bodies.findIndex(({ id }) => id === encounter?.target);
-    navigator.jump(target, world.viewOf(target, encounter.view));
+    navigator.jump(
+      target,
+      encounter.closest === undefined
+        ? world.viewOf(target, encounter.view)
+        : { azimuth: -1.2, elevation: 0.5, distance: encounter.view },
+    );
     started = true;
   }
 
