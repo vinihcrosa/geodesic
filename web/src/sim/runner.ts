@@ -55,12 +55,12 @@ interface SavedState {
   changed: boolean;
 }
 
-function toArray(body: BodyValues): number[] {
+export function toArray(body: BodyValues): number[] {
   return [...body.position, ...body.velocity, body.mass, body.radius];
 }
 
 /** Checks a status of the core and turns errors into exceptions. */
-function check(status: number): number {
+export function check(status: number): number {
   if (status < 0) throw new Error(describeStatus(status));
   return status;
 }

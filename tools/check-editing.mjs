@@ -1,6 +1,7 @@
 // Checks in Chrome that the user can change the solar system:
 //
 //   - add a body, change its values with explained mistakes, remove it, undo and redo;
+//   - launch a planet at the Earth with the pointer, while its path keeps up with the hand;
 //   - a very heavy star next to the planets slows time down, and never the page.
 //
 //   npm run check:editing
@@ -28,10 +29,17 @@ async function write(page, name, text) {
   await field(page, name).fill(text);
   await page.keyboard.press('Enter');
 }
-async function add(page, type) {
+async function choose(page, type) {
   await page.getByRole('button', { name: 'Add a body' }).click();
   await page.locator('.gallery').getByRole('button', { name: type }).click();
-  await page.locator('.gallery').waitFor({ state: 'detached' });
+  await page.locator('.launch').waitFor();
+}
+async function add(page, type) {
+  await choose(page, type);
+  await page.getByRole('button', { name: 'Automatic' }).click();
+  await page.locator('.launch').waitFor({ state: 'detached' });
+  // It can be edited when it is in the state on screen.
+  await page.locator('.details').getByRole('button', { name: 'Edit' }).waitFor();
 }
 
 async function checkEditor() {
@@ -113,6 +121,69 @@ const measure = (page, seconds) =>
     1000 * seconds,
   );
 
+/** Moves the pointer around during some seconds, and measures the updates of the path. */
+async function follow(page, [x, y], seconds) {
+  const panel = page.locator('.launch');
+  const count = async () => Number(await panel.getAttribute('data-paths'));
+  const [start, first] = [performance.now(), await count()];
+  const measured = measure(page, seconds);
+  while (performance.now() - start < 1000 * seconds) {
+    const angle = (performance.now() - start) / 400;
+    await page.mouse.move(x + 50 * Math.cos(angle), y + 40 * Math.sin(angle));
+  }
+  const updates = (1000 * ((await count()) - first)) / (performance.now() - start);
+  return { updates, ...(await measured) };
+}
+
+async function checkLaunch(backend) {
+  const { browser, page } = await open(`backend=${backend}&focus=earth&speed=1`);
+  const [x, y] = [520, 480];
+  const list = page.locator('.body-list');
+  try {
+    for (const view of ['next to the Earth', 'in the solar system']) {
+      if (view !== 'next to the Earth') {
+        await page.keyboard.press('h');
+        await page.waitForTimeout(3500);
+      }
+      const before = await list.innerText();
+      await choose(page, 'Small planet');
+      await page.waitForTimeout(2500);
+      await page.mouse.move(x, y);
+      for (const gesture of ['an orbit', 'a throw']) {
+        if (gesture === 'a throw') {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+        }
+        const at = gesture === 'a throw' ? [x + 110, y - 60] : [x, y];
+        const { updates, rate, longest } = await follow(page, at, 3);
+        expect(
+          `${backend}: the path of ${gesture} ${view} follows the pointer`,
+          updates >= 10 && rate > 58,
+          `${updates.toFixed(0)} updates/s, ${rate.toFixed(1)} FPS, ` +
+            `longest frame ${longest.toFixed(0)} ms`,
+        );
+      }
+      if (view === 'next to the Earth') {
+        await page.mouse.move(x + 120, y - 50);
+        await page.waitForTimeout(500);
+        const said = await page.locator('.launch .impact').innerText();
+        expect('a planet can be aimed at the Earth', said.includes('Hits Earth'), said);
+        await page.mouse.up();
+        await heading(page, 'Theia');
+      } else {
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        await page.locator('.launch').waitFor({ state: 'detached' });
+        await page.waitForTimeout(500);
+        expect('Escape places nothing', (await list.innerText()) === before);
+      }
+    }
+    expect('no error is on screen', (await page.locator('.problem').count()) === 0);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function checkExtremes(backend) {
   const { browser, page } = await open(`backend=${backend}&focus=mars&speed=5`);
   try {
@@ -143,6 +214,8 @@ async function checkExtremes(backend) {
 
 try {
   await checkEditor();
+  await checkLaunch('webgpu');
+  await checkLaunch('webgl');
   await checkExtremes('webgpu');
   await checkExtremes('webgl');
 } finally {

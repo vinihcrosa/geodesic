@@ -139,6 +139,17 @@ An asteroid of the belt that the user changes gets its own place, and the other 
 
 A body with a mass over 1e-9 Suns, about two times Ceres, is massive and attracts the others. Its editor says on which side it is. 48 bodies can be added.
 
+### Launching
+
+After the user chooses a type, `Launcher` (`web/src/universe/launcher.ts`) pauses time and takes the camera to a view from above. The left button places the body; the right button and the keys still move the camera.
+
+1. The pointer gives a point in the plane of the center of the view. **A click** starts a circular orbit: around the planet that the camera looks at, up to 0.35 Hill radii, or else around the Sun. A distance on screen next to a planet is converted to the real one, the inverse of [cinematic scale](rendering.md#cinematic-and-real-scale). **A drag** gives direction and speed: 120 pixels are the speed of a circular orbit, or next to a planet at least the escape speed at contact.
+2. `World.describeNow` copies the massive bodies of the state on screen. `PathClient` sends them to **a second worker with its own core**, which nothing connects to the main simulation. `PathFinder` (`web/src/sim/preview.ts`) adds the new body there and calculates its path in parts of 30 ms, so a newer question never waits for an old answer.
+3. The answer has the path, the closest pass to each body and the first impact, found with the same rules and radii as the real ones. `system.ts` draws it and `LaunchPanel.tsx` says it in numbers. In the check, the path is updated more than 50 times per second.
+4. Releasing the button adds exactly the body of the last question.
+
+The path covers one orbit, at most 30 years. Next to a planet it covers four times the time to cross the distance, at most two years. For long paths, moons are added to their planets, except the heavy moons of the planet in the center: without the Moon as a separate body, the Earth would be 4,700 km away from its place. Asteroids are not in the path, because they attract nothing.
+
 ## Technical view
 
 The scenes `solar-system` and `stress` show the physics directly, without final graphics. They stay available as a diagnostic tool. `web/src/scenes/technical.ts` draws them and `web/src/ui/InspectorPanel.tsx` shows the numbers, ten times per second.

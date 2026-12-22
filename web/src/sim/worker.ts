@@ -2,10 +2,25 @@ import { loadCore, type CoreExports } from './core';
 import scalarUrl from './generated/geodesic-scalar.wasm?url';
 import simdUrl from './generated/geodesic.wasm?url';
 import type { WorkerCommand, WorkerMessage } from './messages';
+import { PathWorker } from './preview';
 import { SimulationRunner, measureSystem } from './runner';
 
 let core: CoreExports | null = null;
 let runner: SimulationRunner | null = null;
+let paths: PathWorker | null = null;
+
+/** Continues after the messages that are waiting. Timers would wait longer. */
+const channel = new MessageChannel();
+let next: (() => void) | null = null;
+channel.port1.onmessage = () => {
+  const action = next;
+  next = null;
+  action?.();
+};
+const later = (action: () => void) => {
+  next = action;
+  channel.port2.postMessage(null);
+};
 
 function send(message: WorkerMessage, transfer: Transferable[] = []): void {
   self.postMessage(message, { transfer });
@@ -38,6 +53,10 @@ async function execute(command: WorkerCommand): Promise<void> {
         command.changes,
         command.history,
       );
+      break;
+    case 'path':
+      paths ??= new PathWorker(required(core), send, later);
+      paths.find(command.query);
       break;
     case 'measure':
       send({

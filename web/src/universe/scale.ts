@@ -91,6 +91,11 @@ export function spreadDistance(distance: number): number {
   return distance <= NEAR ? distance : NEAR * (distance / NEAR) ** DISTANCE_POWER;
 }
 
+/** The real distance that `spreadDistance` shows at some place. */
+export function gatherDistance(seen: number): number {
+  return seen <= NEAR ? seen : NEAR * (seen / NEAR) ** (1 / DISTANCE_POWER);
+}
+
 /**
  * Relation between the places of the bodies in the simulation and on screen. The arrays have a value
  * for each body, and change when the bodies do.
@@ -123,7 +128,12 @@ export class Scale {
    */
   spread(index: number, distance: number): number {
     const planet = this.planets[index] ?? -1;
-    if (planet < 0 || this.mode === 'real' || !(distance > 0)) return 1;
+    return planet < 0 ? 1 : this.spreadAround(planet, distance);
+  }
+
+  /** The same for any moon of a planet, at some distance from it. */
+  spreadAround(planet: number, distance: number): number {
+    if (this.mode === 'real' || !(distance > 0)) return 1;
     const real = this.real[planet] ?? 0;
     return (spreadDistance(distance / real) * (this.radii[planet] ?? 0)) / distance;
   }

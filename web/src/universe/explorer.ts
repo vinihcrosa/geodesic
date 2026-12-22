@@ -4,6 +4,7 @@ import { ORBIT_VALUES } from '../sim/messages';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import { meanSpacing, planTour } from './belt-tour';
+import { Launcher } from './launcher';
 import { Workshop } from './workshop';
 import type { World } from './world';
 
@@ -71,6 +72,8 @@ export interface BodyMotion {
 export class Explorer {
   /** Creates, changes and removes bodies. */
   readonly workshop: Workshop;
+  /** Places new bodies with the pointer. */
+  readonly launcher: Launcher;
   private hiddenLines = false;
   private presenting = false;
   private framing = 0;
@@ -85,6 +88,7 @@ export class Explorer {
   constructor(world: World) {
     this.world = world;
     this.workshop = new Workshop(world);
+    this.launcher = new Launcher(world);
   }
 
   /** True without names and orbits, for clean images. */
@@ -169,6 +173,7 @@ export class Explorer {
     if (this.presenting && !still) navigator.turn(DRIFT * seconds);
     if (!this.presenting) this.framing = still ? 0 : Math.max(this.framing - seconds / 1.6, 0);
     this.followPath(seconds, still);
+    this.launcher.update(seconds);
   }
 
   /** Asteroids of the belt in the simulation. */

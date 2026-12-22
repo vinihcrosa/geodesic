@@ -27,6 +27,12 @@ export interface InputEvents {
   onClick(x: number, y: number): void;
   onDoubleClick(x: number, y: number): void;
   onMove(x: number, y: number): void;
+  /** Takes a press of the main button, which then moves something else than the camera. */
+  onPress(x: number, y: number): boolean;
+  onDrag(x: number, y: number): void;
+  onRelease(): void;
+  /** A second finger moves the camera, or the system took the pointer. */
+  onAbandon(): void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -47,6 +53,8 @@ export class CameraInput {
   private readonly pressed = new Set<string>();
   private readonly stop = new AbortController();
   private moved = 0;
+  /** The pointer that `onPress` took. */
+  private taken: { readonly id: number; x: number; y: number } | null = null;
 
   constructor(element: HTMLElement, navigator: Navigator, events: InputEvents) {
     this.element = element;
@@ -61,6 +69,8 @@ export class CameraInput {
     element.addEventListener('dblclick', (event) => events.onDoubleClick(...this.locate(event)), {
       signal,
     });
+    // The right button always moves the camera.
+    element.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     window.addEventListener('keydown', this.onKeyDown, { signal });
     window.addEventListener('keyup', (event) => this.pressed.delete(event.code), { signal });
     window.addEventListener('blur', () => this.pressed.clear(), { signal });
@@ -86,13 +96,34 @@ export class CameraInput {
   }
 
   private readonly onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 && event.pointerType === 'mouse') return;
-    if (this.pointers.size === 0) this.moved = 0;
+    const { button, pointerId: id, clientX: x, clientY: y } = event;
+    if (button !== 0 && button !== 2) return;
+    if (this.taken) {
+      const { taken } = this;
+      this.taken = null;
+      this.events.onAbandon();
+      this.pointers.set(taken.id, { x: taken.x, y: taken.y });
+      this.moved = CLICK_MOVEMENT;
+    } else if (this.pointers.size === 0) {
+      if (button === 0 && this.events.onPress(...this.locate(event))) {
+        this.taken = { id, x, y };
+        this.element.setPointerCapture(id);
+        return;
+      }
+      // The right button never chooses a body.
+      this.moved = button === 2 ? CLICK_MOVEMENT : 0;
+    }
     this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     this.element.setPointerCapture(event.pointerId);
   };
 
   private readonly onPointerMove = (event: PointerEvent) => {
+    if (this.taken?.id === event.pointerId) {
+      this.taken.x = event.clientX;
+      this.taken.y = event.clientY;
+      this.events.onDrag(...this.locate(event));
+      return;
+    }
     const previous = this.pointers.get(event.pointerId);
     if (!previous) {
       this.events.onMove(...this.locate(event));
@@ -114,6 +145,11 @@ export class CameraInput {
   };
 
   private readonly onPointerUp = (event: PointerEvent) => {
+    if (this.taken?.id === event.pointerId) {
+      this.taken = null;
+      this.events.onRelease();
+      return;
+    }
     if (!this.pointers.delete(event.pointerId)) return;
     if (this.pointers.size === 0 && this.moved < CLICK_MOVEMENT) {
       this.events.onClick(...this.locate(event));
@@ -122,6 +158,9 @@ export class CameraInput {
 
   private readonly onPointerCancel = (event: PointerEvent) => {
     this.pointers.delete(event.pointerId);
+    if (this.taken?.id !== event.pointerId) return;
+    this.taken = null;
+    this.events.onAbandon();
   };
 
   private readonly onWheel = (event: WheelEvent) => {

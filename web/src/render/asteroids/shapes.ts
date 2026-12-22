@@ -5,11 +5,13 @@ import {
   Mesh,
   NearestFilter,
   RGBAFormat,
-  type BufferGeometry,
   type Texture,
 } from 'three/webgpu';
 import type { TextureStore } from '../bodies/textures';
 import type { Grid } from './grid';
+
+/** Time that reading shapes can take in each frame, in milliseconds. */
+const WORK_SLICE = 3;
 
 /** The textures of some shapes with the same levels of detail. Each layer is a shape. */
 export interface ShapeMaps {
@@ -66,23 +68,31 @@ export async function loadMaps(
   ]);
   const { width, height } = grid;
   const values = new Float32Array(4 * width * height * layers);
+  const meshes: Mesh[] = [];
   scene.traverse((item) => {
-    if (!(item instanceof Mesh)) return;
+    if (item instanceof Mesh) meshes.push(item as Mesh);
+  });
+  let start = performance.now();
+  for (const item of meshes) {
+    // All of them together would take longer than a frame, in the middle of a journey.
+    if (performance.now() - start > WORK_SLICE) {
+      await new Promise(requestAnimationFrame);
+      start = performance.now();
+    }
     const [layer = 0, level = 0] = item.name.split('-').slice(-2).map(Number);
-    const geometry = item.geometry as BufferGeometry;
+    const { geometry } = item;
     const position = geometry.getAttribute('position');
     const place = geometry.getAttribute('uv');
     const cells = grid.levels[level] ?? 0;
-    const start = (Number.isNaN(layer) ? 0 : layer) * width * height;
+    const first = (Number.isNaN(layer) ? 0 : layer) * width * height;
     for (let k = 0; k < position.count; k += 1) {
       const i = Math.round(place.getX(k) * cells);
       const [x, y] = grid.texel(level, i, Math.round(place.getY(k) * cells));
-      const at = 4 * (start + y * width + x);
+      const at = 4 * (first + y * width + x);
       values[at] = position.getX(k);
       values[at + 1] = position.getY(k);
       values[at + 2] = position.getZ(k);
     }
-    geometry.dispose();
-  });
+  }
   return { positions: positionTexture(values, grid, layers), normal, horizon };
 }

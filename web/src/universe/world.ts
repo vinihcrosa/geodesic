@@ -19,7 +19,9 @@ import {
   ORBIT_VALUES,
   type BodyChange,
   type BodyList,
+  type BodyTraits,
   type Collision,
+  type SystemDescription,
   type Triple,
 } from '../sim/messages';
 import type { TimedState, TimelineView } from '../sim/timeline';
@@ -36,6 +38,7 @@ import {
   sizeLaws,
   traitsOf,
   type ScaleMode,
+  type SizeLaw,
 } from './scale';
 import { Navigator, type Viewpoint } from './navigator';
 
@@ -47,6 +50,8 @@ const FIRST_GUEST = NATIVES.length;
 /** Bodies that the user can add. */
 export const MOST_ADDED = 48;
 const SLOTS = NATIVES.length + GUESTS + MOST_ADDED;
+/** Moons with more than this part of the mass of their planet move it visibly, as the Moon does. */
+const HEAVY_MOON = 1e-3;
 /** From this mass, about two times the one of Ceres, a body attracts the others. */
 export const MASS_LIMIT = 1e-9;
 /** A planet with more changes than this in its mass or radius does not keep its measured shape. */
@@ -263,7 +268,7 @@ export class World {
 
   /** Takes the bodies to their places at the moment on screen. */
   private show(view: TimelineView, seconds: number): void {
-    const { roster, scale, places, settling } = this;
+    const { roster, places, settling } = this;
     this.state = view.to;
     const { bodies } = view.to;
     const changed = bodies !== this.list || this.roster.outdated;
@@ -279,7 +284,7 @@ export class World {
     interpolatePositions(view, 'small', this.small);
     this.distribute(roster.order, this.positions, bodies.massive.count);
     this.distribute(roster.rockOrder, this.rockPositions, bodies.massive.count);
-    scale.place(this.positions, places);
+    this.placeBodies();
     for (const slot of moved) {
       for (let k = 3 * slot; k < 3 * slot + 3; k += 1) {
         settling[k] = (before?.[k] ?? 0) - (places[k] ?? 0);
@@ -296,6 +301,16 @@ export class World {
     this.frames += 1;
     if (changed || this.frames % PARENT_REFRESH === 1) this.updateParents(view.to);
     this.resizeSimulation();
+  }
+
+  /** Calculates the places on screen from the positions. */
+  private placeBodies(): void {
+    const { roster, scale, places, positions, rockPositions } = this;
+    scale.place(positions, places);
+    roster.rocks.forEach((rock, slot) => {
+      if (rock < this.belt.count) return;
+      rockPositions.set(places.subarray(3 * slot, 3 * slot + 3), 3 * rock);
+    });
   }
 
   /** Copies positions from the order of the simulation to other places. */
@@ -377,7 +392,8 @@ export class World {
       scale.planets[slot] = roster.centers[slot] ?? -1;
       air[slot] = airHeight(body.look ?? body.id);
       reach[slot] = rock >= 0 ? this.lookOf(rock).reach : (shape?.reach ?? 1);
-      if (body.mass > (roster.bodies[this.heart]?.mass ?? 0)) this.heart = slot;
+      const real = roster.ids[slot] !== 0;
+      if (real && body.mass > (roster.bodies[this.heart]?.mass ?? 0)) this.heart = slot;
       if (body.kind === 'star') stars.push({ slot, luminosity: luminosityOf(body) });
     });
     this.stars = stars;
@@ -534,7 +550,7 @@ export class World {
     this.measure();
     this.settling.fill(0);
     const growth = (this.radii[focus] ?? 1) / before;
-    this.scale.place(this.positions, this.places);
+    this.placeBodies();
     if (arrival) {
       // A journey ends at once, because its distances are the ones of the other sizes.
       this.navigator.jump(focus, arrival());
@@ -583,7 +599,7 @@ export class World {
     );
     this.settling.fill(0, 3 * slot, 3 * slot + 3);
     this.measure();
-    this.scale.place(this.positions, this.places);
+    this.placeBodies();
     return slot;
   }
 
@@ -624,6 +640,14 @@ export class World {
     );
   }
 
+  readonly fullMessage = `There is room for ${MOST_ADDED} new bodies. Remove one of them first`;
+
+  /** How many bodies can still be added. */
+  get freePlaces(): number {
+    const own = this.roster.ids.subarray(FIRST_GUEST + GUESTS);
+    return own.reduce((sum, id) => sum + (id === 0 ? 1 : 0), 0);
+  }
+
   /** An identifier for a body that the user adds. */
   createId(): string {
     this.created += 1;
@@ -639,17 +663,10 @@ export class World {
       const { roster, scale } = this;
       const slot = roster.freeSlot();
       if (slot < 0) {
-        throw new Error(`There is room for ${MOST_ADDED} new bodies. Remove one of them first`);
+        throw new Error(this.fullMessage);
       }
       const rock = body.kind === 'asteroid' ? roster.freeRock() : -1;
-      const planet = roster.bodies[center];
-      const law = sizeLaw(
-        body,
-        planet && {
-          real: planet.radius,
-          seen: seenRadius(roster.laws[center] ?? ASTEROID_LAW, planet.radius, 'cinematic'),
-        },
-      );
+      const law = this.lawOf(body, center);
       const change: BodyChange = {
         type: 'add',
         kind: body.mass > MASS_LIMIT ? 'massive' : 'small',
@@ -671,10 +688,93 @@ export class World {
       this.parents[slot] = center >= 0 ? center : this.heart;
       this.settling.fill(0, 3 * slot, 3 * slot + 3);
       this.rotation.reset(slot);
+      roster.propose(null);
       this.measure();
-      this.scale.place(this.positions, this.places);
+      this.placeBodies();
       return slot;
     });
+  }
+
+  /** The size on screen of a new body. The one of a moon depends on its planet. */
+  private lawOf(body: KnownBody, center: number): SizeLaw {
+    const { roster } = this;
+    const planet = roster.bodies[center];
+    return sizeLaw(
+      body,
+      planet && {
+        real: planet.radius,
+        seen: seenRadius(roster.laws[center] ?? ASTEROID_LAW, planet.radius, 'cinematic'),
+      },
+    );
+  }
+
+  /**
+   * Draws a body that does not exist yet, or none. Returns its place in the list, or -1 when there
+   * is no room for it.
+   */
+  propose(body: KnownBody | null, center = -1): number {
+    const { roster } = this;
+    roster.propose(null);
+    const slot = body ? roster.freeSlot() : -1;
+    if (body && slot >= 0) {
+      const rock = body.kind === 'asteroid' ? roster.freeRock() : -1;
+      roster.propose({ body, law: this.lawOf(body, center), slot, rock });
+      roster.centers[slot] = center;
+      this.rotation.reset(slot);
+      this.settling.fill(0, 3 * slot, 3 * slot + 3);
+    }
+    this.measure();
+    if (body && slot >= 0) this.moveProposed(slot, body.position);
+    return slot;
+  }
+
+  moveProposed(slot: number, position: Triple): void {
+    this.positions.set(position, 3 * slot);
+    this.placeBodies();
+  }
+
+  /**
+   * The massive bodies now, for a simulation apart: their places in the list, and their values.
+   * `simple` adds the moons to their planets, which allows steps that are ten times longer.
+   */
+  describeNow(simple: boolean, near = -1): { slots: readonly number[]; system: SystemDescription } {
+    const { roster, state, scale } = this;
+    const slots = state ? [...roster.massiveSlots].filter((slot) => slot >= 0) : [];
+    const massOf = (slot: number) => roster.bodies[slot]?.mass ?? 0;
+    const isKept = (slot: number) => {
+      const planet = roster.centers[slot] ?? -1;
+      return planet < 0 || (planet === near && massOf(slot) > HEAVY_MOON * massOf(planet));
+    };
+    const kept = simple ? slots.filter(isKept) : slots;
+    const massive = kept.map((slot) => {
+      const group = simple
+        ? slots.filter(
+            (other) => other === slot || (roster.centers[other] === slot && !isKept(other)),
+          )
+        : [slot];
+      const readings = group.map((member) => this.read(state as TimedState, member));
+      const mass = readings.reduce((sum, body) => sum + body.mass, 0);
+      const mean = (field: 'position' | 'velocity') =>
+        [0, 1, 2].map(
+          (k) => readings.reduce((sum, body) => sum + body.mass * (body[field][k] ?? 0), 0) / mass,
+        ) as unknown as Triple;
+      const { radius = 0, shape } = roster.bodies[slot] ?? {};
+      return { position: mean('position'), velocity: mean('velocity'), mass, radius, shape };
+    });
+    const traits = kept.map((slot) =>
+      traitsOf(
+        roster.laws[slot] ?? ASTEROID_LAW,
+        scale.mode,
+        kept.indexOf(roster.centers[slot] ?? -1) + 1,
+        false,
+      ),
+    );
+    return { slots: kept, system: describeSystem(massive, new Float64Array(0), traits) };
+  }
+
+  /** With which radius a new body collides. `center` is an identifier of its simulation. */
+  proposedTraits(body: KnownBody, planet: number, center: number): BodyTraits {
+    return traitsOf(this.lawOf(body, planet), this.scale.mode, center, false);
   }
 
   /** Changes some values of a body, and returns its place, which can be another one. */
@@ -687,7 +787,7 @@ export class World {
       const reading = this.read(state, slot);
       const growth = (values.radius ?? old.radius) / old.radius;
       const [a, b, c] = old.axes;
-      const body: KnownBody = {
+      let body: KnownBody = {
         ...old,
         position: reading.position,
         velocity: reading.velocity,
@@ -709,6 +809,7 @@ export class World {
         const different =
           Math.abs(growth - 1) > SAME_SHAPE || Math.abs(body.mass / old.mass - 1) > SAME_SHAPE;
         const round = different && kind === 'massive';
+        if (different) body = { ...body, shape: undefined };
         changes.push(
           { type: 'set', id, body: { ...valuesOf(body), shape: round ? null : undefined } },
           {

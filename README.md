@@ -107,7 +107,7 @@ Open the address that Vite prints, usually <http://localhost:5173>. Choose a wor
 | `npm run check:site` | Checks in Chrome that the site works from the path of the project, with every file and within the download budget. With `--url`, checks the published one |
 | `npm run check:quality` | Checks in Chrome the quality levels, and that the resolution adapts to a slow graphics card and then stays constant |
 | `npm run check:interface` | Checks in Chrome that the interface works with only the keyboard or only the mouse, and that it does not slow the scene down |
-| `npm run check:editing` | Checks in Chrome that bodies can be added, changed and removed, and that a very heavy star never freezes the page |
+| `npm run check:editing` | Checks in Chrome that bodies can be added, launched, changed and removed, that the path of a launch follows the pointer, and that a very heavy star never freezes the page |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 
 ## Documentation

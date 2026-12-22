@@ -26,6 +26,7 @@ import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
 import { lampsAt, temperatureOf } from '../universe/stars';
 import type { Triple } from '../sim/messages';
+import { formatDuration } from '../ui/format';
 import { World } from '../universe/world';
 
 const DEGREE = Math.PI / 180;
@@ -53,6 +54,15 @@ const CLICK_DISTANCE = 14;
 /** The same for asteroids of the belt, which are many, and the smallest one that a click finds. */
 const ASTEROID_CLICK = 6;
 const SMALLEST_CLICK = 1;
+
+/** Lines of the path of a new body, with its marks. */
+const MOST_LAUNCH_LINES = 2400;
+const PATH_COLOR: Triple = [0.36, 0.56, 1.1];
+const IMPACT_COLOR: Triple = [1.3, 0.3, 0.12];
+const ARROW_COLOR: Triple = [0.9, 0.92, 1];
+/** Smallest radius of a mark, and length of the head of the arrow, in pixels. */
+const MARK_SIZE = 7;
+const ARROW_HEAD = 11;
 
 /** The name of an asteroid is visible up to this distance, in AU. */
 const NEAR_NAMES = 0.6;
@@ -115,6 +125,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   })();
   const spheres = new Spheres(bodies.length, sun);
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
+  const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen);
   const sunTemperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
   /** The Sun keeps the one that was measured until it receives a large mass. */
   const heatOf = (body: KnownBody) =>
@@ -128,7 +139,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   let sunAge = 0;
   /** See Star.place. Negative before the first frame. */
   let glare = -1;
-  stage.scene.add(spheres.mesh, orbits.mesh);
+  stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh);
   const createStar = (slot: number, body: KnownBody): Star => {
     const model = new Star(noise, heatOf(body), slot);
     starModels.set(slot, model);
@@ -239,6 +250,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       .catch((error: unknown) => console.warn('The names could not be downloaded', error));
   };
   const canvas = renderer.domElement;
+  const { launcher } = explorer;
+  /** The pointer while the user places a new body, and where the drag started, in pixels. */
+  let pointer: readonly [number, number] | null = null;
+  let grip: readonly [number, number] = [0, 0];
   const input = new CameraInput(canvas, navigator, {
     onClick(x, y) {
       const index = pick(x, y);
@@ -246,13 +261,51 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       else if (index !== navigator.focus) explorer.visit(index);
     },
     onDoubleClick(x, y) {
+      if (launcher.active) return;
       const index = pick(x, y);
       if (index >= 0) explorer.visit(index);
     },
+    onPress(x, y) {
+      if (!launcher.active) return false;
+      pointer = grip = [x, y];
+      aim();
+      launcher.press();
+      return true;
+    },
+    onDrag(x, y) {
+      pointer = [x, y];
+    },
+    onRelease() {
+      aim();
+      launcher.launch().catch((error: unknown) => showProblem(String(error)));
+    },
+    onAbandon: () => launcher.release(),
     onMove(x, y) {
+      if (launcher.active) {
+        pointer = grip = [x, y];
+        canvas.style.cursor = 'crosshair';
+        return;
+      }
       canvas.style.cursor = pick(x, y) >= 0 || pickAsteroid(x, y) >= 0 ? 'pointer' : '';
     },
   });
+  const sight = new Vector3();
+  /** Moves the new body to the place under the pointer, or shows it next to the center. */
+  const aim = () => {
+    if (!launcher.active) {
+      pointer = null;
+      return;
+    }
+    const { width, height, eye } = stage;
+    const [x, y] = pointer ?? [0.6 * width, 0.62 * height];
+    const high = Math.tan((eye.fov * DEGREE) / 2);
+    sight
+      .set(((2 * x) / width - 1) * high * eye.aspect, (1 - (2 * y) / height) * high, -1)
+      .applyQuaternion(eye.quaternion)
+      .normalize();
+    const drag = pointer ? Math.hypot(x - grip[0], y - grip[1]) : 0;
+    launcher.aim(stage.camera, [sight.x, sight.y, sight.z], drag);
+  };
   /** The Sun, the planets and Pluto, for the keys with numbers. */
   const planets = bodies.flatMap(({ id, kind, added }, i) =>
     id === '' || kind === 'moon' || kind === 'asteroid' || added ? [] : [i],
@@ -565,6 +618,104 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     orbits.finish();
   };
 
+  /** Texts next to the marks of the path, for `drawLabels`. */
+  const notes: { text: string; x: number; y: number }[] = [];
+  const [right, up, spot] = [new Vector3(), new Vector3(), new Vector3()];
+
+  /** The path of the body that the user launches, with the impact or the closest pass. */
+  const drawLaunch = () => {
+    launchLines.begin();
+    notes.length = 0;
+    const { drawing, arrow } = launcher;
+    if (drawing && !explorer.clean) {
+      const { path, reference, slot, slots, closest, opacity } = drawing;
+      const [x, y, z] = place(reference);
+      const { points, impact } = path;
+      const color = impact ? IMPACT_COLOR : PATH_COLOR;
+      const end = points[points.length - 4] || 1;
+      const ofMoon = world.scale.planets[slot] === reference;
+      /** A place relative to the reference, where it is drawn. */
+      const locate = (px: number, py: number, pz: number): Triple => {
+        const factor = ofMoon ? world.scale.spreadAround(reference, Math.hypot(px, py, pz)) : 1;
+        return [x + px * factor, y + py * factor, z + pz * factor];
+      };
+      let last: Triple | null = null;
+      let before = 0;
+      for (let i = 0; i < points.length; i += 4) {
+        const next = locate(points[i + 1] ?? 0, points[i + 2] ?? 0, points[i + 3] ?? 0);
+        // It fades with time, and an impact is clear to the end.
+        const fade = opacity * (1 - (impact ? 0.35 : 0.8) * ((points[i] ?? 0) / end));
+        if (last) launchLines.add(...last, before, ...next, fade, color);
+        last = next;
+        before = fade;
+      }
+      right.setFromMatrixColumn(stage.eye.matrixWorld, 0);
+      up.setFromMatrixColumn(stage.eye.matrixWorld, 1);
+      /** A circle that looks at the camera, with a text next to it. */
+      const mark = (center: Triple, radius: number, tint: Triple, text: string) => {
+        spot.set(...center);
+        const pixel = stage.pixelAngle * spot.length();
+        const size = Math.max(radius, MARK_SIZE * pixel);
+        let previous: Triple | null = null;
+        for (let i = 0; i <= 48; i += 1) {
+          const [c, s] = [Math.cos((i * Math.PI) / 24) * size, Math.sin((i * Math.PI) / 24) * size];
+          const next: Triple = [
+            center[0] + right.x * c + up.x * s,
+            center[1] + right.y * c + up.y * s,
+            center[2] + right.z * c + up.z * s,
+          ];
+          if (previous) launchLines.add(...previous, opacity, ...next, opacity, tint);
+          previous = next;
+        }
+        spot.applyMatrix4(stage.eye.matrixWorldInverse);
+        if (spot.z >= 0) return;
+        spot.applyMatrix4(stage.eye.projectionMatrix);
+        notes.push({
+          text,
+          x: (spot.x * 0.5 + 0.5) * stage.width + size / pixel + 6,
+          y: (0.5 - spot.y * 0.5) * stage.height,
+        });
+      };
+      const visible = (body: number) => 1.12 * (radii[slots[body] ?? -1] ?? 0);
+      const nameOf = (body: number) => bodies[slots[body] ?? -1]?.name ?? '';
+      const when = (time: number) => `in ${formatDuration(time)}`;
+      if (impact) {
+        const { body, time } = impact;
+        mark(
+          locate(...impact.place),
+          visible(body),
+          IMPACT_COLOR,
+          `Hits ${nameOf(body)} ${when(time)}`,
+        );
+      } else if (path.closest[closest]) {
+        const pass = path.closest[closest];
+        mark(locate(...pass.position), 0, PATH_COLOR, `Closest to ${nameOf(pass.body)}`);
+        mark(locate(...pass.place), visible(pass.body), PATH_COLOR, when(pass.time));
+      }
+    }
+    if (arrow) {
+      const relativeTo = (point: Triple): Triple => [
+        point[0] - stage.camera[0],
+        point[1] - stage.camera[1],
+        point[2] - stage.camera[2],
+      ];
+      const [from, to] = [relativeTo(arrow.from), relativeTo(arrow.to)];
+      launchLines.add(...from, 0.15, ...to, 0.95, ARROW_COLOR);
+      spot.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+      const size = Math.min(ARROW_HEAD * stage.pixelAngle * Math.hypot(...to), spot.length());
+      spot.setLength(size);
+      for (const side of [1, -1]) {
+        const wing: Triple = [
+          to[0] - spot.x - side * 0.5 * spot.y,
+          to[1] - spot.y + side * 0.5 * spot.x,
+          to[2] - spot.z,
+        ];
+        launchLines.add(...to, 0.95, ...wing, 0.95, ARROW_COLOR);
+      }
+    }
+    launchLines.finish();
+  };
+
   /** True if a rectangle of the page touches the disk of a body that is in front of this one. */
   const covered = (i: number, left: number, top: number, right: number, bottom: number) =>
     marks.some((disk, j) => {
@@ -580,6 +731,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       labels.finish();
       return;
     }
+    for (const { text, x, y } of notes) labels.add(text, x, y, 'selected');
     const { focus } = navigator;
     const add = (i: number) => {
       const mark = marks[i];
@@ -683,6 +835,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     for (const model of starModels.values()) model.dispose();
     noise.dispose();
     orbits.dispose();
+    launchLines.dispose();
     globes.dispose();
     for (const rock of rocks) rock?.dispose();
     belt.dispose();
@@ -721,24 +874,29 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (frame.pathProgress !== null) followTour(frame.pathProgress);
       explorer.update(frame.delta);
       world.advance(frame.delta);
-      refreshBodies();
       pointCamera();
+      aim();
+      refreshBodies();
       measureBodies();
       store.upload();
       drawBodies(frame.delta);
       drawRocks();
       drawBelt(frame.delta);
       drawOrbits();
+      drawLaunch();
       drawLabels();
       stage.render();
     },
     takePhysicsTime: () => world.simulation.timeline.physicsTime,
     suspend() {
       releaseImage();
+      launcher.cancel();
+      launcher.dispose();
       return world;
     },
     dispose() {
       releaseImage();
+      launcher.dispose();
       world.dispose();
     },
   };
