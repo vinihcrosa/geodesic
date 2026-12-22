@@ -2,6 +2,7 @@
 
 #include "memory.h"
 #include "simulation.h"
+#include "tide.h"
 
 #include <math.h>
 #include <string.h>
@@ -23,7 +24,7 @@ bool detector_reserve(detector *d, int32_t small_bodies) {
     }
     const size_t n = (size_t)grown_capacity(d->capacity, small_bodies);
     double *storage = malloc(
-        n * (6 * sizeof(double) + 6 * sizeof(float) + sizeof(uint32_t) + 5 * sizeof(int32_t)));
+        n * (6 * sizeof(double) + 6 * sizeof(float) + sizeof(uint32_t) + 6 * sizeof(int32_t)));
     if (!storage) {
         return false;
     }
@@ -44,6 +45,7 @@ bool detector_reserve(detector *d, int32_t small_bodies) {
     d->list = d->swap + n;
     d->guests = d->list + n;
     d->listed = d->guests + n;
+    d->gas = d->listed + n;
     return true;
 }
 
@@ -118,10 +120,12 @@ static void add_contact(detector *d, const contact *new) {
 typedef struct {
     double seen;  /* with the radii used for collisions */
     double solid; /* with the real radii */
+    double tide;  /* where one of them tears the other one apart, or zero */
+    int32_t torn; /* which one: 0 or 1 */
 } touch_distance;
 
 static bool is_fragment(const geo_simulation *s, body_place place) {
-    return s->sets[place.kind].traits[place.index].origin == GEO_FRAGMENT;
+    return s->sets[place.kind].traits[place.index].origin >= GEO_FRAGMENT;
 }
 
 /* The planet of a family: fragments of a moon belong to the family of its planet too. */
@@ -177,25 +181,65 @@ static double capture_distance(const body_set *first, int32_t i, const body_set 
     if (is_hole(first, i) && is_hole(second, j)) {
         return HOLE_CAPTURE * (a + b);
     }
-    return is_hole(first, i) ? fmax(HOLE_CAPTURE * a, b) : fmax(HOLE_CAPTURE * b, a);
+    /* A part of a stream has no surface: its radius only says how much gas it stands for. */
+    const bool gas =
+        (is_hole(first, i) ? second->traits[j] : first->traits[i]).origin == GEO_STREAM;
+    return is_hole(first, i) ? fmax(HOLE_CAPTURE * a, gas ? 0.0 : b)
+                             : fmax(HOLE_CAPTURE * b, gas ? 0.0 : a);
 }
 
 static bool is_capture(const geo_simulation *s, body_place a, body_place b) {
     return is_hole(&s->sets[a.kind], a.index) || is_hole(&s->sets[b.kind], b.index);
 }
 
-static touch_distance touching(const geo_simulation *s, body_place a, body_place b) {
+/* Distance at which the first body tears the second one apart, or zero if it is not over another.
+ */
+static double tide_of(const geo_simulation *s, body_place a, body_place b, double over) {
+    const body_set *set = &s->sets[b.kind];
+    const int32_t origin = set->traits[b.index].origin;
+    /* Small bodies attract nothing, and what is already in pieces stays as it is. */
+    if (a.kind != GEO_MASSIVE || s->fragments.stream == 0 || origin >= GEO_FRAGMENT ||
+        !(set->fields[GEO_RADIUS][b.index] >= TIDE_SOLID)) {
+        return 0.0;
+    }
+    const double attractor = s->sets[a.kind].fields[GEO_MASS][a.index];
+    const geo_body body = {.mass = set->fields[GEO_MASS][b.index],
+                           .radius = set->fields[GEO_RADIUS][b.index]};
+    /* Almost always, without a cube root. */
+    if (body.radius * body.radius * body.radius * attractor <= over * over * over * body.mass) {
+        return 0.0;
+    }
+    return geo_tidal_distance(attractor, &body, set->matter[b.index].material);
+}
+
+/* Where two bodies touch, without the tides. */
+static touch_distance surfaces(const geo_simulation *s, body_place a, body_place b) {
     const body_set *first = &s->sets[a.kind];
     const body_set *second = &s->sets[b.kind];
     if (is_capture(s, a, b)) {
         const double distance = capture_distance(first, a.index, second, b.index);
-        return (touch_distance){distance, distance};
+        return (touch_distance){.seen = distance, .solid = distance};
     }
     const double solid = first->fields[GEO_RADIUS][a.index] + second->fields[GEO_RADIUS][b.index];
-    if (use_real_radii(s, a, b)) {
-        return (touch_distance){solid, solid};
-    }
-    return (touch_distance){first->contact[a.index] + second->contact[b.index], solid};
+    const double seen =
+        use_real_radii(s, a, b) ? solid : first->contact[a.index] + second->contact[b.index];
+    return (touch_distance){.seen = seen, .solid = solid};
+}
+
+/* The tide only counts where it is stronger than the bodies are large. */
+static touch_distance touching(const geo_simulation *s, body_place a, body_place b) {
+    touch_distance touch = surfaces(s, a, b);
+    const double tides[2] = {tide_of(s, b, a, touch.seen), tide_of(s, a, b, touch.seen)};
+    touch.torn = tides[1] >= tides[0];
+    touch.tide = tides[touch.torn] > touch.seen ? tides[touch.torn] : 0.0;
+    return touch;
+}
+
+bool tears_apart(const geo_simulation *s, const body_place places[2], double distance,
+                 int32_t *torn) {
+    const touch_distance touch = touching(s, places[0], places[1]);
+    *torn = touch.torn;
+    return touch.tide > 0.0 && distance > touch.solid * (1.0 + 1e-9);
 }
 
 /* ------------------------------------------------------------------ paths */
@@ -384,7 +428,12 @@ static bool search_curve(const path *a, const path *b, double limit, double t0,
  */
 static bool find_contact(const geo_simulation *s, body_place first, body_place second, double t0,
                          double t1, double *found) {
-    const touch_distance touch = touching(s, first, second);
+    touch_distance touch = touching(s, first, second);
+    /* What starts inside a tide does not wait there either. */
+    const bool at_once = is_capture(s, first, second) || touch.tide > 0.0;
+    if (touch.tide > 0.0) {
+        touch.seen = touch.solid = touch.tide;
+    }
     if (!(touch.seen > 0.0)) {
         return false;
     }
@@ -394,7 +443,6 @@ static bool find_contact(const geo_simulation *s, body_place first, body_place s
     relative_motion m = motion_at(&a, &b, time);
     double limit = touch.seen;
     /* Nothing leaves a black hole, so there it does not matter how a body moves. */
-    const bool captures = is_capture(s, first, second);
     while (time < t1) {
         const double margin = tolerance(touch.seen, speed_of(&m), time);
         if (m.distance < touch.seen - margin) {
@@ -402,7 +450,7 @@ static bool find_contact(const geo_simulation *s, body_place first, body_place s
         } else if (m.distance > touch.seen) {
             limit = touch.seen;
         }
-        if (s->contacts.overlapping && m.distance <= limit && (captures || m.approach < 0.0)) {
+        if (s->contacts.overlapping && m.distance <= limit && (at_once || m.approach < 0.0)) {
             *found = time;
             return true;
         }
@@ -476,8 +524,9 @@ void detect_massive(geo_simulation *s) {
         for (int32_t j = i + 1; j < n; ++j) {
             const body_place a = {GEO_MASSIVE, i};
             const body_place b = {GEO_MASSIVE, j};
+            const touch_distance touch = touching(s, a, b);
             if (can_touch(n, i, j, start, start + 3 * n, massive->x, massive->v, t1 - t0,
-                          touching(s, a, b).seen)) {
+                          fmax(touch.seen, touch.tide))) {
                 examine(s, a, b, t0, t1);
             }
         }
@@ -767,21 +816,39 @@ static void sweep_one(geo_simulation *s, const sorted_boxes *sorted, int32_t one
     }
 }
 
+/* Small bodies that are not among the sorted ones, or that need more than a box with their size. */
+typedef struct {
+    int32_t guests;
+    int32_t gas;
+    double largest; /* radius of the sorted ones */
+    double weakest; /* largest radius for the cube root of the mass, of what a tide can tear */
+} small_groups;
+
 /* Examines the pairs of a massive body with the sorted small ones, and with the guests that are
  * not among them. */
 static void sweep_massive(geo_simulation *s, const sorted_boxes *sorted, int32_t massive,
-                          int32_t guest_count, double largest) {
+                          const small_groups *groups) {
     const detector *d = &s->contacts;
     const double t0 = s->small.start;
     const double t1 = s->small.end;
     const double *size = s->sets[GEO_SMALL].contact;
     const body_place place = {GEO_MASSIVE, massive};
     double center[6];
-    const double radius =
-        enclose_massive(s, massive, t0, t1, center) + s->sets[GEO_MASSIVE].contact[massive];
-    for (int32_t g = 0; g < guest_count; ++g) {
+    const double movement = enclose_massive(s, massive, t0, t1, center);
+    const double own = s->sets[GEO_MASSIVE].contact[massive];
+    const double tide = groups->weakest * cbrt(s->sets[GEO_MASSIVE].fields[GEO_MASS][massive]);
+    for (int32_t g = 0; g < groups->gas; ++g) {
+        const int32_t i = d->gas[g];
+        const double reach = movement + own + size[i];
+        if (d->low[0][i] - reach <= center[0] && center[0] <= d->high[0][i] + reach &&
+            d->low[1][i] - reach <= center[1] && center[1] <= d->high[1][i] + reach &&
+            d->low[2][i] - reach <= center[2] && center[2] <= d->high[2][i] + reach) {
+            examine(s, place, (body_place){GEO_SMALL, i}, t0, t1);
+        }
+    }
+    for (int32_t g = 0; g < groups->guests; ++g) {
         const int32_t i = d->guests[g];
-        const double reach = radius + size[i];
+        const double reach = movement + fmax(own + size[i], tide);
         bool near = !d->listed[i];
         for (int32_t c = 0; c < 3; ++c) {
             near = near && d->low[c][i] - reach <= center[c] && center[c] <= d->high[c][i] + reach;
@@ -790,10 +857,11 @@ static void sweep_massive(geo_simulation *s, const sorted_boxes *sorted, int32_t
             examine(s, place, (body_place){GEO_SMALL, i}, t0, t1);
         }
     }
+    const double reach = movement + fmax(own + groups->largest, tide);
     float box[6];
     for (int32_t c = 0; c < 3; ++c) {
-        box[2 * c] = round_down(center[sorted->axes[c]] - radius - largest);
-        box[2 * c + 1] = round_up(center[sorted->axes[c]] + radius + largest);
+        box[2 * c] = round_down(center[sorted->axes[c]] - reach);
+        box[2 * c + 1] = round_up(center[sorted->axes[c]] + reach);
     }
     const float last = box[1] + sorted->slack;
     for (int32_t m = first_reaching(d, sorted, box[0]);
@@ -856,9 +924,20 @@ static void sweep_small(geo_simulation *s, const int32_t *bodies, int32_t n, dou
     int32_t others = 0;
     int32_t center = 0;
     bool same_center = true;
+    small_groups groups = {0};
     for (int32_t k = 0; k < n; ++k) {
         const int32_t i = bodies ? bodies[k] : k;
         const geo_traits *traits = &small->traits[i];
+        if (traits->origin == GEO_STREAM) {
+            /* Gas goes around small bodies, and thousands of parts of it are in one place. */
+            d->listed[i] = 0;
+            d->gas[groups.gas++] = i;
+            continue;
+        }
+        const double size = small->fields[GEO_RADIUS][i];
+        if (size >= TIDE_SOLID && small->fields[GEO_MASS][i] > 0.0 && s->fragments.stream > 0) {
+            groups.weakest = fmax(groups.weakest, size / cbrt(small->fields[GEO_MASS][i]));
+        }
         d->listed[i] = traits->origin != GEO_ADDED || traits->center != 0;
         if (d->listed[i]) {
             d->list[real_count++] = i;
@@ -875,6 +954,8 @@ static void sweep_small(geo_simulation *s, const int32_t *bodies, int32_t n, dou
         largest = fmax(largest, small->contact[d->list[k]]);
     }
     const bool everything = bodies == NULL;
+    groups.guests = others;
+    groups.largest = largest;
     const sweep_options real = {t0, t1, WITH_REAL_RADII};
     const sweep_options seen = {t0, t1, WITH_SEEN_RADII};
     const double *radius = small->fields[GEO_RADIUS];
@@ -891,15 +972,16 @@ static void sweep_small(geo_simulation *s, const int32_t *bodies, int32_t n, dou
         sweep_one(s, &sorted, d->guests[g], contact[d->guests[g]] + largest, true, &seen);
     }
     for (int32_t j = 0; j < s->sets[GEO_MASSIVE].count && everything; ++j) {
-        sweep_massive(s, &sorted, j, others, largest);
+        sweep_massive(s, &sorted, j, &groups);
     }
+    groups.guests = groups.gas = 0;
     if (simple < real_count) {
         sorted = sort_boxes(d, d->list + simple, real_count - simple, radius);
         for (int32_t g = 0; g < simple_guests; ++g) {
             sweep_one(s, &sorted, d->guests[g], contact[d->guests[g]] + largest, true, &seen);
         }
         for (int32_t j = 0; j < s->sets[GEO_MASSIVE].count; ++j) {
-            sweep_massive(s, &sorted, j, 0, largest);
+            sweep_massive(s, &sorted, j, &groups);
         }
     }
     if (!same_center) {
@@ -934,7 +1016,10 @@ static void detect_refined(geo_simulation *s) {
         const double t0 = small->start + p * h;
         const double t1 = p + 1 == parts ? small->end : small->start + (p + 1) * h;
         for (int32_t k = 0; k < small->refined_count; ++k) {
-            enclose(s, small->refined[k], t0, t1);
+            const int32_t i = small->refined[k];
+            if (s->sets[GEO_SMALL].traits[i].origin != GEO_STREAM) {
+                enclose(s, i, t0, t1);
+            }
         }
         sweep_small(s, small->refined, small->refined_count, t0, t1);
     }

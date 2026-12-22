@@ -560,7 +560,7 @@ geo_status geo_set_traits(geo_simulation *s, int32_t first_id, int32_t count,
         }
         const double seen = seen_radius(t, s->sets[kind].fields[GEO_RADIUS][index]);
         if (!(t->seen_scale >= 0.0) || !in_range(seen) || t->center < 0 ||
-            t->center == first_id + i || t->origin < GEO_ADDED || t->origin > GEO_FRAGMENT) {
+            t->center == first_id + i || t->origin < GEO_ADDED || t->origin > GEO_STREAM) {
             return GEO_ERROR_INVALID_ARGUMENT;
         }
     }

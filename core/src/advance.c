@@ -3,6 +3,7 @@
 #include "memory.h"
 #include "resolve.h"
 #include "simulation.h"
+#include "vector.h"
 
 #include <math.h>
 #include <string.h>
@@ -181,6 +182,7 @@ static geo_status work_once(geo_simulation *s) {
     while (!leapfrog_step(small, divisions, &attracting)) {
         divisions = ++small->extra;
         if (leapfrog_next_end(small, &divisions) == 0.0) {
+            --small->extra;
             return GEO_ERROR_STEP_TOO_SMALL;
         }
     }
@@ -214,8 +216,10 @@ static double valid_time(const geo_simulation *s) {
 #define LIGHT 1e-6
 
 /* True if the contact is the end of a light body in a black hole. */
-static bool is_quiet(const geo_simulation *s, const contact *c) {
-    if (c->bodies[0].kind != GEO_MASSIVE || c->bodies[1].kind != GEO_SMALL) {
+static bool is_quiet(const geo_simulation *s, const contact *c, double distance) {
+    int32_t torn;
+    if (c->bodies[0].kind != GEO_MASSIVE || c->bodies[1].kind != GEO_SMALL ||
+        tears_apart(s, c->bodies, distance, &torn)) {
         return false;
     }
     const body_set *massive = &s->sets[GEO_MASSIVE];
@@ -250,7 +254,11 @@ static void continue_without(geo_simulation *s, int32_t removed) {
 /* Resolves the next impact, which is at a moment that every body has reached. */
 static void resolve_next(geo_simulation *s) {
     const contact *c = &s->contacts.found[0];
-    const bool quiet = is_quiet(s, c);
+    double apart[3];
+    for (int32_t k = 0; k < 3; ++k) {
+        apart[k] = c->states[1][k] - c->states[0][k];
+    }
+    const bool quiet = is_quiet(s, c, length(apart));
     const int32_t fallen = c->bodies[1].index;
     int32_t ids[2];
     for (int32_t k = 0; k < 2; ++k) {
@@ -336,7 +344,8 @@ geo_status geo_set_mass_limit(geo_simulation *s, double mass) {
 
 geo_status geo_set_fragments(geo_simulation *s, const geo_fragment_limits *limits) {
     if (!s || !limits || limits->each < 0 || limits->each > GEO_MAX_PIECES || limits->total < 0 ||
-        limits->total > GEO_MAX_SMALL) {
+        limits->total > GEO_MAX_SMALL || limits->stream < 0 || limits->stream > GEO_MAX_STREAM ||
+        limits->stream_total < limits->stream || limits->stream_total > GEO_MAX_SMALL) {
         return GEO_ERROR_INVALID_ARGUMENT;
     }
     if (limits->each > s->fragments.each &&

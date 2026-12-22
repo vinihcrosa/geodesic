@@ -3,8 +3,10 @@
 #include "hole.h"
 #include "impact.h"
 #include "simulation.h"
+#include "tide.h"
 #include "vector.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 /* A body that receives more than this part of its mass is not the original one anymore. */
@@ -97,32 +99,51 @@ static void pass_fragments(geo_simulation *s, int32_t from, int32_t to) {
     for (int32_t k = 0; k < GEO_KIND_COUNT; ++k) {
         for (int32_t i = 0; i < s->sets[k].count; ++i) {
             geo_traits *t = &s->sets[k].traits[i];
-            if (t->center == from && t->origin == GEO_FRAGMENT) {
+            if (t->center == from && t->origin >= GEO_FRAGMENT) {
                 t->center = to;
             }
         }
     }
 }
 
-/* Turns the oldest fragments into dust until there is room for some others. */
-static void make_room(geo_simulation *s, int32_t needed) {
+static int compare_ids(const void *a, const void *b) {
+    const int32_t p = *(const int32_t *)a;
+    const int32_t q = *(const int32_t *)b;
+    return (p > q) - (p < q);
+}
+
+/*
+ * Turns the oldest pieces of some origin into dust until there is room for some others, with at
+ * most `total` of them. Returns false without memory.
+ */
+static bool make_room(geo_simulation *s, geo_origin origin, int32_t total, int32_t needed) {
     const body_set *small = &s->sets[GEO_SMALL];
     int32_t count = 0;
     for (int32_t i = 0; i < small->count; ++i) {
-        count += small->traits[i].origin == GEO_FRAGMENT;
+        count += small->traits[i].origin == (int32_t)origin;
     }
-    for (; count > 0 && count + needed > s->fragments.total; --count) {
-        int32_t oldest = 0;
-        for (int32_t i = 0; i < small->count; ++i) {
-            if (small->traits[i].origin == GEO_FRAGMENT &&
-                (oldest == 0 || small->ids[i] < oldest)) {
-                oldest = small->ids[i];
-            }
+    const int32_t excess = count + needed - total;
+    if (excess <= 0) {
+        return true;
+    }
+    int32_t *ids = malloc((size_t)count * sizeof(int32_t));
+    if (!ids) {
+        return false;
+    }
+    int32_t found = 0;
+    for (int32_t i = 0; i < small->count; ++i) {
+        if (small->traits[i].origin == (int32_t)origin) {
+            ids[found++] = small->ids[i];
         }
-        const impact_body gone = read_impact_body(s, oldest);
-        add_losses(&s->losses, &gone, 1.0);
-        (void)geo_remove(s, oldest);
     }
+    qsort(ids, (size_t)count, sizeof(int32_t), compare_ids);
+    for (int32_t i = 0; i < excess && i < count; ++i) {
+        const impact_body gone = read_impact_body(s, ids[i]);
+        add_losses(&s->losses, &gone, 1.0);
+        (void)geo_remove(s, ids[i]);
+    }
+    free(ids);
+    return true;
 }
 
 /*
@@ -131,8 +152,8 @@ static void make_room(geo_simulation *s, int32_t needed) {
  */
 static int32_t add_pieces(geo_simulation *s, const impact *result, int32_t center, double seen) {
     int32_t first = 0;
-    make_room(s, result->piece_count);
-    for (int32_t i = 0; i < result->piece_count; ++i) {
+    const bool room = make_room(s, GEO_FRAGMENT, s->fragments.total, result->piece_count);
+    for (int32_t i = 0; i < result->piece_count && room; ++i) {
         const piece *p = &result->pieces[i];
         const double *x = p->position;
         const double *v = p->velocity;
@@ -162,7 +183,7 @@ static int32_t add_pieces(geo_simulation *s, const impact *result, int32_t cente
 static bool is_fragment(const geo_simulation *s, int32_t id) {
     geo_kind kind;
     int32_t index;
-    return locate_body(s, id, &kind, &index) && s->sets[kind].traits[index].origin == GEO_FRAGMENT;
+    return locate_body(s, id, &kind, &index) && s->sets[kind].traits[index].origin >= GEO_FRAGMENT;
 }
 
 /* A number that depends on everything that makes this impact different from the others. */
@@ -256,11 +277,95 @@ static void capture(geo_simulation *s, const int32_t ids[2], const impact_body b
     report_collision(s, &report);
 }
 
+/* Adds the parts of a torn body. Returns the first identifier, or zero without memory. */
+static int32_t add_stream(geo_simulation *s, const impact_body *body, const double away[3],
+                          int32_t center) {
+    const int32_t count = s->fragments.stream;
+    geo_body *parts = malloc((size_t)count * sizeof(geo_body));
+    geo_traits *traits = malloc((size_t)count * sizeof(geo_traits));
+    geo_matter *matter = malloc((size_t)count * sizeof(geo_matter));
+    int32_t first = 0;
+    if (parts && traits && matter &&
+        make_room(s, GEO_STREAM, s->fragments.stream_total, s->fragments.stream) &&
+        divide_body(body, away, count, parts)) {
+        for (int32_t i = 0; i < count; ++i) {
+            traits[i] = (geo_traits){.center = center, .origin = GEO_STREAM};
+            matter[i] = (geo_matter){.material = body->material};
+        }
+        first = geo_add_many(s, GEO_SMALL, count, parts);
+        if (first > 0) {
+            (void)geo_set_traits(s, first, count, traits);
+            (void)geo_set_matter(s, first, count, matter);
+        }
+    }
+    free(parts);
+    free(traits);
+    free(matter);
+    return first > 0 ? first : 0;
+}
+
+/*
+ * The tide of the first body tears the second one apart. Every part keeps the velocity of the
+ * whole. Because they are at different distances, they have different energies, and that is all
+ * that the stream needs to stretch.
+ */
+static void disrupt(geo_simulation *s, const int32_t ids[2], const impact_body before[2]) {
+    const impact_body *body = &before[1];
+    double x[3];
+    double v[3];
+    for (int32_t k = 0; k < 3; ++k) {
+        x[k] = body->position[k] - before[0].position[k];
+        v[k] = body->velocity[k] - before[0].velocity[k];
+    }
+    const double distance = length(x);
+    const double both = before[0].mass + body->mass;
+    const double speed = length(v);
+    const impact result = {.outcome = GEO_TORN,
+                           .speed = speed,
+                           .escape_speed = sqrt(2.0 * GEO_G * both / distance),
+                           .energy = 0.5 * before[0].mass * body->mass / both * speed * speed};
+    geo_collision report = describe_collision(s, ids, before, &result);
+    memcpy(report.position, body->position, sizeof report.position);
+    add_losses(&s->losses, body, 1.0);
+    s->losses.collisions += 1.0;
+    /* What turned around it belongs to the stronger one now. */
+    pass_fragments(s, ids[1], ids[0]);
+    (void)geo_remove(s, ids[1]);
+    /* Without memory for the parts, all of it is dust. */
+    const double *away = report.normal;
+    report.first_piece = add_stream(s, body, away, ids[0]);
+    if (report.first_piece > 0) {
+        report.piece_count = s->fragments.stream;
+        report.piece_mass = body->mass;
+        report.source = 1;
+        for (int32_t i = 0; i < report.piece_count; ++i) {
+            const impact_body part = read_impact_body(s, report.first_piece + i);
+            add_losses(&s->losses, &part, -1.0);
+        }
+    }
+    report_collision(s, &report);
+}
+
 static bool is_hole(const impact_body *b) { return b->material == GEO_BLACK_HOLE && b->mass > 0.0; }
 
 void resolve_contact(geo_simulation *s, const int32_t ids[2]) {
     impact_body before[2] = {read_impact_body(s, ids[0]), read_impact_body(s, ids[1])};
     int32_t order[2] = {ids[0], ids[1]};
+    body_place places[2];
+    double apart[3];
+    for (int32_t i = 0; i < 2; ++i) {
+        (void)locate_body(s, ids[i], &places[i].kind, &places[i].index);
+    }
+    for (int32_t k = 0; k < 3; ++k) {
+        apart[k] = before[1].position[k] - before[0].position[k];
+    }
+    int32_t torn;
+    if (tears_apart(s, places, length(apart), &torn)) {
+        const int32_t pair[2] = {ids[1 - torn], ids[torn]};
+        const impact_body both[2] = {before[1 - torn], before[torn]};
+        disrupt(s, pair, both);
+        return;
+    }
     const bool captured = is_hole(&before[0]) || is_hole(&before[1]);
     const bool heavier = estimated_mass(&before[1]) > estimated_mass(&before[0]);
     /* The heavier one is the first, but a black hole always goes before anything else. */

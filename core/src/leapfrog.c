@@ -11,8 +11,11 @@ enum { X, Y, Z, VX, VY, VZ, AX, AY, AZ, CHANGE };
 /* Bodies processed together, so that their state stays in the fastest cache of the processor. */
 #define BLOCK 512
 
-/* The grid step can be divided this many times without losing the grid. */
-#define GRID_DIVISIONS 20
+/*
+ * The grid step can be divided this many times without losing the grid. A day becomes 0.02 ms: gas
+ * that passes together next to a black hole of a few Suns needs less than a millisecond.
+ */
+#define GRID_DIVISIONS 32
 #define TICKS_PER_STEP (INT64_C(1) << GRID_DIVISIONS)
 
 /*
