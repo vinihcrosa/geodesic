@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { vi } from 'vitest';
 import { SimulationClient, type SimulationOptions } from '../src/sim/client';
 import { instantiateCore, type CoreExports } from '../src/sim/core';
-import { ORBIT_VALUES, type WorkerCommand, type WorkerMessage } from '../src/sim/messages';
+import {
+  ORBIT_VALUES,
+  type BodyGroup,
+  type WorkerCommand,
+  type WorkerMessage,
+} from '../src/sim/messages';
 import { createRandom } from '../src/random';
 import { Belt, LARGEST_BELT } from '../src/sim/belt';
 import { SimulationRunner } from '../src/sim/runner';
@@ -11,6 +16,21 @@ import { SimulationRunner } from '../src/sim/runner';
 export function defined<T>(value: T | null | undefined): T {
   if (value === null || value === undefined) throw new Error('Expected a value');
   return value;
+}
+
+/** A list of bodies with some masses, for states that no simulation calculated. */
+export function createGroup(mass: number[]): BodyGroup {
+  const count = mass.length;
+  return {
+    count,
+    ids: Int32Array.from(mass, (_, i) => i),
+    mass: Float64Array.from(mass),
+    radius: new Float64Array(count),
+    center: new Int32Array(count),
+    native: new Int32Array(count),
+    material: new Int32Array(count),
+    spin: new Float64Array(3 * count),
+  };
 }
 
 /** Loads a build of the C core from the disk. */

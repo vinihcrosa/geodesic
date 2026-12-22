@@ -1,5 +1,5 @@
 /** Interface version this application was written for. Must match geodesic.h. */
-const INTERFACE_VERSION = 7;
+const INTERFACE_VERSION = 8;
 
 /** Gravitational constant in AU, days and solar masses. Must match GEO_G. */
 export const GRAVITY = 2.9591220828559115e-4;
@@ -16,6 +16,14 @@ const BODY_BYTES = BODY_VALUES * Float64Array.BYTES_PER_ELEMENT;
 
 /** Values of geo_set_collisions. */
 export const REPORT_COLLISIONS = 1;
+export const RESOLVE_COLLISIONS = 2;
+
+/** Sizes in bytes of the structures of the core. */
+export const TRAITS_BYTES = 24;
+export const MATTER_BYTES = 32;
+export const COLLISION_BYTES = 160;
+/** As GEO_MAX_REPORTS. */
+export const MAX_REPORTS = 256;
 
 /** Values returned by geo_advance. Negative ones are errors. */
 export const INCOMPLETE = 1;
@@ -57,7 +65,17 @@ export interface CoreExports {
     count: number,
     traits: number,
   ) => number;
+  readonly geo_set_matter: (
+    simulation: number,
+    first: number,
+    count: number,
+    matter: number,
+  ) => number;
+  readonly geo_all_traits: (simulation: number, kind: Kind) => number;
+  readonly geo_all_matter: (simulation: number, kind: Kind) => number;
   readonly geo_set_collisions: (simulation: number, mode: number) => number;
+  readonly geo_set_mass_limit: (simulation: number, mass: number) => number;
+  readonly geo_get_losses: (simulation: number, losses: number) => number;
   readonly geo_take_collisions: (simulation: number, collisions: number, max: number) => number;
   readonly geo_count: (simulation: number, kind: Kind) => number;
   readonly geo_field: (simulation: number, kind: Kind, field: number) => number;
@@ -151,6 +169,13 @@ export class CoreMemory {
   copyIntegers(address: number, count: number): Int32Array<ArrayBuffer> {
     this.refresh();
     return new Int32Array(this.integers.subarray(address / 4, address / 4 + count));
+  }
+
+  /** Reads the value at the same place of each structure of an array. */
+  readColumn(address: number, count: number, bytes: number): Int32Array<ArrayBuffer> {
+    this.refresh();
+    const step = bytes / 4;
+    return Int32Array.from({ length: count }, (_, i) => this.integers[address / 4 + i * step] ?? 0);
   }
 
   /** Runs a function with the address of temporary memory for some bodies. */

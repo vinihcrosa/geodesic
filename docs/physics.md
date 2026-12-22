@@ -87,7 +87,7 @@ Approximations:
 - `core/src/ias15.c` was written from the paper. Its constants are calculated by `tools/reference/radau.py`.
 - Each step describes the motion as a series, so positions and velocities can be read at any moment inside it. The core uses this to show any requested time without changing the steps: trajectories do not depend on how often the state is read.
 - The step follows the criterion of [Pham, Rein and Spiegel (2024)](https://arxiv.org/abs/2401.02849), with two changes explained in [decision 8](decisions.md#8-step-size-of-ias15). A circular orbit takes 36 steps.
-- When two massive bodies fall into each other, the step shrinks without end. Below 1e-9 days, about 0.1 ms, the simulation stops with an error and keeps the last valid state.
+- Two massive bodies that touch collide, see [Collisions](#collisions). If they have no size, or collisions are off, the step shrinks without end. Below 1e-9 days, about 0.1 ms, the simulation stops with an error and keeps the last valid state.
 - Coordinates far from the origin leave fewer digits for small distances. Scenes should keep their center of mass at rest near the origin.
 
 **Small bodies use leapfrog** in its kick-drift-kick form (`core/src/leapfrog.c`).
@@ -123,13 +123,7 @@ In this description, time belongs to a distant observer, so a falling body slows
 
 ## Collisions
 
-Bodies collide as spheres. Mass, momentum and spin are included in the result. The outcome depends on impact energy and angle, following a simplified form of the regimes described by [Leinhardt and Stewart (2012)](https://arxiv.org/abs/1106.6084):
-
-1. merge;
-2. bounce;
-3. fragment.
-
-Each collision creates a limited number of fragments. Smaller pieces become visual dust, and their mass and momentum remain in the accounting.
+Bodies collide as spheres of one material: rock, dark rock with carbon, metal, ice, gas or plasma. The result depends on their masses, sizes, materials and rotations, on the speed and on the angle. `core/src/impact.c` calculates it from the two bodies alone, and `core/src/resolve.c` changes the simulation.
 
 ### Which radius collides
 
@@ -158,6 +152,22 @@ Contacts are ordered by time. A test compares 10,000 random groups with an exhau
 
 **Check**: the solar system with its 10,000 asteroids runs for 100 years in cinematic mode without any collision, as it should: `GEODESIC_YEARS=100 npm run test -w web -- collisions`. The usual tests run the first two years.
 
+### Outcomes
+
+1. **Merge.** When one of the bodies is a star or a giant planet, or when gravity would bring them together again. The new body has the sum of the masses and volumes, and the position and velocity of the center of mass. The orbit of one around the other becomes rotation.
+2. **Bounce.** Two solid bodies separate if their speed afterwards is still higher than their escape speed. Each material has a restitution, from 0.3 to 0.6, which is the part of the speed that is left after a frontal impact, and a friction that turns part of the motion into rotation.
+3. **Graze.** When the center of the smaller body passes over the side of the other one, it is not pushed away: it loses the speed towards the other body and part of the rest, and continues.
+
+The heavier body keeps its identifier. A small body that grows over the mass limit of the scene becomes a massive one and starts to attract the others.
+
+**Visible sizes.** In cinematic mode bodies touch when they are still far from each other. The impact is calculated as if they had continued until their real surfaces touch, with the same angle and the speed that they would have there. The rotation of the result is therefore the one of the real bodies.
+
+**What is conserved.** Mass, momentum and angular momentum, with the rotations, have the same sum before and after each impact. What the bodies cannot keep goes to a record, `geo_losses`, and never disappears without a trace. Two things go there: the difference between the visible and the real distance, and the rotation over the speed at which a body would throw its equator to space.
+
+**Groups that touch.** A bounce always leaves the bodies separating and with less energy, and those that are too slow to escape merge. Therefore a group cannot create an endless sequence.
+
+Approximations: bodies have a uniform density, so the moment of inertia is 0.4 times the mass and the squared radius. The volume of two giant planets is added, although real ones would hardly grow. Small bodies do not attract each other, so their escape speed only decides the result.
+
 ## Accuracy limits
 
 | Check | Limit | Result |
@@ -167,7 +177,8 @@ Contacts are ordered by time. A test compares 10,000 random groups with an exhau
 | Planet positions compared with JPL Horizons after one year | Below 1e-5 AU | 1.2e-6 AU |
 | Moon positions compared with JPL Horizons after 30 days | Below 1% of the size of the orbit | 0.019% (Titania) |
 | Relative energy error with flattened planets and moons over 100 years | Below 1e-10 | 4.0e-15 |
-| Mass and momentum in a collision | Relative error below 1e-12 | Phase 4 |
+| Mass and momentum in 10,000 random collisions | Relative error below 1e-12 | 2.7e-15 |
+| Angular momentum in the same collisions, with rotations | Relative error below 1e-12 | 4.4e-15 |
 | Pericenter advance around a black hole | Within 0.1% of theory | Phase 6 |
 | Innermost stable orbit | Within 0.1% of `3 rs` | Phase 6 |
 
