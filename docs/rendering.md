@@ -50,8 +50,9 @@ The menu saves the choice in the browser. The default, "Auto", starts in High, o
 In every level, `web/src/render/adaptive-resolution.ts` changes the resolution between 46% and 100% of the one in the table. The rules avoid visible changes:
 
 - It goes down when frames miss the refresh of the screen, to the value that the lost time suggests.
-- Frames wait for the screen, so their time does not tell how much margin exists. A higher resolution has to be tried. This only happens in the first four seconds after an action of the user or a journey, and a value that was too slow is not repeated for some time.
-- After that, it only goes down, and only after two seconds of lost frames.
+- Frames wait for the screen, so their time does not tell how much margin exists. A higher resolution has to be tried. This only happens in the first four seconds after an action of the user or a journey.
+- During that time, the page also measures how long the graphics card needs to complete each frame (`frame-work.ts`). A card with its queue full can deliver 60 frames per second and need 50 ms for each one, until it starts to lose them. A resolution that needs more than 92% of the time of a frame is left, or not tried.
+- After that, it only goes down: after two seconds of lost frames, or after four seconds with a small slowness, below 59 frames per second. The second case happens once at most until the next action of the user.
 - If fewer pixels do not help, the cause is another one, such as a slow processor. The full resolution returns.
 - If the lowest resolution is still slow, "Auto" goes down one level.
 

@@ -65,6 +65,42 @@ describe('adaptive resolution', () => {
     }
   });
 
+  test('leaves a margin when it searches, and corrects a small slowness that lasts', () => {
+    // With 0.74 a frame would need 16.4 of its 16.7 ms.
+    const search = new AdaptiveResolution();
+    simulate(search, 30, 5);
+    expect(search.factor).toBe(0.63);
+    // Warm graphics cards are slower: the cost grows by some percent after the search.
+    for (const cost of [17.5, 17.8, 18.1, 19]) {
+      const resolution = new AdaptiveResolution();
+      expect(simulate(resolution, 15, 10).changes).toBe(0);
+      expect(simulate(resolution, cost, 60).changes).toBe(1);
+      expect(cost * resolution.factor ** 2).toBeLessThan(FRAME);
+    }
+  });
+
+  test('sees a full queue of the graphics card before frames are late', () => {
+    const resolution = new AdaptiveResolution();
+    // Every frame arrives, but above 0.6 the card completes them later and later.
+    for (let time = 0; time < 4800; time += FRAME) {
+      resolution.addWork(resolution.factor > 0.6 ? 17 + time / 100 : 13);
+      resolution.add(FRAME);
+    }
+    expect(resolution.factor).toBe(0.54);
+    // The user moves the camera, and nothing changes: 0.63 is known to be too slow.
+    resolution.touch();
+    for (let time = 0; time < 4800; time += FRAME) {
+      resolution.addWork(13);
+      expect(resolution.add(FRAME)).toBe(false);
+    }
+  });
+
+  test('does not go down step by step when pixels are not the cause of a small slowness', () => {
+    const resolution = new AdaptiveResolution();
+    simulate(resolution, 1, 10);
+    expect(simulate(resolution, 0.1, 120, { fixed: 17.2 }).changes).toBeLessThanOrEqual(1);
+  });
+
   test('ignores single late frames and pauses', () => {
     const resolution = new AdaptiveResolution();
     for (let frame = 0; frame < 2000; frame += 1) {
