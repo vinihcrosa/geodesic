@@ -4,6 +4,7 @@ import { SimulationClock } from '../sim/clock';
 import { findParent, readBody } from '../sim/diagnostics';
 import { interpolatePositions } from '../sim/interpolate';
 import { SOLAR_SYSTEM_EPOCH, describeSystem, solarSystem, type KnownBody } from '../sim/systems';
+import type { Triple } from '../sim/messages';
 import type { TimedState } from '../sim/timeline';
 import { Rotation } from './rotation';
 import { Scale, withVisibleRadii, type ScaleMode } from './scale';
@@ -20,6 +21,21 @@ const OVERVIEW_DISTANCE = 7;
 /** Angle between the light and the camera when it arrives at a body: some of the night is seen. */
 const ARRIVAL_PHASE = 48 * DEGREE;
 const ARRIVAL_ELEVATION = 11 * DEGREE;
+/** The rings of Saturn are the main thing to see there: how open they are on arrival, and from where. */
+const RINGS_OPEN = Math.sin(17 * DEGREE);
+const RINGS_VIEW = 5.4;
+
+/**
+ * Elevation of the camera, at some azimuth, that shows the side of the rings that has light, open by
+ * 17 degrees. It is the one closest to the ecliptic.
+ */
+export function ringElevation(pole: Triple, star: Triple, azimuth: number): number {
+  const side = Math.sign(pole[0] * star[0] + pole[1] * star[1] + pole[2] * star[2]) || 1;
+  // The height of the camera over the rings is a wave along the elevation.
+  const flat = pole[0] * Math.cos(azimuth) + pole[1] * Math.sin(azimuth);
+  const start = Math.atan2(flat, pole[2]);
+  return side * Math.asin(Math.min(RINGS_OPEN / Math.hypot(flat, pole[2]), 1)) - start;
+}
 
 export interface WorldOptions {
   /** Simulated days for each second. */
@@ -118,20 +134,22 @@ export class World {
    * and the camera, in radians: at half a turn the camera sees only the night. `distance` is
    * measured in radii.
    */
-  viewOf(
-    index: number,
-    distance = CLOSE_VIEW,
-    phase = ARRIVAL_PHASE,
-    elevation = ARRIVAL_ELEVATION,
-  ): Viewpoint {
+  viewOf(index: number, distance?: number, phase = ARRIVAL_PHASE, elevation?: number): Viewpoint {
     const x = (this.places[0] ?? 0) - (this.places[3 * index] ?? 0);
     const y = (this.places[1] ?? 0) - (this.places[3 * index + 1] ?? 0);
+    const z = (this.places[2] ?? 0) - (this.places[3 * index + 2] ?? 0);
+    const body = this.bodies[index];
     // A star has no lit side.
     const light = index === 0 ? this.navigator.viewpoint.azimuth - phase : Math.atan2(y, x);
     return {
       azimuth: light + phase,
-      elevation,
-      distance: (this.radii[index] ?? 0) * distance,
+      elevation:
+        elevation ??
+        (body?.id === 'saturn'
+          ? ringElevation(body.rotation.pole, [x, y, z], light + phase)
+          : ARRIVAL_ELEVATION),
+      distance:
+        (this.radii[index] ?? 0) * (distance ?? (body?.id === 'saturn' ? RINGS_VIEW : CLOSE_VIEW)),
     };
   }
 

@@ -122,6 +122,8 @@ On WebGL 2 the GPU timer includes the wait behind earlier frames, as in the blac
 
 The Sun, in the same views, with `--params=focus=sun`: 60.0 FPS in both modes. Uncapped, 2.2 ms per frame on WebGPU (GPU 2.7 ms) and 7.9 ms on WebGL 2.
 
+Saturn and its rings, with `--params=focus=saturn`: 60.0 FPS in both modes. Uncapped, 2.1 ms per frame on WebGPU (GPU 2.6 ms) and 8.2 ms on WebGL 2.
+
 The first image needs 5 MB. It is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server.
 
 ### Asteroid prototype
