@@ -33,3 +33,30 @@ test('the looks are possible and different', async () => {
   expect(belt.data(0).diameter.value).toBeGreaterThan(380);
   expect(library.shapes[ceres.shape]?.kind).toBe('round');
 });
+
+test('a group of 100 asteroids has no copies', async () => {
+  const belt = await readBelt(10_000);
+  // The order of the belt has no relation with the places, so any 100 are a fair group.
+  for (let start = 0; start < belt.count; start += 100) {
+    const group = Array.from({ length: 100 }, (_, i) =>
+      describeAppearance(belt.data(start + i), start + i),
+    );
+    const times = new Map<number, number>();
+    group.forEach((a, i) => {
+      times.set(a.shape, (times.get(a.shape) ?? 0) + 1);
+      for (const b of group.slice(i + 1)) {
+        if (a.shape !== b.shape) continue;
+        // The same shape has another orientation, proportions, color or kind of ground.
+        const angle =
+          2 *
+          Math.acos(
+            Math.min(Math.abs(a.turn.reduce((sum, v, k) => sum + v * (b.turn[k] ?? 0), 0)), 1),
+          );
+        const form = Math.max(...a.form.map((v, k) => Math.abs(v / (b.form[k] ?? 1) - 1)));
+        const color = Math.max(...a.color.map((v, k) => Math.abs(v / (b.color[k] ?? 1) - 1)));
+        expect(angle + 2 * form + color + Number(a.kind !== b.kind)).toBeGreaterThan(0.2);
+      }
+    });
+    expect(Math.max(...times.values())).toBeLessThan(18);
+  }
+});

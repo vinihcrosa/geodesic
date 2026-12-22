@@ -26,8 +26,8 @@ import {
 import { LIGHT } from './surface';
 
 /** Radius on the image, in pixels, between which an asteroid turns from a point into a mesh. */
-export const POINT_ONLY = 1.6;
-export const MESH_ONLY = 2.8;
+export const POINT_ONLY = 2;
+export const MESH_ONLY = 3.6;
 /** How fast the light of a point falls around its center. The same as the stars. */
 const SHARPNESS = 1.4;
 /** Distance from the center of an asteroid to the depth of its point, in radii. */

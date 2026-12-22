@@ -13,6 +13,7 @@ import {
   mix,
   select,
   smoothstep,
+  step,
   texture,
   textureLoad,
   vec2,
@@ -20,6 +21,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { readWaves } from '../noise-cube';
+import { bend, ground, metalShine } from './ground';
 import type { ShapeMaps } from './shapes';
 
 /** Part of each side of the maps where the image continues: 8 of 512 pixels. */
@@ -30,10 +32,10 @@ export const LIGHT = 1.95;
 const NIGHT = 0.009;
 /** Light that reaches a point from the ground around it, compared with the one of the star. */
 const BOUNCE = 0.16;
-/** Part of the light that a matte surface reflects, and the rest is that of dust. */
-const MATTE = 0.35;
 /** Half the width of the edge of a shadow, as the sine of an angle. */
 const PENUMBRA = 0.09;
+/** Square of the width of the change between day and night on a slope, as the cosine of an angle. */
+const SOFT_NIGHT = 0.0025;
 
 /** The maps as nodes. Their textures change when the real ones arrive. */
 export interface MapNodes {
@@ -99,24 +101,28 @@ export interface SurfacePoint {
   readonly toStar: Node<'vec3'>;
   readonly toEye: Node<'vec3'>;
   readonly albedo: Node<'vec3'>;
+  /** Three values from 0 to 1 that change what the ground looks like. */
+  readonly seed: Node<'vec3'>;
+  /** Kind of surface: its index in `SURFACES`. */
+  readonly kind: Node<'float'>;
+  /** The maps come from a spacecraft, so the invented ground is only smaller than their details. */
+  readonly measured: boolean;
   readonly starColor: UniformNode<'vec3', Vector3>;
   readonly noise: Data3DTexture;
 }
 
-/** Differences of brightness of the ground: areas, and spots of a few percent of the radius. */
-function brightness(noise: Data3DTexture, position: Node<'vec3'>): Node<'float'> {
-  const footprint = fwidth(position).length().toVar();
+/** Differences of brightness between areas. `ground` has the smaller ones. */
+function brightness(
+  noise: Data3DTexture,
+  position: Node<'vec3'>,
+  footprint: Node<'float'>,
+): Node<'float'> {
   const layer = (frequency: number, amount: number) => {
     // The noise has no smaller versions, so each part disappears before it can flicker.
     const visible = smoothstep(0.7, 0.25, footprint.mul(frequency));
     return readWaves(noise, position, frequency).x.mul(visible).mul(amount);
   };
-  return float(1)
-    .add(layer(1.7, 0.2))
-    .add(layer(7, 0.16))
-    .add(layer(31, 0.18))
-    .add(layer(110, 0.14))
-    .max(0.3);
+  return float(1).add(layer(1.7, 0.2)).add(layer(7, 0.16)).max(0.3);
 }
 
 /** Light reflected by an asteroid, with the shadows that it casts on itself. */
@@ -125,7 +131,7 @@ export const shadeSurface = (point: SurfacePoint): Node<'vec3'> =>
     const { maps, layer, form } = point;
     const uv = mix(vec2(BORDER), vec2(1 - BORDER), point.place).toVar();
     const map = layered(maps.normal.sample(uv), layer).toVar();
-    const normal = safeNormalize(map.xyz.mul(2).sub(1).div(form)).toVar();
+    const relief = safeNormalize(map.xyz.mul(2).sub(1).div(form)).toVar();
     const toStar = point.toStar.normalize().toVar();
     const toEye = point.toEye.normalize().toVar();
 
@@ -153,17 +159,53 @@ export const shadeSurface = (point: SurfacePoint): Node<'vec3'> =>
     const height = dot(star, up);
     const lit = smoothstep(horizon.sub(PENUMBRA), horizon.add(PENUMBRA), height);
 
+    const stony = step(0.5, point.kind).mul(step(point.kind, 1.5)).toVar();
+    const metal = step(1.5, point.kind).toVar();
+    const carbon = float(1).sub(stony).sub(metal).toVar();
+    const { seed } = point;
+    /** Slopes lose their dust and show the rock under it. */
+    const bare = smoothstep(0.1, 0.42, dot(relief, up).oneMinus()).toVar();
+    const footprint = fwidth(point.position).length().toVar();
+    const near = ground(point.noise, {
+      position: point.position,
+      seed: seed.mul(9),
+      footprint,
+      // The measured dark one is Bennu, a pile of rocks.
+      stones: mix(0.1, 0.45, seed.x)
+        .add(carbon.mul(point.measured ? 0.5 : 0.12))
+        .add(bare.mul(0.15)),
+      craters: mix(0.2, 0.5, seed.y).sub(bare.mul(0.12)),
+      roughness: mix(0.45, 0.95, seed.z).add(bare.mul(0.15)),
+      first: point.measured ? 1 : 0,
+    }).toVar();
+    const normal = bend(relief, near.xyz).toVar();
+
     // Lunar-Lambert law, as for the moons: dust reflects light back to the star.
-    const direct = max(dot(normal, toStar), 0).toVar();
+    // The edge of the night is not sharp, because each pixel has slopes that are not drawn.
+    const towards = dot(normal, toStar).toVar();
+    const direct = towards.add(towards.mul(towards).add(SOFT_NIGHT).sqrt()).mul(0.5).toVar();
     const facing = max(dot(normal, toEye), 0.03);
     // A part follows the law of a matte surface, which shows the relief better.
-    const dusty = mix(direct.mul(2).div(direct.add(facing)).min(1.4), direct, MATTE);
+    const matte = mix(0.25, 0.45, seed.z).add(bare.mul(0.15));
+    const dusty = mix(direct.mul(2).div(direct.add(facing)).min(1.4), direct, matte);
     const light = point.starColor.mul(dusty.mul(lit).mul(LIGHT));
-    const albedo = point.albedo.mul(brightness(point.noise, point.position));
+    // The space makes the dust of stony asteroids redder and darker than the rock under it.
+    const fresh = mix(vec3(1), vec3(1.16, 1.24, 1.34), stony).mul(carbon.mul(0.14).add(1));
+    const dirt = brightness(point.noise, point.position.add(seed.mul(5)), footprint);
+    const albedo = point.albedo
+      .mul(dirt)
+      .mul(near.w.add(1).max(0.35))
+      .mul(mix(vec3(1), fresh, bare))
+      .toVar();
+    const shine = metalShine(normal, toStar, toEye, mix(0.55, 0.72, seed.y))
+      .mul(lit)
+      .mul(metal)
+      .mul(mix(0.5, 0.85, bare));
     // The parts that hide the sky are lit, and send some of that light to the shadows between them.
     const bounce = map.w
       .oneMinus()
       .mul(smoothstep(-0.1, 0.5, height))
       .mul(BOUNCE * LIGHT);
-    return albedo.mul(light.add(point.starColor.mul(bounce)).add(map.w.mul(NIGHT)));
+    const reflection = albedo.mul(2.4).mul(point.starColor).mul(shine.mul(LIGHT));
+    return albedo.mul(light.add(point.starColor.mul(bounce)).add(map.w.mul(NIGHT))).add(reflection);
   })();

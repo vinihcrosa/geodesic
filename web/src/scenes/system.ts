@@ -339,7 +339,17 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         quaternionFromAxes(world.rotation.axes, 9 * i, turn);
         const [r, g, b] = colors[i] ?? [1, 1, 1];
         const pixels = mark.size * stage.screen.ratio.value;
-        rock.add(...place(i), radii[i] ?? 0, pixels, turn, 0, [1, 1, 1], 0, [r, g, b]);
+        rock.add(
+          ...place(i),
+          radii[i] ?? 0,
+          pixels,
+          turn,
+          0,
+          [1, 1, 1],
+          0,
+          [r, g, b],
+          bodies[i]?.id === 'eros' ? 1 : 0,
+        );
       }
       rock.finish();
     });

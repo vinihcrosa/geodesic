@@ -1,4 +1,6 @@
+import { describeAppearance } from '../render/asteroids/appearance';
 import { airHeight } from '../render/bodies/air';
+import measured from '../data/measured-asteroids.json';
 import { SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
 import { Belt, loadBelt, loadNames } from '../sim/belt';
@@ -90,6 +92,8 @@ export class World {
   readonly places: Float64Array;
   /** Visible radius of each body, in AU. */
   readonly radii: Float64Array;
+  /** Longest distance from the center of each body to its surface, in radii. */
+  private readonly reach: Float64Array;
   /** Index of the body that each one orbits, or -1. */
   readonly parents: Int32Array;
   /** Positions of the bodies in the simulation, as x, y and z in AU. */
@@ -161,12 +165,16 @@ export class World {
     this.parents = new Int32Array(
       bodies.map(({ parent }) => bodies.findIndex(({ id }) => id === parent)),
     );
+    this.reach = Float64Array.from(bodies, ({ id }) =>
+      id === 'bennu' || id === 'eros' ? measured[id].reach : 1,
+    );
     this.navigator = new Navigator(
       {
         count: bodies.length,
         positions: this.places,
         radii: this.radii,
         air: bodies.map(({ id }) => airHeight(id)),
+        reach: this.reach,
       },
       0,
       { azimuth: 0, elevation: OVERVIEW_ELEVATION, distance: 40 },
@@ -316,6 +324,7 @@ export class World {
     (this.bodies as KnownBody[])[index] = body;
     this.guests[guest] = asteroid;
     this.radii[index] = this.beltRadii[asteroid] ?? 0;
+    this.reach[index] = describeAppearance(this.belt.data(asteroid), asteroid).reach;
     this.parents[index] = 0;
     if (this.state) this.placeGuests();
     else this.positions.set(body.position, 3 * index);

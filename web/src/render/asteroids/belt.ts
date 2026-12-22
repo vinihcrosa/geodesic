@@ -126,7 +126,7 @@ export class BeltScene {
       color[0] = look.color[0] * share;
       color[1] = look.color[1] * share;
       color[2] = look.color[2] * share;
-      meshes.add(x, y, z, radius, pixels, turn, 0, look.form, look.shape, color);
+      meshes.add(x, y, z, radius, pixels, turn, 0, look.form, look.shape, color, look.kind);
     }
     meshes.finish();
     this.points.finish();
