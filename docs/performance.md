@@ -142,7 +142,7 @@ Saturn and its rings, with `--params=focus=saturn`: 60.0 FPS in both modes. Unca
 
 After the change to real stars (#23), the same journey gives 60.0 FPS in both modes, and uncapped 2.6 ms per frame on WebGPU and 6.9 ms on WebGL 2.
 
-The first image is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server. With the complete textures of the first world, the opening view downloads 5.4 MB. The limit is 25 MB, checked by `npm run check:site`.
+The first image is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server. With the complete textures of the first world, the opening view downloads 5.4 MB. The shapes and orbits of the belt (Phase 3) raise it to 19.2 MB. The limit is 25 MB, checked by `npm run check:site`.
 
 ### Asteroid belt
 
@@ -196,6 +196,40 @@ The craters, stones and dust of #32 cost the most when an asteroid covers the pa
 
 - The final version ends empty and distant cells early, and reads the noise 12 times instead of 17.
 - On WebGL 2, the first asteroid with a shape stopped the image for 0.2 s, because the driver translates a shader in its first draw. Now the first frame of the scene draws an asteroid without size.
+
+#### Results of Phase 3
+
+The complete solar system on the version of #33, with 10,000 and 20,000 asteroids. "Belt" is the view of the whole belt, with `--params=focus=belt`. Three capped runs of 8 seconds in each row. The values are the lowest and the highest of the three runs.
+
+| Asteroids | View | Mode | FPS | GPU median | GPU p99 | Main thread median | Physics median |
+|---|---|---|---|---|---|---|---|
+| 10,000 | Journey | WebGPU | 60.0 | 5.1–5.3 | 9.4–11.6 | 2.7–2.9 | 0.3 |
+| 10,000 | Inside | WebGPU | 59.6–60.0 | 6.2–7.5 | 10.4–11.5 | 2.3–2.7 | 0.2–0.3 |
+| 10,000 | Belt | WebGPU | 60.0 | 5.2–5.8 | 9.6–11.4 | 2.5–2.8 | 0.3 |
+| 10,000 | Journey | WebGL 2 | 59.9–60.0 | 6.6–6.9 | 11.3–12.3 | 2.5–2.7 | 0.2–0.3 |
+| 10,000 | Inside | WebGL 2 | 59.9–60.0 | 7.8–8.2 | 12.4–13.9 | 2.4–2.5 | 0.2–0.3 |
+| 10,000 | Belt | WebGL 2 | 60.0 | 6.4–7.4 | 11.4–12.0 | 2.5–2.7 | 0.2–0.3 |
+| 20,000 | Journey | WebGPU | 59.9–60.0 | 5.0–6.0 | 9.1–10.4 | 2.8–3.0 | 0.3–0.4 |
+| 20,000 | Inside | WebGPU | 60.0 | 6.4–8.7 | 10.3–12.5 | 2.7–3.2 | 0.3–0.5 |
+| 20,000 | Belt | WebGPU | 60.0 | 6.0–6.8 | 11.3–12.2 | 3.0–3.1 | 0.4–0.5 |
+| 20,000 | Journey | WebGL 2 | 60.0 | 7.1–9.0 | 12.8–28.1 | 2.5–2.9 | 0.3–0.4 |
+| 20,000 | Inside | WebGL 2 | 60.0 | 8.6–8.9 | 13.1–13.3 | 2.4–2.6 | 0.3 |
+| 20,000 | Belt | WebGL 2 | 59.9–60.0 | 6.8–6.9 | 11.9–13.0 | 2.7–2.8 | 0.3–0.4 |
+
+- In the 36 runs, 30 had no late frame and five had one, of 33 ms. One run, inside the belt with 10,000 asteroids on WebGPU, had a frame of 50 ms.
+- The main thread passes its budget of 4 ms in the slowest 5% of the frames, with up to 4.6 ms, also with 10,000 asteroids (up to 4.1 ms).
+- The GPU times of three equal runs differ by up to 36%, because the clock of the card changes with the frame limit. The frames themselves do not differ.
+
+Without the limit of frames, one run of 8 seconds:
+
+| Asteroids | View | WebGPU, FPS | WebGPU, frame median / p99 | WebGL 2, FPS | WebGL 2, frame median / p99 |
+|---|---|---|---|---|---|
+| 10,000 | Journey | 388 | 2.1 / 13.0 | 157 | 5.6 / 20.6 |
+| 10,000 | Inside | 284 | 2.3 / 12.9 | 119 | 7.3 / 31.2 |
+| 20,000 | Journey | 365 | 2.3 / 13.1 | 153 | 5.9 / 24.4 |
+| 20,000 | Inside | 262 | 2.7 / 23.1 | 120 | 7.4 / 16.0 |
+
+The second 10,000 asteroids cost 0.2–0.4 ms of a WebGPU frame. Without the limit, WebGL 2 stopped once in each journey, for 0.54 and 0.31 s. It did not happen in the 18 capped runs, so the cause was not investigated.
 
 ### Asteroid prototype
 

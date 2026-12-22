@@ -217,3 +217,29 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Why:** the plan was one draw for each pair of shape and level, up to 150. With the shared grid of decision 15, five are enough. The loop takes about half a millisecond for 10,000 asteroids, so a compute shader, which WebGL 2 does not have, is not necessary.
 
 **Cost:** the shader of the vertices reads positions from a texture. Asteroids behind others are drawn, because nothing looks for hidden ones: they almost never cover each other.
+
+## 18. Results of Phase 3
+
+**Decision:** 10,000 asteroids stay as the number of the solar system. 20,000 are available with `?bodies=20000`.
+
+| Limit | Required | Measured |
+|---|---|---|
+| Solar system with 10,000 asteroids, "High", 3024×1964 | 60 FPS | 59.6–60.0 FPS on WebGPU, 59.9–60.0 FPS on WebGL 2 |
+| The same with 20,000 | Extra goal | 59.9–60.0 FPS on WebGPU and on WebGL 2 |
+| GPU, median, with 10,000 | 12 ms | 5.1–7.5 ms on WebGPU, 6.4–8.2 ms on WebGL 2 |
+| Main thread, with 10,000 | 4 ms | 2.3–2.9 ms, median; up to 4.1 ms in the slowest 5% |
+| Physics, with 10,000 | 8 ms | 0.2–0.3 ms, median |
+| Ten known asteroids compared with JPL Horizons, 1 January 2026 | 0.01 AU | 8.9e-7 AU |
+| Download of the first scene | 25 MB | 19.2 MB |
+
+**Why:** 20,000 also reach the target on the reference computer, but simpler computers, which nobody has measured, have less margin, and the belt already looks full with 10,000.
+
+| Finding | Consequence |
+|---|---|
+| The pass of light of Three.js was a large part of the cost of WebGL 2, and nobody read the depth it resolved | The scenes use `createGlow()`. The black hole and the technical view still use `BloomNode` |
+| Only the closest asteroids can cost much, because their ground is calculated in each pixel | Fragments of Phase 4 can use the belt and its shapes. Measure many large ones on the page before |
+| The first scene uses 19.2 of its 25 MB | New assets have to wait until they are needed |
+| Rocky ground looks softer than in photographs when the Sun is behind the camera | Accepted |
+| Safari works on both graphics interfaces with a local build. Firefox, Windows and a new user could not be tested | #97, moved to Phase 7 |
+
+**Code that stays:** everything in `web/src/render/asteroids`, `web/src/universe` and `web/public/belt`. The asteroid prototype is removed.

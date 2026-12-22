@@ -13,13 +13,14 @@ Each phase ends with a version that can be opened and evaluated. Phases follow t
 | 6. Black hole physics | Relativistic orbits, capture and tidal disruption | Precession and the innermost stable orbit match theory |
 | 7. Black hole rendering | The complete black hole, integrated with everything else | Simulation, asteroids, collisions and light bending run together at 60 FPS |
 
-Phases 0, 1 and 2 are complete:
+Phases 0 to 3 are complete:
 
 | Phase | Results | Conclusions |
 |---|---|---|
 | 0 | [Performance](performance.md#reference-results) | [Decision 7](decisions.md#7-results-of-phase-0) |
 | 1 | [Accuracy](physics.md#accuracy-limits) and [performance](performance.md#reference-results) | [Decision 10](decisions.md#10-results-of-phase-1) |
 | 2 | [Public version](https://vinihcrosa.github.io/geodesic/) and [performance](performance.md#solar-system) | [Decision 13](decisions.md#13-results-of-phase-2) |
+| 3 | [Asteroid belt](rendering.md#the-belt) and [performance](performance.md#results-of-phase-3) | [Decision 18](decisions.md#18-results-of-phase-3) |
 
 A rotating black hole is an optional extension after Phase 7. It changes both the physics and the rendering, so it does not block the main plan.
 

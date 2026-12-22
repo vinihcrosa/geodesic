@@ -12,11 +12,12 @@ A gravity simulator for the browser: a living solar system, thousands of asteroi
 |---|---|
 | ![The Earth, with the interface](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/earth.jpg) | ![Jupiter with the shadow of a moon](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/jupiter.jpg) |
 | ![Saturn against the light, with the Sun behind the rings](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/saturn-backlight.jpg) | ![The Moon, with low light over its craters](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/moon.jpg) |
+| ![Vesta among its neighbors in the asteroid belt](https://raw.githubusercontent.com/vinihcrosa/geodesic/e59f118895ed807e347a86af20675e5ac73c55d8/pr-106/medium.jpg) | ![Bennu, with the shape that OSIRIS-REx measured](https://raw.githubusercontent.com/vinihcrosa/geodesic/e59f118895ed807e347a86af20675e5ac73c55d8/pr-106/c-bennu.jpg) |
 | ![The surface and the corona of the Sun](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/sun.jpg) | ![The black hole prototype](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/black-hole.jpg) |
 
 Every image comes from the application.
 
-> **Status: [Phase 2](docs/roadmap.md) is complete.** You can travel between the Sun, the planets, Pluto and 19 moons, which attract each other from their real positions on 1 January 2026. Between Mars and Jupiter there are 10,000 real asteroids, which you can search for and visit. The black hole is a prototype. Creating bodies, collisions with fragments and the gravitational field come in the next phases.
+> **Status: [Phase 3](docs/roadmap.md) is complete.** You can travel between the Sun, the planets, Pluto and 19 moons, which attract each other from their real positions on 1 January 2026. Between Mars and Jupiter there are 10,000 real asteroids, which you can search for and visit. The black hole is a prototype. Creating bodies, collisions with fragments and the gravitational field come in the next phases.
 
 In general relativity, a *geodesic* is the path that light and free-falling bodies follow through curved spacetime. This project is about making those paths visible.
 
