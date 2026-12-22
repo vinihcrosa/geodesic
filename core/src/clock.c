@@ -119,6 +119,7 @@ void follow_clocks(geo_simulation *s, double time) {
         if (time > s->clock_time) {
             clock->delay += delay_between(s, &place, s->clock_time, time);
         }
+        clock->until = time;
     }
     s->clock_time = time;
 }
@@ -131,8 +132,15 @@ geo_status geo_set_clock(geo_simulation *s, int32_t slot, const geo_clock *clock
     }
     geo_kind kind;
     int32_t index;
+    const bool running = locate_body(s, clock->id, &kind, &index);
+    const double until = running ? s->time : clock->until;
+    if (!(until >= clock->since && until <= s->time)) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
     s->clocks[slot] = *clock;
-    s->clocks[slot].running = locate_body(s, clock->id, &kind, &index);
+    s->clocks[slot].until = until;
+    s->clocks[slot].running = running;
+    ++s->revision;
     return GEO_OK;
 }
 

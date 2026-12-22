@@ -49,6 +49,7 @@ import {
   type SizeLaw,
 } from './scale';
 import { GravityControls } from './gravity-controls';
+import { LocalClocks } from './local-clocks';
 import { Navigator, type Viewpoint } from './navigator';
 
 /** Frames between two searches of the body that each one orbits. */
@@ -256,6 +257,8 @@ export class World {
   }
 
   private readonly options: WorldOptions;
+  /** The clocks that travel with some bodies. */
+  readonly clocks: LocalClocks;
   /** The simulation does not know yet which sizes are on screen. */
   private resized = false;
 
@@ -264,6 +267,7 @@ export class World {
     this.options = options;
     this.belt = belt;
     const { saved } = options;
+    this.clocks = new LocalClocks(saved?.clockNames?.map(({ id, name }) => [id, name]));
     const start = options.bodies ?? NATIVES;
     const firstSlot = options.bodies ? FIRST_GUEST + GUESTS : 0;
     const laws = sizeLaws(start);
@@ -370,6 +374,7 @@ export class World {
         formedCount: roster.formedCount,
         turns: this.rotation.save(),
         marks: this.aftermath.save(),
+        clockNames: this.clocks.known,
       };
       const snapshot = await this.simulation.save();
       const ids = new Set([...snapshot.massive.ids, ...snapshot.small.ids]);
@@ -466,6 +471,12 @@ export class World {
     this.frames += 1;
     if (changed || this.frames % PARENT_REFRESH === 1) this.updateParents(view.to);
     this.resizeSimulation();
+    this.clocks.update(view, (id) => {
+      const name = this.bodies[this.roster.find(id)]?.name;
+      return name === '' ? undefined : name;
+    });
+    const change = this.clocks.take();
+    if (change) this.adjust(change);
   }
 
   /** The asteroids of the belt that pass next to an enlarged black hole. */
@@ -1208,9 +1219,12 @@ export class World {
     const real = scale.mode === 'real';
     const scales = Float64Array.from(laws, (law) => (real ? 0 : law.scale));
     const powers = Float64Array.from(laws, (law) => (real ? 0 : law.power));
-    this.simulation
-      .edit([{ type: 'sizes', ids, scales, powers }])
-      .catch((error: unknown) => this.options.onProblem(String(error)));
+    this.adjust({ type: 'sizes', ids, scales, powers });
+  }
+
+  /** A change that is not an edit of the user, and that cannot be undone. */
+  private adjust(change: BodyChange): void {
+    this.simulation.edit([change]).catch((error: unknown) => this.options.onProblem(String(error)));
   }
 
   private updateParents(state: TimedState): void {

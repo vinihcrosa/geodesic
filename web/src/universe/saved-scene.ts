@@ -1,4 +1,5 @@
-import { ORIGINS, MATERIALS, type Triple } from '../sim/messages';
+import { ORIGINS, MATERIALS, type LocalClock, type Triple } from '../sim/messages';
+import { MAX_CLOCKS } from '../sim/core';
 import { LOSS_VALUES, SHAPE_VALUES, type SavedGroup, type Snapshot } from '../sim/snapshot';
 import { solarSystem, visitedAsteroids, type KnownBody } from '../sim/systems';
 import type { SavedMarks } from './aftermath';
@@ -51,6 +52,8 @@ export interface SavedScene {
   /** Sizes on screen of the bodies that are not in those lists: fragments and swarms. */
   readonly debris: readonly { readonly law: SizeLaw; readonly ids: readonly number[] }[];
   readonly turns: readonly SavedTurn[];
+  /** Names of the bodies with a clock, which may not exist anymore. */
+  readonly clockNames?: readonly { readonly id: number; readonly name: string }[] | undefined;
   readonly marks: SavedMarks;
   readonly snapshot: Snapshot;
 }
@@ -182,10 +185,10 @@ class Part {
     return options.find((option) => option === this.value) ?? this.fail();
   }
 
-  list<T>(read: (part: Part) => T, most: number, least = 0): T[] {
+  list<T>(read: (part: Part, index: number) => T, most: number, least = 0): T[] {
     const { value } = this;
     if (!Array.isArray(value) || value.length > most || value.length < least) this.fail();
-    return value.map((item, i) => read(new Part(item, `${this.where}[${i}]`)));
+    return value.map((item, i) => read(new Part(item, `${this.where}[${i}]`), i));
   }
 
   triple(): Triple {
@@ -301,8 +304,21 @@ function readSnapshot(part: Part): Snapshot {
     throw new SceneFileError('The scene has no star or planet, so there is nothing to show');
   }
   const limits = part.get('fragments');
+  const time = part.get('time').number(-1e12, 1e12);
+  const clocks = part.get('clocks');
+  const readClock = (clock: Part, place: number): LocalClock => {
+    const since = clock.get('since').number(-1e12, time);
+    const until = clock.get('until').number(since, time);
+    return {
+      place,
+      id: clock.get('id').integer(1, nextId - 1),
+      since,
+      until,
+      delay: clock.get('delay').number(0, until - since),
+    };
+  };
   return {
-    time: part.get('time').number(-1e12, 1e12),
+    time,
     nextId,
     losses: part.get('losses').doubles(LOSS_VALUES),
     smallStep: part.get('smallStep').number(1e-6, 1000),
@@ -316,6 +332,7 @@ function readSnapshot(part: Part): Snapshot {
     massive,
     shapes: part.get('shapes').doubles(SHAPE_VALUES * massive.count),
     small,
+    clocks: clocks.missing ? [] : clocks.list(readClock, MAX_CLOCKS),
   };
 }
 
@@ -385,6 +402,7 @@ export function readScene(text: string, room: Room): SavedScene {
   const readId = (part: Part) => part.integer(1, nextId - 1);
   const share = (part: Part) => part.number(0, 1);
   const marks = file.get('marks');
+  const clockNames = file.get('clockNames');
   const readEffect = (part: Part) => ({
     heat: share(part.get('heat')),
     age: part.get('age').number(-1, 1e9),
@@ -425,6 +443,12 @@ export function readScene(text: string, room: Room): SavedScene {
       }),
       room.slots,
     ),
+    clockNames: clockNames.missing
+      ? []
+      : clockNames.list(
+          (part) => ({ id: readId(part.get('id')), name: part.get('name').text() }),
+          MAX_CLOCKS,
+        ),
     marks: {
       bodies: marks.get('bodies').list(
         (part) => ({

@@ -22,6 +22,7 @@ function createState(bodies: BodyList, time: number, values: Float64Array): Time
     momentum: [0, 0, 0],
     angularMomentum: [0, 0, 0],
     collisions: [],
+    clocks: [],
     buffer,
     values,
   };

@@ -468,6 +468,9 @@ GEO_API int32_t geo_check_validity(geo_simulation *simulation);
  */
 typedef struct {
     double since;
+    /* The current time or, if the body does not exist anymore, when it disappeared. The clock has
+     * measured until - since - delay. */
+    double until;
     double delay;
     /* How fast it goes now, compared with the distant one. Zero if the body does not exist. */
     double rate;
@@ -477,7 +480,8 @@ typedef struct {
 
 /*
  * Follows a body with the clock at a place from 0 to GEO_MAX_CLOCKS - 1, or stops with the
- * identifier 0. Only `since`, `delay` and `id` count: a new clock starts at the current time.
+ * identifier 0. A new clock has the current time in `since` and no delay. `until` only counts if
+ * the body does not exist, and `rate` and `running` never do.
  */
 GEO_API geo_status geo_set_clock(geo_simulation *simulation, int32_t slot, const geo_clock *clock);
 GEO_API geo_status geo_get_clock(geo_simulation *simulation, int32_t slot, geo_clock *clock);

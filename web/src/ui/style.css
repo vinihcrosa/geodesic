@@ -1262,6 +1262,137 @@ button[aria-pressed='true'] {
   background: rgb(255 255 255 / 12%);
 }
 
+/* --------------------------------------------------------------- clocks */
+
+/* Between the list of bodies and the details. */
+.clocks {
+  position: absolute;
+  top: var(--edge);
+  right: 19.5rem;
+  left: 19.5rem;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.explorer:has(.gravity-bar) .clocks {
+  top: calc(var(--edge) + 4rem);
+}
+
+.clocks > div {
+  padding: 0.75rem 0.5rem 0.6rem;
+  pointer-events: auto;
+}
+
+.clocks ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clocks li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 10.5rem;
+  padding: 0 0.25rem;
+  line-height: 1.4;
+}
+
+.clocks li > svg {
+  width: 4.75rem;
+  fill: none;
+  stroke: var(--line);
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.clocks .ticks {
+  stroke: var(--muted);
+}
+
+.clocks .hand {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+
+.clocks .distant .hand {
+  stroke: #fff;
+}
+
+.clocks .other {
+  stroke: rgb(255 255 255 / 45%);
+}
+
+.clocks .lag {
+  fill: rgb(157 188 255 / 24%);
+  stroke: none;
+}
+
+.clocks .axis {
+  fill: #fff;
+  stroke: none;
+}
+
+.clocks .stopped .hand {
+  stroke: #ff9f5f;
+}
+
+.clocks .stopped .lag {
+  fill: rgb(255 159 95 / 22%);
+}
+
+.clocks h2 {
+  max-width: 100%;
+  margin: 0.4rem 0 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clocks strong {
+  font-size: 1.0625rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.clocks span,
+.clocks p {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.clocks span {
+  white-space: nowrap;
+}
+
+.clocks p {
+  max-width: 30rem;
+  margin: 0.6rem auto 0;
+  padding: 0 0.75rem;
+  text-align: center;
+}
+
+.clocks li button {
+  position: absolute;
+  top: -0.35rem;
+  right: 0.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--muted);
+}
+
+.clocks li button svg {
+  width: 1rem;
+}
+
 /* -------------------------------------------------------------- gravity */
 
 .gravity-bar {
@@ -1280,6 +1411,12 @@ button[aria-pressed='true'] {
 /* The path through the belt is under it. */
 .gravity-bar ~ .tour {
   top: calc(var(--edge) + 4rem);
+}
+
+/* The clocks are at the top. */
+.explorer .clocks ~ .tour {
+  top: auto;
+  bottom: 6rem;
 }
 
 .gravity-views {
@@ -1543,7 +1680,8 @@ button[aria-pressed='true'] {
     translate: 0;
   }
 
-  .gravity-bar ~ .tour {
+  .gravity-bar ~ .tour,
+  .explorer:has(.gravity-bar) .clocks {
     top: var(--edge);
   }
 

@@ -199,6 +199,18 @@ In the time of a distant observer, which is the clock of the simulation, nothing
 
 Each capture is an event with the outcome "captured", with the place, the direction and the mass. The page shows it with a circle that leaves the edge of the hole, which is only a sign: a real hole does nothing at that moment.
 
+## Local clocks
+
+The clock of the simulation belongs to a distant observer at rest. A clock that travels with a body goes slower. `core/src/clock.c` follows up to four of them, and the page shows up to three next to the distant one.
+
+- **Next to a black hole**, the clock of a body goes at `(1 - rs/r) / E` of the distant one, where `E m c²` is the energy of the body with its mass included. The energy of the model gives `E² = (1 - rs/r) + (u² / (1 - rs/r)² + w² / (1 - rs/r)) / c²`, with the radial and transverse speeds `u` and `w`. At rest the result is `sqrt(1 - rs/r)`, and in a circular orbit `sqrt(1 - 1.5 rs/r)`. Both are exact.
+- **Speed is already in it.** What people call slowing by gravity and slowing by speed are not two separate effects here.
+- **Any other body** counts with its first term, `GM / (r c²)`, and so does the speed of a hole that moves. This is the usual precision for the solar system: the clock of the Earth loses 0.467 seconds each year. Next to a second black hole of similar mass it is not exact, as nothing is there.
+- **The gravity of the body itself does not count.** The clock is not on its surface.
+- **The sum** is calculated along the curves of the integrators, with four points of Gauss in each step. It only reads them, so a clock never changes how bodies move. When the body disappears, the clock stops.
+
+The model has a wrong pace along an orbit, up to 5.7% (see [Comparison with general relativity](#comparison-with-general-relativity)), but not between the two clocks: after any number of turns, the part of the distant time that the body measures is the exact one.
+
 ## Collisions
 
 Bodies collide as spheres of one material: rock, dark rock with carbon, metal, ice, gas or plasma. The result depends on their masses, sizes, materials and rotations, on the speed and on the angle. `core/src/impact.c` calculates it from the two bodies alone, and `core/src/resolve.c` changes the simulation.
@@ -304,6 +316,9 @@ Another version of Geodesic can change an integrator. The initial state is then 
 | Innermost stable orbit | Within 0.1% of `3 rs` | 3.0007 `rs` |
 | Mass and momentum when a black hole captures a body, in 200 captures from any direction | Relative error below 1e-12 | Below 1e-14 |
 | Mass after 1,500 captures in some hours | Relative error below 1e-12 | 2.2e-16 |
+| Clock at rest, from 1.02 `rs` to 1,000,000 `rs`, against `sqrt(1 - rs/r)` | Within 0.1% | 2.7e-15 |
+| Clock in ten turns of circular orbits, from 3.2 `rs` to 100,000 `rs`, against `sqrt(1 - 1.5 rs/r)` | Within 0.1% | 2.6e-11 |
+| What a clock loses in six eccentric orbits, against an independent calculation | Within 0.1% | 2.5e-8 |
 
 Every pull request checks the limits that have a result. `npm run test:accuracy` runs all the checks, also the long ones, and prints the results. The Accuracy workflow of GitHub does the same on demand.
 

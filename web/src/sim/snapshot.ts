@@ -3,6 +3,7 @@ import {
   FIELD,
   MASSIVE,
   MATTER_BYTES,
+  MAX_CLOCKS,
   RESOLVE_COLLISIONS,
   SMALL,
   TRAITS_BYTES,
@@ -11,7 +12,7 @@ import {
   type CoreMemory,
   type Kind,
 } from './core';
-import type { FragmentLimits, SystemDescription } from './messages';
+import type { ClockReading, FragmentLimits, LocalClock, SystemDescription } from './messages';
 
 /** Numbers of a flattened shape: its radius, J2, J4 and the pole. The radius of a sphere is 0. */
 export const SHAPE_VALUES = 6;
@@ -53,6 +54,8 @@ export interface Snapshot extends Settings {
   readonly small: SavedGroup;
   /** Of the massive bodies, see `SHAPE_VALUES`. */
   readonly shapes: Float64Array<ArrayBuffer>;
+  /** Files from before the clocks do not have them. */
+  readonly clocks?: readonly LocalClock[] | undefined;
 }
 
 /** Checks a status of the core and turns errors into exceptions. */
@@ -70,6 +73,38 @@ export const settingsOf = (start: SystemDescription | Snapshot): Settings => ({
   fragments: start.fragments ?? null,
   collisions: start.collisions ?? false,
 });
+
+/** Reads the clocks that travel with some bodies. */
+export function readClocks(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+): readonly ClockReading[] {
+  const { scratch } = memory;
+  return Array.from({ length: MAX_CLOCKS }, (_, place): ClockReading => {
+    check(core.geo_get_clock(simulation, place, scratch));
+    const [since, until, delay, rate] = [0, 1, 2, 3].map((k) => memory.read(scratch, k)) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    const [id = 0, running = 0] = memory.copyIntegers(scratch + 32, 2);
+    return { place, id, since, until, delay, rate, running: running !== 0 };
+  }).filter(({ id }) => id !== 0);
+}
+
+/** Puts a clock in its place. With the identifier 0, the place becomes free. */
+export function writeClock(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+  { place, id, since, until, delay }: LocalClock,
+): void {
+  memory.write(memory.scratch, [since, until, delay, 0]);
+  memory.writeIntegers(memory.scratch + 32, [id, 0]);
+  check(core.geo_set_clock(simulation, place, memory.scratch));
+}
 
 /** Restarts a simulation and reads all of it. */
 export function readSnapshot(
@@ -101,6 +136,13 @@ export function readSnapshot(
     massive,
     shapes,
     small: readGroup(core, memory, simulation, SMALL),
+    clocks: readClocks(core, memory, simulation).map(({ place, id, since, until, delay }) => ({
+      place,
+      id,
+      since,
+      until,
+      delay,
+    })),
   };
 }
 
@@ -173,6 +215,7 @@ export function writeSnapshot(
       check(core.geo_set_shape(simulation, id, scratch));
     });
   }
+  for (const clock of snapshot.clocks ?? []) writeClock(core, memory, simulation, clock);
 }
 
 /** Applies the settings, the last ones that a new simulation needs. */

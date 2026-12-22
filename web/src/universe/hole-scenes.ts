@@ -19,6 +19,12 @@ export const LAST_ORBITS = [
   ['Daedalus', 5, 3.3],
 ] as const;
 
+/** Names and distances, in radii of the horizon, of the bodies with a clock. */
+export const CLOCK_ORBITS = [
+  ['Low clock', 3.2],
+  ['High clock', 9],
+] as const;
+
 /** Small worlds with a black hole, each about one thing that Newton did not expect. */
 export const HOLE_SCENES: readonly Lesson[] = [
   {
@@ -74,6 +80,31 @@ export const HOLE_SCENES: readonly Lesson[] = [
     azimuth: -90,
     elevation: 52,
     distance: 1.35,
+  },
+  {
+    id: 'clocks',
+    name: 'Two clocks',
+    summary: 'Time itself goes slower next to a black hole',
+    explanation: [
+      'Two asteroids go around a black hole of 4.3 million Suns, each with a clock. Both clocks started together with the one far away.',
+      'They are not broken: time goes slower for everything that is deep in gravity or moves fast. While one hour passes far away, the low clock counts 44 minutes and the high one 55.',
+      'Someone next to the low clock would notice nothing strange, and would see the rest of the universe in a hurry. The clock of any other body is in its details.',
+    ],
+    bodies: [
+      create('giant-hole', 'Black hole', [0, 0, 0]),
+      ...CLOCK_ORBITS.map(([name, radii], i) => {
+        const speed = holeOrbitSpeed(radii * HORIZON, GIANT) * (i === 0 ? 1 : -1);
+        const x = radii * HORIZON * (i === 0 ? 1 : -1);
+        return create('small-asteroid', name, [x, 0, 0], [0, speed, 0]);
+      }),
+    ],
+    views: '',
+    speed: 4 / 1440,
+    focus: 0,
+    azimuth: -90,
+    elevation: 50,
+    distance: 2.7,
+    clocks: CLOCK_ORBITS.map(([name]) => name),
   },
 ];
 

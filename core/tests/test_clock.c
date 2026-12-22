@@ -6,8 +6,6 @@
 #include "check.h"
 #include "geodesic/geodesic.h"
 
-#include <string.h>
-
 #define C GEO_SPEED_OF_LIGHT
 #define GIANT 4.3e6
 
@@ -167,6 +165,11 @@ static void test_parts(void) {
     CHECK(!fallen[0].running && fallen[0].rate == 0.0);
     CHECK(fallen[0].delay > 0.0 && fallen[0].delay < 0.3);
     CHECK_NEAR(fallen[1].delay, fallen[0].delay, 1e-6 * fallen[0].delay);
+    CHECK(turning[0].until == geo_time(s[0]) && fallen[0].until < geo_time(s[0]));
+    CHECK_NEAR(fallen[1].until, fallen[0].until, 1e-9);
+    /* It can be stored and given to another simulation. */
+    CHECK(geo_set_clock(s[0], 3, &fallen[0]) == GEO_OK);
+    CHECK(read_clock(s[0], 3).until == fallen[0].until && !read_clock(s[0], 3).running);
     for (int32_t f = 0; f < 6; ++f) {
         const double a = geo_field(s[0], GEO_SMALL, (geo_field_index)f)[0];
         const double b = geo_field(s[2], GEO_SMALL, (geo_field_index)f)[0];
