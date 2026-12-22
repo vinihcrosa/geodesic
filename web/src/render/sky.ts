@@ -5,6 +5,7 @@ import {
   TextureLoader,
   type Node,
   type Texture,
+  type WebGPURenderer,
 } from 'three/webgpu';
 import {
   Fn,
@@ -80,6 +81,13 @@ const MILKY_WAY_WHITE = 0.25;
 /** How fast the light of a star falls around its center, in pixels, and the sum of that light. */
 const SHARPNESS = 1.4;
 const PROFILE_AREA = Math.PI / SHARPNESS;
+
+/**
+ * Brightness of the points of light. They always cover the same number of pixels, so with a lower
+ * resolution they are larger on the screen. This keeps their total light.
+ */
+export const pointLight = (renderer: WebGPURenderer): number =>
+  (renderer.getPixelRatio() / window.devicePixelRatio) ** 2;
 
 /** Diffuse light of the Milky Way, filtered over the footprint. */
 export function milkyWay(map: Texture, sky: SkyFootprint): Node<'vec3'> {

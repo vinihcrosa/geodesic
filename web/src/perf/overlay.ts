@@ -16,6 +16,8 @@ export function createOverlay(
   parent: HTMLElement,
   recorder: PerformanceRecorder,
   bodyCount: number,
+  /** Current size of the image. */
+  resolution: () => string,
 ): () => void {
   const list = document.createElement('dl');
   list.className = 'performance-overlay';
@@ -32,6 +34,7 @@ export function createOverlay(
   const mainThread = addRow('Main thread');
   const gpu = addRow('GPU');
   const physics = addRow('Physics');
+  const size = addRow('Image');
   addRow('Bodies').textContent = bodyCount.toLocaleString('en');
   parent.append(list);
 
@@ -43,6 +46,7 @@ export function createOverlay(
     mainThread.textContent = milliseconds(recorder.mainThread.summary());
     gpu.textContent = milliseconds(recorder.gpu.summary());
     physics.textContent = milliseconds(recorder.physics.summary());
+    size.textContent = resolution();
   }, REFRESH_MS);
 
   return () => {

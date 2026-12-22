@@ -28,6 +28,7 @@ const normalize = (a) => scale(a, 1 / Math.hypot(...a));
 async function readView(page, url, backend, distance, view, range) {
   const parameters = new URLSearchParams({
     scene: 'black-hole',
+    scale: 1,
     backend,
     distance,
     elevation: ELEVATION,
@@ -88,6 +89,8 @@ try {
       });
       try {
         await page.goto(server.url);
+        // Without the transition that shows the scene at the start.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         await describeGpu(page);
         for (const distance of DISTANCES) {
           const read = (view, range) => readView(page, server.url, backend, distance, view, range);

@@ -9,7 +9,20 @@ import {
   Scene,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { cos, float, instanceIndex, mix, positionLocal, sin, uniform, vec3 } from 'three/tsl';
+import {
+  Fn,
+  Loop,
+  cos,
+  float,
+  instanceIndex,
+  mix,
+  positionLocal,
+  screenCoordinate,
+  sin,
+  uniform,
+  vec3,
+} from 'three/tsl';
+import { numberParameter } from '../render/options';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 
 const COUNT = 4000;
@@ -19,6 +32,17 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 function create({ renderer, options }: SceneContext): SceneInstance {
   const scene = new Scene();
   scene.background = new Color(0x05060a);
+  const load = Math.trunc(numberParameter(options.parameters, 'load', 0, 0, 1e5));
+  if (load > 0) {
+    // Extra work for each pixel, to behave as a slower graphics card. See tools/check-quality.mjs.
+    scene.backgroundNode = Fn(() => {
+      const value = screenCoordinate.x.add(screenCoordinate.y).mul(0.01).toVar();
+      Loop(load, () => {
+        value.assign(sin(value.mul(1.7).add(0.3)).mul(2));
+      });
+      return vec3(0.02, 0.024, 0.04).add(value.mul(0.002));
+    })();
+  }
   const camera = new PerspectiveCamera(45, 1, 0.1, 200);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;

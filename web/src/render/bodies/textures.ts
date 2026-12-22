@@ -3,10 +3,14 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   RepeatWrapping,
+  type CompressedTexture,
   type Texture,
   type WebGPURenderer,
 } from 'three/webgpu';
+import type { QualitySettings } from '../quality';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+
+type TextureQuality = Pick<QualitySettings, 'anisotropy' | 'fullTextures'>;
 
 /** Files downloaded and decoded at the same time. */
 const PARALLEL = 4;
@@ -17,6 +21,7 @@ const PARALLEL = 4;
  */
 export class TextureStore {
   private readonly renderer: WebGPURenderer;
+  private readonly quality: TextureQuality;
   private readonly loader = new KTX2Loader();
   private readonly loaded = new Map<string, Promise<Texture>>();
   private readonly waiting: { name: string; resolve: () => void }[] = [];
@@ -25,8 +30,9 @@ export class TextureStore {
   private active = 0;
   private disposed = false;
 
-  constructor(renderer: WebGPURenderer) {
+  constructor(renderer: WebGPURenderer, quality: TextureQuality) {
     this.renderer = renderer;
+    this.quality = quality;
     this.loader.setTranscoderPath('./basis/').setWorkerLimit(PARALLEL).detectSupport(renderer);
   }
 
@@ -38,6 +44,14 @@ export class TextureStore {
       this.loaded.set(name, texture);
       texture.catch(() => this.loaded.delete(name)); // It can be requested again.
     }
+    return texture;
+  }
+
+  /** One pixel, used until the real texture arrives. */
+  flat(red: number, green: number, blue: number): DataTexture {
+    const texture = new DataTexture(new Uint8Array([red, green, blue, 255]), 1, 1);
+    configure(texture, this.quality.anisotropy);
+    texture.needsUpdate = true;
     return texture;
   }
 
@@ -79,7 +93,8 @@ export class TextureStore {
       this.active -= 1;
       this.waiting.shift()?.resolve();
     }
-    configure(texture);
+    configure(texture, this.quality.anisotropy);
+    if (!this.quality.fullTextures && !name.endsWith('-far')) halve(texture);
     if (this.disposed) return texture;
     return new Promise((resolve) => this.ready.push({ texture, resolve }));
   }
@@ -89,17 +104,17 @@ export class TextureStore {
  * How textures are read. A material keeps the configuration of its first texture when another one
  * takes its place, so the temporary ones need the same.
  */
-function configure(texture: Texture): void {
+function configure(texture: Texture, anisotropy: number): void {
   texture.wrapS = RepeatWrapping;
   texture.minFilter = LinearMipmapLinearFilter;
   texture.magFilter = LinearFilter;
-  texture.anisotropy = 8;
+  texture.anisotropy = anisotropy;
 }
 
-/** One pixel, used until the real texture arrives. */
-export function flatTexture(red: number, green: number, blue: number): DataTexture {
-  const texture = new DataTexture(new Uint8Array([red, green, blue, 255]), 1, 1);
-  configure(texture);
-  texture.needsUpdate = true;
-  return texture;
+/** Removes the largest version of a compressed texture, before it reaches the graphics card. */
+function halve(texture: Texture): void {
+  const [, next, ...rest] = (texture as CompressedTexture).mipmaps;
+  if (!next) return;
+  (texture as CompressedTexture).mipmaps = [next, ...rest];
+  texture.image = { width: next.width, height: next.height };
 }

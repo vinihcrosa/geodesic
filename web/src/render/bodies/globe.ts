@@ -35,7 +35,7 @@ import { Clouds, CLOUD_HEIGHT } from './clouds';
 import { MAX_SHADOWS, starVisibility } from './light';
 import { RingProfile, Rings } from './rings';
 import { createMap, locateOnMap, type MapNode } from './sphere-map';
-import { flatTexture, type TextureStore } from './textures';
+import type { TextureStore } from './textures';
 
 /** Radius on the page, in pixels, from which the complete textures are loaded. */
 const DETAIL_SIZE = 90;
@@ -52,16 +52,21 @@ const CLOUD_SHADOW = 0.85;
 
 /** Spheres with more triangles for larger bodies on screen, with the poles in z. */
 class Spheres {
-  private readonly levels = (
-    [
-      [40, 48, 24],
-      [260, 128, 64],
-      [Infinity, 384, 192],
-    ] as const
-  ).map(([size, width, height]) => ({
-    size,
-    geometry: new SphereGeometry(1, width, height).rotateX(Math.PI / 2),
-  }));
+  private readonly levels: readonly { size: number; geometry: SphereGeometry }[];
+
+  /** `most` is the number of segments around the largest spheres. */
+  constructor(most: number) {
+    this.levels = (
+      [
+        [40, 48],
+        [260, 128],
+        [Infinity, most],
+      ] as const
+    ).map(([size, segments]) => ({
+      size,
+      geometry: new SphereGeometry(1, segments, segments / 2).rotateX(Math.PI / 2),
+    }));
+  }
 
   for(size: number): SphereGeometry {
     const level = this.levels.find((entry) => size <= entry.size) ?? this.levels[0];
@@ -140,7 +145,7 @@ export class Globe {
     this.store = store;
     this.look = appearanceOf(id);
     this.air = airOf(id);
-    this.flat = flatTexture(128, 128, 0);
+    this.flat = store.flat(128, 128, 0);
     const map = (name: string, texture: Texture) => {
       const node = createMap(texture);
       this.maps.push({ name, node, far: texture });
@@ -373,6 +378,7 @@ export class Globes {
     store: TextureStore,
     stage: Stage,
     noise: Data3DTexture,
+    segments: number,
   ) {
     const textures = await Promise.all(
       ids.map(async (id): Promise<FarMaps | null> => {
@@ -392,7 +398,7 @@ export class Globes {
         return { color, clouds, lights };
       }),
     );
-    return new Globes(ids, textures, store, stage, noise);
+    return new Globes(ids, textures, store, stage, noise, segments);
   }
 
   private constructor(
@@ -401,8 +407,9 @@ export class Globes {
     store: TextureStore,
     stage: Stage,
     noise: Data3DTexture,
+    segments: number,
   ) {
-    this.spheres = new Spheres();
+    this.spheres = new Spheres(segments);
     this.all = ids.map((id, i) => {
       const map = textures[i];
       return id && map ? new Globe(id, map, this.spheres, store, noise) : null;

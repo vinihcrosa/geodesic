@@ -20,7 +20,7 @@ While the overlay is hidden, the application uses a frame loop without any instr
 
 ## Benchmark
 
-The benchmark follows a fixed camera path for a fixed time and then produces a report. The same seed always creates the same scene.
+The benchmark uses a constant resolution, without adaptation. It follows a fixed camera path for a fixed time and then produces a report. The same seed always creates the same scene.
 
 ```sh
 npm run benchmark -- --scene=calibration
@@ -33,7 +33,7 @@ The command makes a production build, opens it three times in the installed Goog
 | `--scene` | `calibration` | Scene identifier, as in the page address |
 | `--runs` | `3` | Number of runs, each in a new browser |
 | `--backend` | `webgpu` | `webgpu` or `webgl` |
-| `--quality` | `high` | `low`, `medium` or `high` |
+| `--quality` | `high` | `low`, `medium`, `high` or `ultra` |
 | `--size` | `3024x1964` | Page size in physical pixels. The default is the full screen of the reference computer |
 | `--duration`, `--warmup` | `15`, `3` | Seconds measured, and seconds ignored before that |
 | `--seed` | `1` | Seed of the scene |
@@ -86,6 +86,22 @@ Apple M3 Pro with 14 GPU cores, Chrome 159, 3024×1964 rendered, "High" quality.
 | 20,000 | 0.376 ms | 0.635 ms | 21 |
 
 A step costs 1.8 times more than in the prototype of Phase 0, because it also measures how fast the situation of each body changes, to detect close encounters.
+
+### Quality levels
+
+The solar system uncapped, GPU median in milliseconds. "Low" has to use at most half of "High".
+
+| View | WebGPU, Low | WebGPU, High | Ratio | WebGL 2, Low | WebGL 2, High | Ratio |
+|---|---|---|---|---|---|---|
+| Camera path | 1.25 | 2.82 | 44% | 2.22 | 16.93 | 13% |
+| Close to the Earth | 2.36 | 8.06 | 29% | 3.99 | 30.62 | 13% |
+| Close to Saturn | 1.05 | 2.75 | 38% | 2.11 | 19.35 | 11% |
+
+On WebGL 2, uncapped GPU times count frames that overlap, so they are longer than the interval between frames (6.6, 11.3 and 7.8 ms in High). By interval, the ratios are 35%, 27% and 22%.
+
+Four samples per pixel are almost free on WebGPU, where the graphics card resolves them in its own memory (2.8 ms with or without them). On WebGL 2 they take almost half of the frame: 6.7 ms with them, 3.6 ms without them. This explains most of the difference between both interfaces.
+
+With the frame limit, "Ultra" gives 59.8 FPS on the camera path and 60.0 close to the Earth on WebGPU. There the GPU needs 13.4 ms.
 
 ### Technical view
 

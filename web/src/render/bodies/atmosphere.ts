@@ -24,8 +24,9 @@ import {
 } from 'three/tsl';
 import { TOP, type Air } from './air';
 
-/** Points of each line of sight. */
+/** Points of each line of sight. With 7, a dark line appears at the edge of the Earth. */
 const STEPS = 9;
+
 /** Part of the light that arrives after more than one reflection in the air. */
 const REPEATED = 0.09;
 
