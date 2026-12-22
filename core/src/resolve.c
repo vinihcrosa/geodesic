@@ -217,6 +217,24 @@ static void join_bodies(geo_simulation *s, const int32_t ids[2], const impact_bo
 static double fastest_hole(double mass) { return GEO_G * mass * mass / GEO_SPEED_OF_LIGHT; }
 
 /*
+ * Reports that a hole captured a part of a stream. Hundreds of them can fall in a moment, so the
+ * ones that follow each other are together in one report, and the sum of its mass is always exact.
+ */
+static void report_gas(geo_simulation *s, geo_collision *report) {
+    report->piece_count = 1;
+    geo_collision *last = s->report_count > 0 ? &s->reports[s->report_count - 1] : NULL;
+    if (last && last->outcome == GEO_CAPTURED && last->piece_count > 0 &&
+        last->ids[0] == report->ids[0]) {
+        report->masses[1] += last->masses[1];
+        report->energy += last->energy;
+        report->piece_count += last->piece_count;
+        *last = *report;
+    } else {
+        report_collision(s, report);
+    }
+}
+
+/*
  * The body disappears in the hole, which receives its mass, its momentum and all the angular
  * momentum that the pair had, with the term of the model. See "Capture" in docs/physics.md.
  */
@@ -257,6 +275,8 @@ static void capture(geo_simulation *s, const int32_t ids[2], const impact_body b
     for (int32_t k = 0; k < 3; ++k) {
         report.position[k] = hole->position[k] + hole->radius * report.normal[k];
     }
+    geo_traits traits;
+    const bool gas = geo_get_traits(s, ids[1], &traits) == GEO_OK && traits.origin == GEO_STREAM;
     const double lost = s->losses.mass;
     add_losses(&s->losses, hole, 1.0);
     add_losses(&s->losses, body, 1.0);
@@ -274,7 +294,11 @@ static void capture(geo_simulation *s, const int32_t ids[2], const impact_body b
     /* An asteroid can be lighter than the last digit of the mass of the hole. What the rounding
      * leaves out is here, in an order that is exact. */
     s->losses.mass = lost + ((hole->mass - after.mass) + body->mass);
-    report_collision(s, &report);
+    if (gas) {
+        report_gas(s, &report);
+    } else {
+        report_collision(s, &report);
+    }
 }
 
 /* Adds the parts of a torn body. Returns the first identifier, or zero without memory. */

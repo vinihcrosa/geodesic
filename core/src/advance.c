@@ -111,6 +111,11 @@ static void report_contacts(geo_simulation *s) {
             report.position[k] = a[k] + report.normal[k] * (seen[0] / (seen[0] + seen[1]));
             report.normal[k] /= distance;
         }
+        int32_t torn = 0;
+        if (tears_apart(s, c->bodies, distance, &torn)) {
+            report.outcome = GEO_TORN;
+            report.source = torn;
+        }
         report_collision(s, &report);
     }
     remove_contacts(d, done);
@@ -180,11 +185,12 @@ static geo_status work_once(geo_simulation *s) {
     }
     const attractors attracting = attractors_of(s);
     while (!leapfrog_step(small, divisions, &attracting)) {
-        divisions = ++small->extra;
+        /* The grid may have asked for more divisions than those. */
+        divisions += small->missing;
         if (leapfrog_next_end(small, &divisions) == 0.0) {
-            --small->extra;
             return GEO_ERROR_STEP_TOO_SMALL;
         }
+        small->extra = divisions;
     }
     if (small->extra > 0 && leapfrog_has_room(small)) {
         --small->extra;

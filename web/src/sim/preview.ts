@@ -16,6 +16,8 @@ export const PATH_VALUES = 4;
 const MOST_POINTS = 1600;
 /** Part of the shortest time to another body between two points, so that close passes are smooth. */
 const TURN = 0.05;
+/** A tide that tears the body apart ends the path. The parts are never created. */
+const LIMITS = { each: 0, total: 0, seed: 0, stream: 1, streamTotal: 1 };
 
 /** Time between two parts of a path, in milliseconds. */
 const PATH_SLICE = 30;
@@ -44,7 +46,11 @@ export class PathFinder {
     this.memory = new CoreMemory(core);
     const { memory } = this;
     const { system, body, kind, traits, matter } = query;
-    this.simulation = buildSystem(core, memory, { ...system, collisions: false });
+    this.simulation = buildSystem(core, memory, {
+      ...system,
+      collisions: false,
+      fragments: LIMITS,
+    });
     this.id = memory.withBodies(1, (address) => {
       memory.write(address, toArray(body));
       const type = kind === 'massive' ? MASSIVE : SMALL;
@@ -82,27 +88,27 @@ export class PathFinder {
   private advance(): void {
     const { core, query } = this;
     const { horizon } = query;
-    const step = Math.min(
+    let step = Math.min(
       Math.max(this.shortest * TURN, horizon / MOST_POINTS),
       horizon / 120,
       horizon - this.time,
     );
     const before = this.place;
     const status = core.geo_advance(this.simulation, this.time + step, 0);
-    if (status < 0) {
-      // Two bodies of the system fell together, and the path cannot continue.
-      this.done = true;
-      return;
-    }
     const start = this.time;
+    if (status < 0) {
+      // Two bodies fell together, and nothing can continue. The impact was before that moment.
+      this.done = true;
+      step = core.geo_time(this.simulation) - start;
+      if (!(step > 0)) return;
+    }
     this.time += step;
     this.record();
-    for (const { time, ids, position, velocity, masses, radii, materials } of takeCollisions(
-      core,
-      this.memory,
-      this.simulation,
-    )) {
+    for (const collision of takeCollisions(core, this.memory, this.simulation)) {
+      const { time, ids, position, velocity, masses, radii, materials, outcome, source } =
+        collision;
       if (!ids.includes(this.id)) continue;
+      const torn = outcome === 'torn' && ids[source] === this.id;
       const other = (ids[0] === this.id ? ids[1] : ids[0]) - 1;
       const share = (time - start) / step;
       const after = this.place;
@@ -119,6 +125,11 @@ export class PathFinder {
         time,
         speed: findImpactSpeed(velocity, apart, masses, radii),
         captured: materials.includes('hole'),
+        torn,
+        // Where a tide wins is known better than from two points of the path.
+        distance: torn
+          ? radii[source] * Math.cbrt((masses[1 - source] ?? 0) / masses[source])
+          : apart,
         position: relative(position),
         place: relative(center),
       };

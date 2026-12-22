@@ -70,14 +70,21 @@ export function LaunchPanel({
             {report.impact ? (
               <>
                 <dt>
-                  {report.impact.captured ? 'Falls into' : 'Hits'} {report.impact.name}
+                  {report.impact.torn
+                    ? 'Torn apart by'
+                    : report.impact.captured
+                      ? 'Falls into'
+                      : 'Hits'}{' '}
+                  {report.impact.name}
                 </dt>
                 <dd>
                   in {formatDuration(report.impact.time)}
                   <small>
-                    {report.impact.captured
-                      ? 'and disappears'
-                      : `at ${formatSpeed(report.impact.speed)}`}
+                    {report.impact.torn
+                      ? `${formatDistance(report.impact.distance)} away`
+                      : report.impact.captured
+                        ? 'and disappears'
+                        : `at ${formatSpeed(report.impact.speed)}`}
                   </small>
                 </dd>
               </>

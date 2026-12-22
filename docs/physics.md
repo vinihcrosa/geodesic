@@ -80,7 +80,7 @@ Approximations:
 - The pole keeps the direction that it had on the date of the data. Real poles move slowly: the one of Neptune turns once every 690 years.
 - The planet does not receive the torque of its moons. The orbits therefore exchange a little angular momentum with a rotation that is not included: 4.5e-11 of the total in 100 years.
 - Asteroids do not feel it. Neither does the flattening of one planet act on that of another.
-- Terms after J4, tides and the flattening of the Sun and of the moons are left out.
+- Terms after J4, the slow effects of tides and the flattening of the Sun and of the moons are left out.
 
 ## Gravity at any place
 
@@ -135,7 +135,9 @@ What the page says about them:
 | When does a body change? | Only at the end of a step of the grid, where both integrators know its complete state. Nothing is moved or corrected |
 | What do the steps see? | The same trajectories of the massive bodies as leapfrog, and their attraction, not only the one of the hole |
 
-**The work of each piece is limited.** All the bodies near holes can make 4,096 steps together in one step of the grid, or two each if there are more bodies. If they need more, the step of the grid is divided. The worker therefore returns often enough to notice that its time for a frame is over, and the simulated time goes slower. The time bar then shows the speed that was reached.
+**The work of each piece is limited.** All the bodies near holes can make 4,096 steps together in one step of the grid, or two each if there are more bodies. If they need more, the step of the grid is divided, as many times as the bodies that had no room suggest. The worker therefore returns often enough to notice that its time for a frame is over, and the simulated time goes slower. The time bar then shows the speed that was reached.
+
+**The massive bodies are calculated once for each moment** (`near_moments`). Bodies that divide a step into the same number of parts need the same moments: after a star is torn apart, 96% of the times. The result is the same in every bit, because only equal moments are shared.
 
 **Collisions** are found along the same curves. As a body moves far in one of these steps, its steps are examined in eight parts, which keeps the number of pairs low.
 
@@ -198,6 +200,24 @@ In the time of a distant observer, which is the clock of the simulation, nothing
 - **Many at once.** After any other collision, all the small bodies start again from the new state. A capture of a small body with less than a millionth of the mass of the hole only takes it out of the lists, because the others do not notice. Three thousand bodies that fall together cost little more than their orbits. The ones that stay follow the same paths as without the captures, within 4e-8 `rs`.
 
 Each capture is an event with the outcome "captured", with the place, the direction and the mass. The page shows it with a circle that leaves the edge of the hole, which is only a sign: a real hole does nothing at that moment.
+
+## Tides
+
+The near side of a body falls faster than the far side. Close enough to something heavy, this difference is stronger than the gravity that holds the body together, and it becomes a stream of gas. `core/src/tide.c` has the rule, and `core/src/resolve.c` applies it.
+
+- **Where.** At `r_t = R (M/m)^(1/3)`, with the radius and the mass of the body and the mass `M` of what attracts it. This is the usual estimate for stars (Hills, 1975; Rees, 1988). In terms of density, the body is torn where the mean density inside a sphere of radius `r_t` is the one of the body itself.
+- **What.** Any body with a radius of 200 km or more, a star or a planet, next to any heavier body, a black hole or not. Smaller ones are held by the strength of their rock, and stay whole. So does what is so dense that `r_t` is inside the horizon or below the surface of the other body: it is captured, or collides, in one piece.
+- **When.** The distance is one more contact on the curves of the integrators, so a passage between two steps is not missed. A body that already starts inside is torn at once.
+- **Into what.** 3,000 small bodies of equal mass, which fill the volume of the star as a ball of gas does. All of them have the velocity that the body had. This is the frozen-in approximation (Lodato, King and Pringle, 2009): from here on, gravity alone moves each part.
+- **The stream makes itself.** No energies are chosen. A part closer to the hole is deeper in its gravity, so it is bound, and one on the other side escapes. The estimate for the width of the energies is `G M R / r_t²`, and the parts have between -0.90 and 0.85 of it. After a fall from far away, half of the star escapes. Parts that come within 1.01 horizon radii are captured, see [Capture](#capture).
+- **How many.** There are up to 6,000 parts in the simulation. With more, the oldest ones leave it, and their mass and momentum are counted with what left the system.
+
+**What this leaves out:**
+
+- A real star that only touches the distance loses its outer layers and survives. Here it is always torn completely.
+- The parts do not push or attract each other. Real gas hits itself when the stream comes back around the hole, and that shock turns it into a disk.
+- Small bodies attract nothing. The moment of the disruption and each capture conserve mass, momentum and angular momentum, but in between the gas moves without pulling back on the hole. A star of 0.6 Suns next to one of 5,000 is 0.01% of it.
+- The flattening of the star before it breaks, and its rotation, do not change the parts.
 
 ## Local clocks
 
@@ -316,6 +336,11 @@ Another version of Geodesic can change an integrator. The initial state is then 
 | Innermost stable orbit | Within 0.1% of `3 rs` | 3.0007 `rs` |
 | Mass and momentum when a black hole captures a body, in 200 captures from any direction | Relative error below 1e-12 | Below 1e-14 |
 | Mass after 1,500 captures in some hours | Relative error below 1e-12 | 2.2e-16 |
+| Where a tide tears a body apart, against `R (M/m)^(1/3)`, in seven pairs from Ceres to the black hole of the galaxy | Within 0.1% | 2.1e-6 |
+| Mass and momentum when 40 stars are torn apart | Relative error below 1e-12 | 1.8e-13 |
+| Angular momentum of the same stars | Relative error below 1e-12 | 2.8e-15 |
+| Mass of the hole, the stream and what left, after a close passage with captures | Relative error below 1e-12 | 6.5e-14 |
+| Part of a star from far away that escapes | Half | 50.1% |
 | Clock at rest, from 1.02 `rs` to 1,000,000 `rs`, against `sqrt(1 - rs/r)` | Within 0.1% | 2.7e-15 |
 | Clock in ten turns of circular orbits, from 3.2 `rs` to 100,000 `rs`, against `sqrt(1 - 1.5 rs/r)` | Within 0.1% | 2.6e-11 |
 | What a clock loses in six eccentric orbits, against an independent calculation | Within 0.1% | 2.5e-8 |
@@ -418,6 +443,6 @@ Compared with the size of its orbit, each moon is within 0.019% after 30 days, 0
 
 - Outside the black hole model, gravity is Newtonian and acts instantly. Massive bodies are points or slightly flattened spheres.
 - The relativistic force is derived for light bodies around one black hole. It is not valid for two black holes of similar mass.
-- Bodies have no internal structure. Tidal disruption is a rule based on distance, not a fluid simulation.
+- Bodies have no internal structure. Tidal disruption is a rule based on distance, not a fluid simulation, see [Tides](#tides).
 - Gravitational waves are not simulated.
 - The deformed grid is an illustration of gravitational potential, not a solution of Einstein's equations.

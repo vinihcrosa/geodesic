@@ -1,7 +1,8 @@
 import { createRandom } from '../random';
-import { GRAVITY } from '../sim/core';
+import { GRAVITY, horizonRadius } from '../sim/core';
 import type { Triple } from '../sim/messages';
 import { BODY_TYPES, createBody } from './body-types';
+import type { Moment } from './course';
 import { seenRadius, sizeLaw } from './scale';
 import type { World } from './world';
 
@@ -39,6 +40,8 @@ export interface Encounter {
   readonly count?: number;
   /** They arrive during this part of the time that the first one needs. */
   readonly spread?: number;
+  /** What happens to the pace and the camera after the first event, measured from it. */
+  readonly course?: readonly Moment[];
   /** They hit one after the other close to the same place, to the south of the center. */
   readonly chain?: boolean;
 }
@@ -149,6 +152,32 @@ export const ENCOUNTERS: readonly Encounter[] = [
     view: 34,
     pace: 75,
   },
+  {
+    // It starts next to Jupiter: from farther away, the pull of the Sun would change where it passes.
+    id: 'black-hole',
+    name: 'A black hole crosses the solar system',
+    summary: 'As heavy as 10 Suns: it tears Jupiter apart, and then no planet keeps its orbit',
+    called: 'Erebus',
+    target: 'jupiter',
+    type: 'small-hole',
+    mass: 10_476,
+    radius: 0,
+    speed: 1.0004,
+    obliquity: 1,
+    closest: 0.006,
+    distance: 75,
+    arrival: 165,
+    view: 1.9,
+    pace: 0.35,
+    course: [
+      { time: 0, speed: 0.02, distance: 1.5 },
+      { time: 0.25, speed: 0.04, distance: 1.7 },
+      { time: 2, speed: 0.3, distance: 3.2 },
+      { time: 15, speed: 2, distance: 9 },
+      { time: 70, speed: 5, distance: 16 },
+      { time: 600, speed: 20, distance: 60 },
+    ],
+  },
 ];
 
 const add = (a: Triple, b: Triple): Triple => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -193,7 +222,10 @@ export async function arrange(world: World, encounter: Encounter): Promise<numbe
     ...created,
     name: encounter.called ?? created.name,
     mass: encounter.mass * target.mass,
-    radius: encounter.radius * target.radius,
+    radius:
+      type.kind === 'black-hole'
+        ? horizonRadius(encounter.mass * target.mass)
+        : encounter.radius * target.radius,
   };
   const size = seenRadius(sizeLaw(model), model.radius, scale.mode);
   const { closest } = encounter;

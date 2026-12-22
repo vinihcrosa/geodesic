@@ -15,6 +15,25 @@ typedef struct {
     const geo_traits *traits; /* of the small bodies, in their order */
 } attractors;
 
+/*
+ * States of the massive bodies at the last moments that were needed. The bodies near a black hole
+ * divide the same step of the grid, mostly in the same number of parts, so they need the same
+ * moments again and again: after a star is torn apart, 96% of the times.
+ */
+#define NEAR_MOMENTS 512
+typedef struct {
+    double times[NEAR_MOMENTS]; /* not a number where there is nothing */
+    double *states;
+    int32_t bodies; /* that fit in the room, if a single moment is kept */
+    int32_t count;  /* moments that fit with the current bodies, a power of two */
+} near_moments;
+
+/* Reserves room for a number of massive bodies. */
+bool near_reserve(near_moments *moments, int32_t bodies);
+
+/* Forgets everything, because the trajectory of the massive bodies can be another one. */
+void near_forget(near_moments *moments, int32_t bodies);
+
 /* A body at one moment. */
 typedef struct {
     double time;
@@ -38,9 +57,6 @@ bool near_hole(const attractors *massive, const double *massive_state, const dou
  * the massive bodies.
  */
 void near_step(near_body *body, double end, double tolerance, const attractors *massive,
-               double *room, double *step);
-
-/* Calculates the acceleration and the rate of change from the position and the velocity. */
-void near_measure(near_body *body, const attractors *massive, double *room);
+               near_moments *moments, double *step);
 
 #endif

@@ -304,6 +304,18 @@ static void test_close_stream(void) {
            "stream reaches %.0f rs, mass %.1e\n",
            hole, tide / rs, 100.0 * (now.mass - hole) / DWARF_MASS,
            100.0 * escaping / LIMITS.stream, longest / rs, after.mass / before.mass - 1.0);
+    static geo_collision reports[GEO_MAX_REPORTS];
+    const int32_t report_count = geo_take_collisions(s, reports, GEO_MAX_REPORTS);
+    int32_t fallen = 0;
+    double swallowed = 0.0;
+    for (int32_t i = 0; i < report_count; ++i) {
+        if (reports[i].outcome == GEO_CAPTURED) {
+            fallen += reports[i].piece_count;
+            swallowed += reports[i].masses[1];
+        }
+    }
+    CHECK(fallen == LIMITS.stream - left);
+    CHECK(fabs(swallowed - (now.mass - hole)) < 1e-9 * DWARF_MASS);
     CHECK(fabs(after.mass / before.mass - 1.0) < 1e-12);
     CHECK(now.mass - hole > 0.05 * DWARF_MASS && now.mass - hole < 0.95 * DWARF_MASS);
     CHECK(escaping > LIMITS.stream / 20);

@@ -75,11 +75,14 @@ typedef struct {
     int32_t near_nodes;
     /* Divisions of the grid step that keep the nodes within their room. */
     int32_t extra;
+    /* Divisions that the last step would have needed besides its own, if it failed. */
+    int32_t missing;
 
     /* Work space, reserved in advance. */
     leapfrog_group *groups;
     double *massive_state;
     int32_t massive_capacity;
+    near_moments moments;
 } leapfrog;
 
 bool leapfrog_reserve(leapfrog *s, int32_t bodies);

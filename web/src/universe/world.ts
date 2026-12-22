@@ -18,6 +18,7 @@ import {
 import {
   HISTORY_LENGTH,
   ORBIT_VALUES,
+  ORIGINS,
   type BodyChange,
   type BodyGroup,
   type BodyList,
@@ -34,7 +35,8 @@ import { asteroidMatter, densityOf, materialOf, matterOf } from './matter';
 import { GUESTS, NOBODY, Roster, type Fragment, type Member, type Registry } from './roster';
 import { Rotation } from './rotation';
 import type { Room, SavedScene } from './saved-scene';
-import { luminosityOf } from './stars';
+import { luminosityOf, temperatureOf } from './stars';
+import { STREAM_LIMITS, Streams, insideTemperature } from './streams';
 import {
   ASTEROID_LAW,
   Scale,
@@ -72,7 +74,7 @@ export const ROOM: Room = {
  * Fragments of each impact and of all of them. It does not depend on the quality, which would change
  * the physics. The seed makes the same impact throw the same fragments.
  */
-export const FRAGMENTS = { each: 120, total: 1500, seed: 1 };
+export const FRAGMENTS = { each: 120, total: 1500, seed: 1, ...STREAM_LIMITS };
 /** Asteroids of a swarm that can be drawn at the same time as all the fragments. */
 const MOST_IN_SWARMS = 200;
 /** Moons with more than this part of the mass of their planet move it visibly, as the Moon does. */
@@ -86,6 +88,7 @@ const RULES = { collisions: true, massLimit: MASS_LIMIT, fragments: FRAGMENTS };
 /** Seconds that a body needs to go to its place on screen, when an impact moves it at once. */
 const SETTLING = 0.35;
 const DEGREE = Math.PI / 180;
+const STREAM = ORIGINS.indexOf('stream');
 /** Distance from which a body fills a good part of the view, in radii. */
 const CLOSE_VIEW = 4.4;
 /** Height of the view of the whole system over the planets, and its shortest distance in AU. */
@@ -190,6 +193,8 @@ export class World {
   readonly aftermath = new Aftermath();
   /** What fell into the black holes. */
   readonly captures = new Captures();
+  /** The gas of the bodies that tides tore apart. */
+  readonly streams = new Streams();
   /** Impacts that `aftermath` does not know yet. */
   private readonly fresh: Impact[] = [];
   /** The heaviest body, in the center of the system. */
@@ -330,6 +335,8 @@ export class World {
     roster.restoreFormed(formed, formedCount);
     for (const { law, ids } of debris) for (const id of ids) roster.announce(id, 1, law);
     roster.sync({ version: 0, massive: listOf(massive), small: listOf(small) });
+    this.streams.restore(rest.streams ?? []);
+    this.streams.sync(small);
     this.massive = placesOf(massive);
     this.small = placesOf(small);
     this.distributeAll(massive.count);
@@ -375,6 +382,7 @@ export class World {
         turns: this.rotation.save(),
         marks: this.aftermath.save(),
         clockNames: this.clocks.known,
+        streams: this.streams.save(),
       };
       const snapshot = await this.simulation.save();
       const ids = new Set([...snapshot.massive.ids, ...snapshot.small.ids]);
@@ -409,6 +417,7 @@ export class World {
     this.collisions = timeline.collisions;
     const view = timeline.view();
     this.captures.advance(seconds, timeline.time);
+    this.streams.advance(seconds, this.clock.paused);
     if (view) this.show(view, seconds);
     this.rotation.update(this.simulation.timeline.time, seconds, this.positions);
     this.recordImpacts(seconds);
@@ -452,6 +461,7 @@ export class World {
     interpolatePositions(view, 'massive', this.massive);
     interpolatePositions(view, 'small', this.small);
     this.distributeAll(bodies.massive.count);
+    this.placeGas();
     if (this.scale.hasLargeHoles) this.clearBelt();
     this.placeBodies();
     for (const slot of moved) {
@@ -484,6 +494,13 @@ export class World {
     for (let i = 0; i < this.belt.count; i += 1) {
       this.scale.clear(this.positions, this.beltPositions, i);
     }
+  }
+
+  private placeGas(): void {
+    const { streams, scale, positions } = this;
+    streams.follow(this.small);
+    if (!scale.hasLargeHoles) return;
+    for (let i = 0; i < streams.count; i += 1) scale.clear(positions, streams.places, i);
   }
 
   /** Calculates the places on screen from the positions. */
@@ -566,9 +583,13 @@ export class World {
       const seen = ids.map((id, i) =>
         seenRadius(roster.lawOf(id), radii[i] ?? 0, this.scale.mode),
       ) as unknown as readonly [number, number];
-      if (outcome === 'captured') this.recordCapture(collision);
+      if (outcome === 'captured') {
+        this.recordCapture(collision);
+        // The gas of a torn body is not in any list.
+        if (pieces > 0) continue;
+      } else if (outcome === 'torn') this.recordTear(collision, seen);
       else this.fresh.push({ collision, seen });
-      if (pieces > 0) {
+      if (pieces > 0 && outcome !== 'torn') {
         const law = roster.lawOf(ids[source]);
         roster.announce(firstPiece, pieces, fragmentLaw(law, radii[source]));
       }
@@ -589,11 +610,28 @@ export class World {
     roster.ids.forEach((id, slot) => {
       if (id !== 0 && id !== ids[slot]) this.rotation.reset(slot);
     });
+    this.streams.sync(list.small);
     this.measure();
     return [...moved].filter((slot) => slot >= 0 && ids[slot] === roster.ids[slot]);
   }
 
-  private recordCapture({ ids, time, masses, position, normal }: Collision): void {
+  /** Remembers a body that a tide tore apart, before it leaves the list. */
+  private recordTear(collision: Collision, seen: readonly [number, number]): void {
+    const { ids, materials, masses, radii, source, time, firstPiece: first, pieces } = collision;
+    const [mass, radius, material] = [masses[source], radii[source], materials[source]];
+    const star = material === 'plasma' && this.bodies[this.roster.find(ids[source])];
+    this.streams.add({
+      first,
+      count: pieces,
+      center: ids[1 - source] ?? 0,
+      time,
+      radius,
+      seen: seen[source],
+      temperature: star ? temperatureOf({ mass, radius }) : insideTemperature(material),
+    });
+  }
+
+  private recordCapture({ ids, time, masses, position, normal, pieces }: Collision): void {
     const { roster } = this;
     const slot = roster.find(ids[1]);
     const body = roster.bodies[slot];
@@ -602,6 +640,7 @@ export class World {
       body: body?.id ?? '',
       name: body?.name ?? '',
       mass: masses[1],
+      gas: pieces > 0,
       time: Math.min(time, this.simulation.timeline.time),
       direction: normal,
       position,
@@ -764,7 +803,10 @@ export class World {
   get wide(): boolean {
     const { focus, distance } = this.navigator;
     const own = this.bodies[focus]?.kind === 'black-hole' ? 2 * HOLE_VIEW : 9;
-    return focus === this.heart && distance > Math.max(SYSTEM_VIEW, own * (this.radii[focus] ?? 0));
+    const near = own * (this.radii[focus] ?? 0);
+    // A small world can be smaller than the way from the Sun to the Earth.
+    const system = this.options.bodies ? 0 : SYSTEM_VIEW;
+    return focus === this.heart && distance > Math.max(system, near);
   }
 
   /** Shows all the planets. */
@@ -1214,7 +1256,9 @@ export class World {
     this.resized = false;
     const { list, roster, scale } = this;
     if (!list) return;
-    const ids = new Int32Array([...list.massive.ids, ...list.small.ids]);
+    // Gas has no surface.
+    const small = list.small.ids.filter((_, i) => list.small.origin[i] !== STREAM);
+    const ids = new Int32Array([...list.massive.ids, ...small]);
     const laws = Array.from(ids, (id) => roster.lawOf(id));
     const real = scale.mode === 'real';
     const scales = Float64Array.from(laws, (law) => (real ? 0 : law.scale));

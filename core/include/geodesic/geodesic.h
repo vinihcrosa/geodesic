@@ -203,7 +203,8 @@ typedef enum {
     GEO_CAPTURED = 6,
     /*
      * The bodies did not touch: the tide of the first one tore the second one apart, and all of it
-     * is now in the pieces.
+     * is now in the pieces. A simulation that only reports says that it would happen, and `source`
+     * is the body that it would happen to.
      */
     GEO_TORN = 7,
 } geo_outcome;
@@ -234,7 +235,10 @@ typedef struct {
     int32_t ids[2];
     int32_t materials[2];
     int32_t outcome; /* a geo_outcome */
-    /* The pieces have consecutive identifiers. They belong to one of both bodies. */
+    /*
+     * The pieces have consecutive identifiers. They belong to one of both bodies. When a hole
+     * captures parts of a stream, `piece_count` is how many of them are together in this report.
+     */
     int32_t piece_count;
     int32_t first_piece;
     int32_t source; /* 0 or 1 */

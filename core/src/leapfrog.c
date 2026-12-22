@@ -70,7 +70,8 @@ bool leapfrog_reserve_massive(leapfrog *s, int32_t bodies) {
         return true;
     }
     const int32_t capacity = grown_capacity(s->massive_capacity, bodies);
-    if (!resize_doubles(&s->massive_state, 6 * (size_t)capacity)) {
+    if (!resize_doubles(&s->massive_state, 6 * (size_t)capacity) ||
+        !near_reserve(&s->moments, capacity)) {
         return false;
     }
     s->massive_capacity = capacity;
@@ -91,6 +92,7 @@ void leapfrog_free(leapfrog *s) {
     free(s->order);
     free(s->groups);
     free(s->massive_state);
+    free(s->moments.states);
 }
 
 void leapfrog_copy(leapfrog *target, const leapfrog *source) {
@@ -448,9 +450,25 @@ static int32_t near_limit(const leapfrog *s) {
     return each > NEAR_NODES ? each : NEAR_NODES;
 }
 
+/*
+ * Divisions that would make room for a step that only had it for some of the bodies near a black
+ * hole, if the other ones need as many steps. Trying them one by one would repeat most of the work
+ * each time.
+ */
+static int32_t missing_divisions(const leapfrog *s, int32_t followed) {
+    int32_t divisions = 1;
+    while ((int64_t)followed << (divisions + 1) <= s->near_count) {
+        ++divisions;
+    }
+    return divisions;
+}
+
 /* Repeats the last step for the bodies near a black hole. Returns false without room. */
 static bool follow_near(leapfrog *s, const attractors *massive) {
     s->near_nodes = 0;
+    if (s->near_count > 0) {
+        near_forget(&s->moments, massive->trajectory->count);
+    }
     for (int32_t i = 0, left = s->near_count; left > 0; ++i) {
         if (s->place[i] != NEAR) {
             continue;
@@ -467,7 +485,7 @@ static bool follow_near(leapfrog *s, const attractors *massive) {
          * it. */
         s->place[i] = -1;
         do {
-            near_step(&body, s->end, s->tolerance, massive, s->massive_state, &s->near[i]);
+            near_step(&body, s->end, s->tolerance, massive, &s->moments, &s->near[i]);
             ++s->near_nodes;
             if (body.time >= s->end && s->place[i] < 0 && s->node_count == LEAPFROG_NODES) {
                 break;
@@ -479,6 +497,7 @@ static bool follow_near(leapfrog *s, const attractors *massive) {
             }
             leapfrog_node *node = add_node(s, s->place[i], body.time);
             if (!node || s->near_nodes > near_limit(s)) {
+                s->missing = missing_divisions(s, s->near_count - left);
                 return false;
             }
             memcpy(node->values, body.state, sizeof body.state);
@@ -525,6 +544,7 @@ static void exchange_ends(leapfrog *s) {
 }
 
 static bool step_until(leapfrog *s, double end, double h, const attractors *massive) {
+    s->missing = 1;
     /* A step that fails is repeated from its start, so what was known before it is lost. */
     exchange_ends(s);
     const double previous = s->start;

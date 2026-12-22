@@ -242,3 +242,29 @@ test('after an undo, the next launch makes time run again, but not after a pause
   await launch();
   expect(clock.paused).toBe(true);
 });
+
+test('the path of a planet ends where a black hole tears it apart', async () => {
+  const hole = { position: [0, 0, 0], velocity: [0, 0, 0], mass: 10, radius: 2e-7 } as const;
+  const planet = { mass: 3e-6, radius: 4.26e-5 };
+  for (const [radius, torn] of [
+    [planet.radius, true],
+    // Smaller than 200 km, its own strength keeps it whole until the horizon.
+    [1e-6, false],
+  ] as const) {
+    const finder = new PathFinder(await loadCoreFile(), {
+      serial: 1,
+      system: describeSystem([hole], undefined, undefined, [{ material: 'hole', spin: [0, 0, 0] }]),
+      kind: 'massive',
+      body: { ...planet, radius, position: [0, 0.05, 0], velocity: [0, 0, 0] },
+      traits: { seenScale: 0, seenPower: 0, center: 0, origin: 'added' },
+      matter: { material: 'rock', spin: [0, 0, 0] },
+      reference: 0,
+      horizon: 10,
+    });
+    finder.run(Infinity);
+    const impact = defined(finder.message.impact);
+    expect(impact.torn).toBe(torn);
+    if (torn) expect(impact.distance / radius).toBeCloseTo(Math.cbrt(10 / 3e-6), 1);
+    finder.dispose();
+  }
+});

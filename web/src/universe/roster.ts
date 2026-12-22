@@ -1,8 +1,10 @@
 import type { Belt } from '../sim/belt';
-import { MATERIALS, type BodyList, type Material, type Triple } from '../sim/messages';
+import { MATERIALS, ORIGINS, type BodyList, type Material, type Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 import { rotationAfter } from './matter';
 import { ASTEROID_LAW, fragmentLaw, type SizeLaw } from './scale';
+
+const STREAM = ORIGINS.indexOf('stream');
 
 /** An empty place in the list of bodies. */
 export const NOBODY: KnownBody = {
@@ -303,8 +305,11 @@ export class Roster {
     return found;
   }
 
-  /** Everything else that is not in the list is a fragment. Each one keeps its place. */
-  private findFragments({ count, ids, center, radius, material }: BodyList['small']): void {
+  /**
+   * Everything else that is not in the list is a fragment, except the gas in `Streams`. Each one
+   * keeps its place.
+   */
+  private findFragments({ count, ids, center, origin, radius, material }: BodyList['small']): void {
     const before = this.fragments;
     const fragments = new Map<number, Fragment>();
     const { firstFragment } = this;
@@ -327,7 +332,7 @@ export class Roster {
     };
     for (let i = 0; i < count; i += 1) {
       const id = ids[i] ?? 0;
-      if (this.isNative(id) || this.registry.has(id)) continue;
+      if (origin[i] === STREAM || this.isNative(id) || this.registry.has(id)) continue;
       const known = before.get(id);
       if (known) add(i, known.rock, known.law);
       else fresh.push(i);

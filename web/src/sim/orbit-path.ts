@@ -53,6 +53,15 @@ export function describeGroup(
   };
 }
 
+/** Eccentricity of the orbit: more than one if the body does not come back. */
+export function eccentricityOf({ position, velocity, mu }: OrbitState): number {
+  const [x, y, z] = position;
+  const [vx, vy, vz] = velocity;
+  const energy = (vx * vx + vy * vy + vz * vz) / 2 - mu / Math.hypot(x, y, z);
+  const turning = Math.hypot(y * vz - z * vy, z * vx - x * vz, x * vy - y * vx);
+  return Math.sqrt(Math.max(1 + (2 * energy * turning ** 2) / mu ** 2, 0));
+}
+
 const point = new Float64Array(3);
 
 /** Reused for every orbit, because lists that grow in each frame would leave a lot of garbage. */

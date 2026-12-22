@@ -1,5 +1,5 @@
 import { horizonRadius } from '../sim/core';
-import { holeOrbitBetween, holeOrbitSpeed } from './body-types';
+import { fallFrom, holeOrbitBetween, holeOrbitSpeed } from './body-types';
 import { LESSONS, createLessonBody as create, type Lesson } from './lessons';
 
 /** The black hole in the center of our galaxy, in solar masses, and the radius of its horizon. */
@@ -24,6 +24,13 @@ export const CLOCK_ORBITS = [
   ['Low clock', 3.2],
   ['High clock', 9],
 ] as const;
+
+/** The black hole that tears a white dwarf apart, in solar masses, and the radius of its horizon. */
+const RIPPER = 5000;
+const RIPPER_HORIZON = horizonRadius(RIPPER);
+/** Where the star starts, and how close to the hole it would come, in radii of the horizon. */
+export const DOOMED_ORBIT = [46, 2.42] as const;
+const SECOND = 1 / 86_400;
 
 /** Small worlds with a black hole, each about one thing that Newton did not expect. */
 export const HOLE_SCENES: readonly Lesson[] = [
@@ -105,6 +112,53 @@ export const HOLE_SCENES: readonly Lesson[] = [
     elevation: 50,
     distance: 2.7,
     clocks: CLOCK_ORBITS.map(([name]) => name),
+  },
+  {
+    id: 'torn-star',
+    name: 'A star torn apart',
+    summary: 'The side closer to the hole falls faster, and the star becomes a stream',
+    explanation: [
+      'A white dwarf, a dead star as small as the Earth and with the mass of 200,000 of them, falls towards a black hole of 5,000 Suns. It starts at its real speed: these seconds are seconds.',
+      'Closer than 12 radii of the horizon, the hole pulls the near side of the star so much more than the far side that its own gravity cannot hold it. This is why astronomers sometimes see a dark galaxy light up for months.',
+      'A third of the gas goes straight into the hole. Another part is thrown out and never returns. The rest comes back during hours, and will feed the hole.',
+    ],
+    bodies: [
+      create('medium-hole', 'Black hole', [0, 0, 0]),
+      create(
+        'white-dwarf',
+        'White dwarf',
+        [DOOMED_ORBIT[0] * RIPPER_HORIZON, 0, 0],
+        fallFrom(DOOMED_ORBIT[0] * RIPPER_HORIZON, DOOMED_ORBIT[1] * RIPPER_HORIZON, RIPPER),
+      ),
+    ],
+    views: '',
+    speed: SECOND,
+    focus: 0,
+    azimuth: -142,
+    elevation: 48,
+    distance: 88 * RIPPER_HORIZON,
+    mode: 'real',
+    // The camera goes back as fast as the gas, which moves away for a quarter of an hour.
+    course: (
+      [
+        [0, 1, 88],
+        [8, 1, 45],
+        [11, 0.5, 27],
+        [13.6, 0.4, 27],
+        [16, 0.7, 55],
+        [20, 1.4, 100],
+        [30, 3, 190],
+        [60, 8, 390],
+        [120, 14, 700],
+        [300, 30, 1450],
+        [900, 60, 3200],
+        [1800, 60, 4600],
+      ] as const
+    ).map(([time, pace, radii]) => ({
+      time: time * SECOND,
+      speed: pace * SECOND,
+      distance: radii * RIPPER_HORIZON,
+    })),
   },
 ];
 

@@ -314,6 +314,17 @@ An enlarged hole also moves what is drawn around it, with the law of the moons: 
 
 What falls inside the last stable orbit has an orange path, which stays for nine seconds after the capture (`recent-paths.ts`). A circle leaves the edge of the hole at the moment of a capture. With reduced motion, it only fades.
 
+## Gas of a torn star
+
+The physics gives 3,000 points. `web/src/render/stream/` draws them as one continuous stream, on the processor and with a single draw of soft ellipses that add their light.
+
+- **Shape.** Each part remembers the six parts that were around it in the star. Where they are now says how the gas between them is stretched and squeezed, and the image of that ellipsoid is the ellipse of the part. Distances are measured along circles around the hole, so a stream that turns around it stays curved.
+- **Brightness and temperature** fall with the density, but much less than in reality: with its powers 0.33 and 0.24. The density falls more than a million times in an hour, and with the real law all of it except the first minute would be black. The color is the one of a black body with that temperature, never below 2,100 K, and up to 2.6 times hotter next to the horizon. This is an illustration: the physics does not calculate temperatures.
+- **Cost.** When the ellipses cover more than five times the screen, only a part of them is drawn, with more light each.
+- In cinematic scale the gas starts with the size that the body had on screen, and takes its real place within a second. Near an enlarged hole it follows the same law as everything else.
+
+**The camera and the clock have a course** (`web/src/universe/course.ts`): a disruption lasts seconds and the return of the gas lasts hours. The pace and the distance change by equal factors in equal times. As soon as the user moves the camera or changes the speed, that one is theirs.
+
 ## Technical view
 
 `web/src/render/technical/` draws bodies as spheres and points, and orbits and trails as lines with a width in pixels.
