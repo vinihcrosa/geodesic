@@ -39,6 +39,16 @@ The Phase 0 prototype already uses instancing, four levels of detail and shapes 
 - Rocks reflect light with the Lommel-Seeliger law, which suits dusty surfaces without atmosphere. They do not cast shadows on each other.
 - Sizes are cinematic: visible radii between 0.003 and 0.034 AU, thousands of times larger than in reality.
 
+## Technical view
+
+`web/src/render/technical/` draws bodies as spheres and points, and orbits and trails as lines with a width in pixels.
+
+- Bodies have their real size. When it is too small to be seen, a marker of a few pixels takes its place. Moons disappear when they are too close to their planet on the page.
+- **Orbits** are the ellipses that bodies would follow if only their parent attracted them, calculated again for each frame. A planet with moons uses the center of mass of the group. Points are closer to each other near the body, so the line meets it even in a close view.
+- **Trails** are the real path during the last turn at most. They have one point every two degrees, so fast and slow orbits look the same. A body that turns more than 40 degrees between two frames has no trail.
+- Among small bodies, only the selected one has an orbit and a trail.
+- The near plane of the camera follows the distance to the closest body, which allows views from 100 AU down to a few kilometers.
+
 ## Sky
 
 `web/src/render/sky.ts` draws the sky in both prototypes. The Milky Way is a NASA map with the correct orientation. Stars are points whose size on screen does not depend on resolution or light bending. In Phase 0 their positions are random and only their density follows the Milky Way; a real catalog replaces them in Phase 2.

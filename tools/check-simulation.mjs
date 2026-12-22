@@ -90,6 +90,57 @@ async function checkTime(page) {
   return failures;
 }
 
+/** Clicks bodies in the technical view and reads the panel. Returns the failed expectations. */
+async function checkSelection(page) {
+  const failures = [];
+  const expect = (name, good) => {
+    if (!good) failures.push(name);
+  };
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = (text) => {
+      window.copiedText = text;
+      return Promise.resolve();
+    };
+  });
+  const readCopy = async () => {
+    await page.getByRole('button', { name: 'Copy exact values' }).click();
+    return JSON.parse(await page.evaluate('window.copiedText'));
+  };
+  const panel = page.locator('.inspector');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+
+  const label = await page.locator('.labels').getByText('Earth', { exact: true }).boundingBox();
+  await page.mouse.click(label.x - 12, label.y + label.height / 2);
+  await page.waitForTimeout(250);
+  const earth = await readCopy();
+  expect('a click selects the Earth', earth.name === 'Earth' && earth.mass > 3e-6);
+  const text = (await panel.innerText()).replaceAll('−', '-');
+  for (const value of earth.position) {
+    expect(`the panel shows ${value}`, text.includes(`${value.toFixed(8)} AU`));
+  }
+  const speed = (Math.hypot(...earth.velocity) * 149_597_870.7) / 86_400;
+  expect(`the panel shows ${speed} km/s`, text.includes(`${speed.toFixed(3)} km/s`));
+
+  await panel.getByRole('button', { name: 'Follow' }).click();
+  await page.waitForTimeout(1500);
+  const moon = page.locator('.labels').getByText('Moon', { exact: true });
+  expect('following the Earth shows the Moon', (await moon.count()) === 1);
+  const box = await page.locator('.selection-ring').boundingBox();
+  const { width, height } = page.viewportSize();
+  const offset = Math.hypot(box.x + box.width / 2 - width / 2, box.y + box.height / 2 - height / 2);
+  expect(`the Earth is in the center (${offset.toFixed(1)} px away)`, offset < 1);
+
+  await panel.getByRole('combobox').selectOption({ label: 'Mars' });
+  await page.waitForTimeout(250);
+  expect('the list selects Mars', (await readCopy()).name === 'Mars');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  expect('Escape removes the selection', (await panel.innerText()).includes('Click a body'));
+  await page.keyboard.press('Space');
+  return failures;
+}
+
 /** Adds two heavy bodies that fall towards each other to the system sent to the worker. */
 function addCollision() {
   const { postMessage } = Worker.prototype;
@@ -108,6 +159,12 @@ const cases = [
     title: 'Keyboard, pause, step and hidden page',
     query: 'scene=asteroids',
     check: checkTime,
+  },
+  {
+    name: 'selection',
+    title: 'Selection in the technical view',
+    query: 'scene=solar-system',
+    check: checkSelection,
   },
   {
     name: 'slow-physics',

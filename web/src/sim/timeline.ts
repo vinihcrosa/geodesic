@@ -1,4 +1,4 @@
-import type { BodyList } from './messages';
+import type { BodyList, Triple } from './messages';
 
 /** A state of the simulation, stored in a buffer that is used again later. */
 export interface TimedState {
@@ -12,8 +12,8 @@ export interface TimedState {
   /** Time spent in physics to reach this state, in milliseconds. */
   readonly physicsTime: number;
   readonly energy: number;
-  readonly momentum: number;
-  readonly angularMomentum: number;
+  readonly momentum: Triple;
+  readonly angularMomentum: Triple;
   readonly buffer: ArrayBuffer;
   /** Positions and velocities, see `StateMessage.buffer`. */
   readonly values: Float64Array;
