@@ -1,0 +1,289 @@
+#include "simulation.h"
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define REMOVED (-1)
+
+static const int32_t MAX_COUNT[GEO_KIND_COUNT] = {GEO_MAX_MASSIVE, GEO_MAX_SMALL};
+
+/* ------------------------------------------------------------- validation */
+
+static bool is_kind(geo_kind kind) { return kind == GEO_MASSIVE || kind == GEO_SMALL; }
+
+/* False for NaN too. */
+static bool in_range(double value) { return fabs(value) <= GEO_MAX_VALUE; }
+
+static bool is_valid(const geo_body *b) {
+    return in_range(b->x) && in_range(b->y) && in_range(b->z) && in_range(b->vx) &&
+           in_range(b->vy) && in_range(b->vz) && in_range(b->mass) && in_range(b->radius) &&
+           b->mass >= 0.0 && b->radius >= 0.0;
+}
+
+static bool same_position(const geo_body *a, const geo_body *b) {
+    return a->x == b->x && a->y == b->y && a->z == b->z;
+}
+
+/* ---------------------------------------------------------------- storage */
+
+/* Resizes an array and leaves it unchanged if there is no memory. */
+static bool resize(void **array, size_t count, size_t size) {
+    void *moved = realloc(*array, count * size);
+    if (moved) {
+        *array = moved;
+    }
+    return moved != NULL;
+}
+
+static int32_t grown_capacity(int32_t capacity, int32_t needed) {
+    const int32_t doubled = capacity < 16 ? 16 : 2 * capacity;
+    return doubled > needed ? doubled : needed;
+}
+
+static bool reserve_bodies(body_set *set, int32_t needed) {
+    if (needed <= set->capacity) {
+        return true;
+    }
+    const int32_t capacity = grown_capacity(set->capacity, needed);
+    bool ok = resize((void **)&set->ids, (size_t)capacity, sizeof(int32_t));
+    for (int32_t f = 0; ok && f < GEO_FIELD_COUNT; ++f) {
+        ok = resize((void **)&set->fields[f], (size_t)capacity, sizeof(double));
+    }
+    if (ok) {
+        set->capacity = capacity;
+    }
+    return ok;
+}
+
+static bool reserve_slots(geo_simulation *s, int32_t needed) {
+    if (needed <= s->slot_capacity) {
+        return true;
+    }
+    const int32_t capacity =
+        s->slot_capacity > INT32_MAX / 2 ? INT32_MAX : grown_capacity(s->slot_capacity, needed);
+    if (!resize((void **)&s->slots, (size_t)capacity, sizeof(int32_t))) {
+        return false;
+    }
+    s->slot_capacity = capacity;
+    return true;
+}
+
+static void write_body(body_set *set, int32_t index, const geo_body *b) {
+    const double values[GEO_FIELD_COUNT] = {b->x,  b->y,  b->z,    b->vx,
+                                            b->vy, b->vz, b->mass, b->radius};
+    for (int32_t f = 0; f < GEO_FIELD_COUNT; ++f) {
+        set->fields[f][index] = values[f];
+    }
+}
+
+static geo_body read_body(const body_set *set, int32_t index) {
+    double *const *f = set->fields;
+    return (geo_body){f[GEO_X][index],  f[GEO_Y][index],  f[GEO_Z][index],    f[GEO_VX][index],
+                      f[GEO_VY][index], f[GEO_VZ][index], f[GEO_MASS][index], f[GEO_RADIUS][index]};
+}
+
+/* Finds a body. Returns false if the identifier does not exist or was removed. */
+static bool find(const geo_simulation *s, int32_t id, geo_kind *kind, int32_t *index) {
+    if (id < 1 || id >= s->next_id || s->slots[id] == REMOVED) {
+        return false;
+    }
+    *kind = (geo_kind)(s->slots[id] % 2);
+    *index = s->slots[id] / 2;
+    return true;
+}
+
+/* ------------------------------------------------------------ simulations */
+
+geo_simulation *geo_create(void) {
+    geo_simulation *s = calloc(1, sizeof *s);
+    if (s) {
+        s->next_id = 1;
+    }
+    return s;
+}
+
+void geo_destroy(geo_simulation *s) {
+    if (!s) {
+        return;
+    }
+    for (int32_t k = 0; k < GEO_KIND_COUNT; ++k) {
+        free(s->sets[k].ids);
+        for (int32_t f = 0; f < GEO_FIELD_COUNT; ++f) {
+            free(s->sets[k].fields[f]);
+        }
+    }
+    free(s->slots);
+    free(s);
+}
+
+double geo_time(const geo_simulation *s) { return s ? s->time : (double)NAN; }
+
+uint32_t geo_revision(const geo_simulation *s) { return s ? s->revision : 0; }
+
+/* ----------------------------------------------------------------- bodies */
+
+/* True if a massive body, other than the one at `except`, is exactly at this position. */
+static bool is_occupied(const body_set *massive, const geo_body *b, int32_t except) {
+    for (int32_t i = 0; i < massive->count; ++i) {
+        const geo_body other = read_body(massive, i);
+        if (i != except && same_position(b, &other)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_body *bodies) {
+    if (!s || !is_kind(kind) || count < 1 || !bodies) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    body_set *set = &s->sets[kind];
+    if (count > MAX_COUNT[kind] - set->count || count > INT32_MAX - s->next_id) {
+        return GEO_ERROR_TOO_MANY_BODIES;
+    }
+    for (int32_t i = 0; i < count; ++i) {
+        if (!is_valid(&bodies[i])) {
+            return GEO_ERROR_INVALID_ARGUMENT;
+        }
+        if (kind == GEO_MASSIVE) {
+            if (is_occupied(set, &bodies[i], -1)) {
+                return GEO_ERROR_INVALID_ARGUMENT;
+            }
+            for (int32_t j = 0; j < i; ++j) {
+                if (same_position(&bodies[i], &bodies[j])) {
+                    return GEO_ERROR_INVALID_ARGUMENT;
+                }
+            }
+        }
+    }
+    if (!reserve_slots(s, s->next_id + count) || !reserve_bodies(set, set->count + count)) {
+        return GEO_ERROR_OUT_OF_MEMORY;
+    }
+
+    const int32_t first = s->next_id;
+    for (int32_t i = 0; i < count; ++i) {
+        const int32_t index = set->count + i;
+        write_body(set, index, &bodies[i]);
+        set->ids[index] = first + i;
+        s->slots[first + i] = 2 * index + (int32_t)kind;
+    }
+    set->count += count;
+    s->next_id += count;
+    ++s->revision;
+    return first;
+}
+
+int32_t geo_add(geo_simulation *s, geo_kind kind, const geo_body *body) {
+    return geo_add_many(s, kind, 1, body);
+}
+
+geo_status geo_set(geo_simulation *s, int32_t id, const geo_body *body) {
+    if (!s || !body || !is_valid(body)) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_kind kind;
+    int32_t index;
+    if (!find(s, id, &kind, &index)) {
+        return GEO_ERROR_NOT_FOUND;
+    }
+    body_set *set = &s->sets[kind];
+    if (kind == GEO_MASSIVE && is_occupied(set, body, index)) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    write_body(set, index, body);
+    ++s->revision;
+    return GEO_OK;
+}
+
+geo_status geo_get(geo_simulation *s, int32_t id, geo_body *body) {
+    if (!s || !body) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_kind kind;
+    int32_t index;
+    if (!find(s, id, &kind, &index)) {
+        return GEO_ERROR_NOT_FOUND;
+    }
+    *body = read_body(&s->sets[kind], index);
+    return GEO_OK;
+}
+
+geo_status geo_remove(geo_simulation *s, int32_t id) {
+    if (!s) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_kind kind;
+    int32_t index;
+    if (!find(s, id, &kind, &index)) {
+        return GEO_ERROR_NOT_FOUND;
+    }
+    body_set *set = &s->sets[kind];
+    const int32_t last = set->count - 1;
+    if (index != last) {
+        const geo_body moved = read_body(set, last);
+        write_body(set, index, &moved);
+        set->ids[index] = set->ids[last];
+        s->slots[set->ids[index]] = 2 * index + (int32_t)kind;
+    }
+    s->slots[id] = REMOVED;
+    set->count = last;
+    ++s->revision;
+    return GEO_OK;
+}
+
+int32_t geo_count(const geo_simulation *s, geo_kind kind) {
+    return s && is_kind(kind) ? s->sets[kind].count : GEO_ERROR_INVALID_ARGUMENT;
+}
+
+const double *geo_field(geo_simulation *s, geo_kind kind, geo_field_index field) {
+    if (!s || !is_kind(kind) || (int32_t)field < 0 || (int32_t)field >= GEO_FIELD_COUNT) {
+        return NULL;
+    }
+    return s->sets[kind].fields[field];
+}
+
+const int32_t *geo_ids(const geo_simulation *s, geo_kind kind) {
+    return s && is_kind(kind) ? s->sets[kind].ids : NULL;
+}
+
+/* ----------------------------------------------------------------- totals */
+
+/* Potential of the massive bodies from index `first` at the position of b. */
+static double potential_at(const body_set *massive, int32_t first, const geo_body *b) {
+    double sum = 0.0;
+    for (int32_t j = first; j < massive->count; ++j) {
+        const geo_body m = read_body(massive, j);
+        const double dx = m.x - b->x;
+        const double dy = m.y - b->y;
+        const double dz = m.z - b->z;
+        sum -= GEO_G * m.mass / sqrt(dx * dx + dy * dy + dz * dz);
+    }
+    return sum;
+}
+
+geo_status geo_calculate_totals(geo_simulation *s, geo_kind kind, geo_totals *totals) {
+    if (!s || !is_kind(kind) || !totals) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    const body_set *set = &s->sets[kind];
+    geo_totals t = {0};
+    for (int32_t i = 0; i < set->count; ++i) {
+        const geo_body b = read_body(set, i);
+        if (b.mass == 0.0) {
+            continue;
+        }
+        t.mass += b.mass;
+        t.momentum[0] += b.mass * b.vx;
+        t.momentum[1] += b.mass * b.vy;
+        t.momentum[2] += b.mass * b.vz;
+        t.angular_momentum[0] += b.mass * (b.y * b.vz - b.z * b.vy);
+        t.angular_momentum[1] += b.mass * (b.z * b.vx - b.x * b.vz);
+        t.angular_momentum[2] += b.mass * (b.x * b.vy - b.y * b.vx);
+        t.kinetic_energy += 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz);
+        t.potential_energy +=
+            b.mass * potential_at(&s->sets[GEO_MASSIVE], kind == GEO_MASSIVE ? i + 1 : 0, &b);
+    }
+    *totals = t;
+    return GEO_OK;
+}

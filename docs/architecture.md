@@ -34,11 +34,14 @@ Transferable buffers return to the worker for reuse, which avoids allocating mem
 
 ## Core interface
 
-- A flat C interface with an opaque simulation handle and no global state.
-- Arrays separated by field: position, velocity, mass, radius and identifier.
+`core/include/geodesic/geodesic.h` is the only boundary between the core and the rest of the project.
+
+- A flat C interface with an opaque simulation handle and no global state. Several simulations can exist at the same time.
+- Bodies are massive or small, see [physics](physics.md#two-kinds-of-bodies). Each kind has one double-precision array for each value: position, velocity, mass and radius, plus the identifiers.
+- Every function that can fail returns an error code and leaves the bodies unchanged.
+- Body identifiers are stable and never reused in the same simulation. The place of a body in the arrays is not stable: removing one moves the last body to its place. A revision number tells when that may have happened.
+- Units and constants are defined once, in the same header.
 - No memory allocation during a normal simulation step.
-- Every function that can fail returns an error code.
-- Body identifiers are stable and never reused during a session.
 - The same source builds natively for tests and to WebAssembly for the application.
 
 The core is compiled as a standalone WebAssembly module, without the JavaScript that Emscripten can generate. `web/src/sim/core.ts` declares and loads its exports. The same source is built twice: `geodesic.wasm` uses SIMD and `geodesic-scalar.wasm` does not. Both give exactly the same results, bit by bit.
