@@ -137,6 +137,20 @@ h1 {
   text-align: center;
 }
 
+.problem {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  max-width: 32rem;
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid rgb(255 140 110 / 55%);
+  border-radius: 0.75rem;
+  background: rgb(46 16 12 / 88%);
+  text-align: center;
+  translate: -50% 0;
+}
+
 .performance-overlay {
   position: absolute;
   top: 1rem;

@@ -4,6 +4,8 @@ import type { RunOptions } from './options';
 export interface SceneContext {
   readonly renderer: WebGPURenderer;
   readonly options: RunOptions;
+  /** Tells the user about a problem while the scene continues, or removes the message. */
+  readonly showProblem: (message: string | null) => void;
 }
 
 export interface FrameInfo {

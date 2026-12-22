@@ -304,6 +304,50 @@ static void test_without_attraction(void) {
     geo_destroy(s);
 }
 
+static void check_equal(geo_simulation *a, geo_simulation *b) {
+    CHECK(geo_time(a) == geo_time(b) && geo_revision(a) == geo_revision(b));
+    for (int32_t k = 0; k < GEO_KIND_COUNT; ++k) {
+        const geo_kind kind = (geo_kind)k;
+        const size_t count = (size_t)geo_count(a, kind);
+        CHECK(geo_count(a, kind) == geo_count(b, kind));
+        CHECK(memcmp(geo_ids(a, kind), geo_ids(b, kind), count * sizeof(int32_t)) == 0);
+        for (int32_t f = 0; f < GEO_FIELD_COUNT; ++f) {
+            CHECK(memcmp(geo_field(a, kind, (geo_field_index)f),
+                         geo_field(b, kind, (geo_field_index)f), count * sizeof(double)) == 0);
+        }
+    }
+}
+
+/* A copy continues exactly like the original, and can bring it back to a previous state. */
+static void test_copy(void) {
+    geo_simulation *s = create_mixed_system();
+    geo_simulation *saved = geo_create();
+    geo_simulation *other = geo_create();
+    CHECK(geo_copy(other, saved) == GEO_OK && geo_count(other, GEO_SMALL) == 0);
+    CHECK(geo_copy(NULL, s) == GEO_ERROR_INVALID_ARGUMENT);
+    CHECK(geo_copy(saved, s) == GEO_OK); /* before the first step */
+    check_equal(saved, s);
+    CHECK(geo_advance(s, 100.3, 0) == GEO_OK && geo_advance(saved, 100.3, 0) == GEO_OK);
+    check_equal(saved, s);
+    CHECK(geo_advance(s, 200.7, 0) == GEO_OK);
+    CHECK(geo_copy(other, s) == GEO_OK); /* the first copy must not depend on the original */
+
+    const geo_body star = {.x = 3.0, .mass = 0.1};
+    const int32_t id = geo_add(s, GEO_MASSIVE, &star);
+    CHECK(id > 0);
+    CHECK(geo_advance(s, 300.0, 0) == GEO_OK);
+    CHECK(geo_copy(s, saved) == GEO_OK); /* back to day 100.3, without the star */
+    geo_body b;
+    CHECK(geo_get(s, id, &b) == GEO_ERROR_NOT_FOUND);
+    CHECK(geo_advance(s, 200.7, 0) == GEO_OK);
+    check_equal(s, other);
+    CHECK(geo_advance(s, 500.0, 0) == GEO_OK && geo_advance(other, 500.0, 0) == GEO_OK);
+    check_equal(s, other);
+    geo_destroy(s);
+    geo_destroy(saved);
+    geo_destroy(other);
+}
+
 int main(void) {
     test_belt_energy();
     test_eccentric_orbits();
@@ -314,5 +358,6 @@ int main(void) {
     test_fast_massive_bodies();
     test_fall_to_the_center();
     test_without_attraction();
+    test_copy();
     return 0;
 }

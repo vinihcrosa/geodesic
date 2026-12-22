@@ -71,6 +71,9 @@ typedef struct {
 bool ias15_reserve(ias15 *s, int32_t bodies);
 void ias15_free(ias15 *s);
 
+/* Copies the state and the remembered steps. The target must have enough room. */
+void ias15_copy(ias15 *target, const ias15 *source);
+
 /* Starts again from the given state, which must fit in the reserved room. */
 void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT]);
 

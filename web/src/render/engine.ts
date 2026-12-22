@@ -22,6 +22,8 @@ export interface Engine {
 
 export interface EngineEvents {
   onReport?(report: BenchmarkReport): void;
+  /** The scene found a problem but continues, or the problem ended (null). */
+  onProblem?(message: string | null): void;
 }
 
 /** Creates the renderer, starts a scene and runs its frame loop. */
@@ -38,7 +40,11 @@ export async function startEngine(
   });
   await renderer.init();
   const environment = await describeEnvironment(renderer);
-  const scene = await definition.create({ renderer, options });
+  const scene = await definition.create({
+    renderer,
+    options,
+    showProblem: (message) => events.onProblem?.(message),
+  });
 
   const canvas = renderer.domElement;
   container.append(canvas);

@@ -3,6 +3,7 @@
 #include "memory.h"
 
 #include <math.h>
+#include <string.h>
 
 #define REMOVED (-1)
 
@@ -84,6 +85,18 @@ static void mark_edited(geo_simulation *s, geo_kind kind) {
     ++s->revision;
 }
 
+/* Makes room in every part for this many bodies of a kind. */
+static bool reserve(geo_simulation *s, geo_kind kind, int32_t bodies) {
+    if (!reserve_bodies(&s->sets[kind], bodies)) {
+        return false;
+    }
+    if (kind == GEO_SMALL) {
+        return leapfrog_reserve(&s->small, bodies);
+    }
+    /* IAS15 is the last one, because it forgets the trajectory. */
+    return leapfrog_reserve_massive(&s->small, bodies) && ias15_reserve(&s->massive, bodies);
+}
+
 /* ------------------------------------------------------------ simulations */
 
 geo_simulation *geo_create(void) {
@@ -111,6 +124,48 @@ void geo_destroy(geo_simulation *s) {
     leapfrog_free(&s->small);
     free(s->slots);
     free(s);
+}
+
+geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
+    if (!target || !source) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    if (target == source) {
+        return GEO_OK;
+    }
+    update_all_fields(target);
+    for (int32_t k = 0; k < GEO_KIND_COUNT; ++k) {
+        /* In case there is no memory and the target has to start again from its fields. */
+        target->sets[k].edited = true;
+    }
+    if (!reserve_slots(target, source->next_id) ||
+        !reserve(target, GEO_SMALL, source->sets[GEO_SMALL].count) ||
+        !reserve(target, GEO_MASSIVE, source->sets[GEO_MASSIVE].count)) {
+        return GEO_ERROR_OUT_OF_MEMORY;
+    }
+    target->time = source->time;
+    target->revision = source->revision;
+    target->next_id = source->next_id;
+    if (source->slots) {
+        memcpy(target->slots, source->slots, (size_t)source->next_id * sizeof(int32_t));
+    }
+    for (int32_t k = 0; k < GEO_KIND_COUNT; ++k) {
+        body_set *to = &target->sets[k];
+        const body_set *from = &source->sets[k];
+        const size_t count = (size_t)from->count;
+        to->count = from->count;
+        to->outdated = from->outdated;
+        to->edited = from->edited;
+        if (count > 0) {
+            memcpy(to->ids, from->ids, count * sizeof(int32_t));
+            for (int32_t f = 0; f < GEO_FIELD_COUNT; ++f) {
+                memcpy(to->fields[f], from->fields[f], count * sizeof(double));
+            }
+        }
+    }
+    ias15_copy(&target->massive, &source->massive);
+    leapfrog_copy(&target->small, &source->small);
+    return GEO_OK;
 }
 
 void *geo_allocate(int32_t bytes) { return bytes > 0 ? malloc((size_t)bytes) : NULL; }
@@ -159,15 +214,7 @@ int32_t geo_add_many(geo_simulation *s, geo_kind kind, int32_t count, const geo_
         }
     }
     const int32_t total = set->count + count;
-    bool ready = reserve_slots(s, s->next_id + count) && reserve_bodies(set, total);
-    if (kind == GEO_SMALL) {
-        ready = ready && leapfrog_reserve(&s->small, total);
-    } else {
-        /* The last one, because it forgets the trajectory. The bodies start again from here. */
-        ready = ready && leapfrog_reserve_massive(&s->small, total) &&
-                ias15_reserve(&s->massive, total);
-    }
-    if (!ready) {
+    if (!reserve_slots(s, s->next_id + count) || !reserve(s, kind, total)) {
         return GEO_ERROR_OUT_OF_MEMORY;
     }
 
