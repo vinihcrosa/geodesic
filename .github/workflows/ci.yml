@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: C core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Native tests
+        run: npm run test:core
+      - name: Tests with memory and undefined-behavior checks
+        if: success() || failure()
+        run: npm run test:sanitize
+      - name: Format and static analysis
+        if: success() || failure()
+        run: npm run lint:c
+
+  web:
+    name: WebAssembly and web application
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+
+      - name: Restore Emscripten
+        id: emsdk
+        uses: actions/cache@v6
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ runner.os }}-${{ hashFiles('.emscripten-version') }}
+      - name: Install Emscripten
+        if: steps.emsdk.outputs.cache-hit != 'true'
+        run: |
+          version=$(cat .emscripten-version)
+          git clone --depth 1 --branch "$version" https://github.com/emscripten-core/emsdk ~/emsdk
+          ~/emsdk/emsdk install "$version"
+          ~/emsdk/emsdk activate "$version"
+      - run: echo "$HOME/emsdk/upstream/emscripten" >> "$GITHUB_PATH"
+
+      - name: Build the WebAssembly module
+        run: npm run core
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        if: success() || failure()
+        run: npx eslint . && npx prettier --check .
+      - name: Tests
+        if: success() || failure()
+        run: npm run test -w web
+      - name: Production build
+        run: npm run build -w web
