@@ -6,13 +6,13 @@ A gravity simulator for the browser: a living solar system, thousands of asteroi
 
 **[Open the simulator](https://vinihcrosa.github.io/geodesic/)**: nothing to install. It needs a computer with a recent browser.
 
-![Saturn in the opening view](URL1)
+![Saturn in the opening view](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/opening.jpg)
 
 | | |
 |---|---|
-| ![The Earth, with the interface](URL2) | ![Jupiter with the shadow of a moon](URL3) |
-| ![Saturn against the light, with the Sun behind the rings](URL4) | ![The Moon in its last quarter](URL5) |
-| ![The surface and the corona of the Sun](URL6) | ![The black hole prototype](URL7) |
+| ![The Earth, with the interface](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/earth.jpg) | ![Jupiter with the shadow of a moon](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/jupiter.jpg) |
+| ![Saturn against the light, with the Sun behind the rings](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/saturn-backlight.jpg) | ![The Moon in its last quarter](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/moon.jpg) |
+| ![The surface and the corona of the Sun](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/sun.jpg) | ![The black hole prototype](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/black-hole.jpg) |
 
 Every image comes from the application.
 
