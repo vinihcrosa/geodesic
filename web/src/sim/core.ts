@@ -1,5 +1,5 @@
 /** Interface version this application was written for. Must match geodesic.h. */
-const INTERFACE_VERSION = 3;
+const INTERFACE_VERSION = 4;
 
 /** Functions exported by the C core. See core/include/geodesic/geodesic.h. */
 export interface CoreExports {
