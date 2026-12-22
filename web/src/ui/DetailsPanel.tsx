@@ -1,3 +1,4 @@
+import { LESSONS, lessonAddress, type Lesson } from '../universe/lessons';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Estimate, Surface } from '../sim/belt';
 import type { KnownBody } from '../sim/systems';
@@ -97,6 +98,8 @@ export function DetailsPanel({
         <BeltPanel explorer={explorer} mode={mode} onTour={onTour} />
       ) : body ? (
         <BodyDetails key={body.id} explorer={explorer} index={focus} body={body} mode={mode} />
+      ) : explorer.lesson && !explorer.workshop.history.undo ? (
+        <LessonPanel lesson={explorer.lesson} />
       ) : (
         <>
           <h1>The solar system</h1>
@@ -131,6 +134,32 @@ export function DetailsPanel({
         </p>
       )}
     </aside>
+  );
+}
+
+/** What to look at in a small world, and the way to the other ones. */
+function LessonPanel({ lesson }: { lesson: Lesson }) {
+  const next = LESSONS[LESSONS.indexOf(lesson) + 1];
+  return (
+    <>
+      <p className="kind">
+        Gravity, scene {LESSONS.indexOf(lesson) + 1} of {LESSONS.length}
+      </p>
+      <h1>{lesson.name}</h1>
+      {lesson.explanation.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      <p className="actions pair">
+        {next && (
+          <a className="primary" href={lessonAddress(next)}>
+            Next scene
+          </a>
+        )}
+        <a className="primary" href="?scene=system&focus=sun">
+          Solar system
+        </a>
+      </p>
+    </>
   );
 }
 

@@ -107,12 +107,14 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     onProblem: showProblem,
   } as const;
   const world = previous instanceof World ? previous : await World.start(choices);
-  if (previous === null)
+  if (previous === null) {
     world.gravity = new GravityControls(parameters.get('field') ?? lesson?.views);
+  }
   const { bodies, navigator, places, radii } = world;
   /** Place of each body in the lists, which stays the same while the body exists. */
   const slots = bodies.map((_, i) => i);
   const explorer = new Explorer(world);
+  if (lesson && previous === null) explorer.lesson = lesson;
   // The world on screen continues until the other one is complete.
   explorer.replace = async (saved) => {
     const next = await World.start({ ...choices, saved });

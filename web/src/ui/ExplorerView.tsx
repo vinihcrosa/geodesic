@@ -299,29 +299,35 @@ export function ExplorerView({
     explorer.startTour().catch((error: unknown) => console.error(error));
   };
 
+  /** Colors have no meaning without it, so it is also there without the rest of the interface. */
+  const legend = views && (
+    <div className="gravity-corner">
+      Strength of gravity
+      <GravityLegend controls={gravity} />
+    </div>
+  );
   if (title) {
     return (
-      <div className="opening">
-        <h1>Geodesic</h1>
-        <p>
-          The solar system, moved by its own gravity.
-          <br />
-          Every world starts where NASA places it on 1 January 2026.
-        </p>
-        <button type="button" onClick={() => setTitle(false)}>
-          Explore
-        </button>
-      </div>
+      <>
+        <div className="opening">
+          <h1>Geodesic</h1>
+          <p>
+            The solar system, moved by its own gravity.
+            <br />
+            Every world starts where NASA places it on 1 January 2026.
+          </p>
+          <button type="button" onClick={() => setTitle(false)}>
+            Explore
+          </button>
+        </div>
+        {legend}
+      </>
     );
   }
   if (hidden) {
     return (
       <>
-        {views && (
-          <div className="gravity-corner">
-            <GravityLegend controls={gravity} />
-          </div>
-        )}
+        {legend}
         <button type="button" className="show-interface" onClick={() => setHidden(false)}>
           Show the interface (U)
         </button>

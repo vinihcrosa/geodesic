@@ -37,8 +37,12 @@ import { sideOf, stripGeometry, toClip } from './strips';
 /** The volume and the sheet have different sizes, compared with the distance of the camera. */
 const SHAPES = {
   volume: { radius: 1.15, cell: 0.33, rings: 10, points: 121 },
-  sheet: { radius: 1.9, cell: 0.17, rings: 28, points: 161 },
+  sheet: { radius: 1.9, cell: 0.12, rings: 44, points: 181 },
 } as const;
+/** Depth of the sheet, compared with the width of its wells. Deeper ones would look far from their bodies. */
+const DEPTH = 0.55;
+/** Movement of a point that makes it completely bright, compared with the distance of the camera. */
+const PULL = { volume: 0.33, sheet: 0.1 } as const;
 /** Visibility of one of every two lines. */
 const WEAK = 0.42;
 export type GridShape = keyof typeof SHAPES;
@@ -177,7 +181,7 @@ export class FieldGrid {
       const start = regular(column).toVar();
       if (!flat) return deformation.move(this.origin.add(start));
       const point = this.center.add(start).toVar();
-      return point.sub(vec3(0, 0, deformation.sink(point).sub(this.level)));
+      return point.sub(vec3(0, 0, deformation.sink(point).sub(this.level).mul(DEPTH)));
     };
 
     const column = positionGeometry.x;
@@ -210,7 +214,7 @@ export class FieldGrid {
         const lost = flat
           ? this.center.add(start).sub(here).length()
           : this.origin.add(start).sub(here).sub(this.origin.sub(this.center)).length();
-        const pull = smoothstep(0.02, 1.1, lost.div(view.mul(shape.cell))).toVar();
+        const pull = smoothstep(0.02, 1.1, lost.div(view.mul(PULL[kind]))).toVar();
         const apart = here.length().div(view).toVar();
         // The part at the distance of the center stands out, and nothing passes next to the camera.
         const near = smoothstep(0.25, 0.95, apart);

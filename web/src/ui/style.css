@@ -854,6 +854,17 @@ button[aria-pressed='true'] {
   margin-top: 1rem;
 }
 
+.details .actions a.primary {
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  text-align: center;
+}
+
+.gravity-help a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .details .check + p {
   margin-top: 1rem;
 }
@@ -1280,6 +1291,45 @@ button[aria-pressed='true'] {
   border-radius: 999px;
 }
 
+/* The ground of the Earth. */
+.gravity-legend b {
+  position: absolute;
+  top: 0.15rem;
+  width: 2px;
+  height: 0.8rem;
+  border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px rgb(4 6 12 / 85%);
+  translate: -50% 0;
+}
+
+.gravity-help {
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: 23rem;
+  max-height: calc(100vh - 13rem);
+  overflow-y: auto;
+  border-radius: var(--radius);
+  line-height: 1.45;
+}
+
+.gravity-help dl {
+  margin: 0;
+}
+
+.gravity-help dt {
+  font-weight: 600;
+}
+
+.gravity-help dd {
+  margin: 0.1rem 0 0.7rem;
+  color: rgb(255 255 255 / 78%);
+}
+
+.gravity-help p {
+  margin: 0.4rem 0 0;
+}
+
 .gravity-legend span {
   position: absolute;
   bottom: 0;
@@ -1322,6 +1372,9 @@ button[aria-pressed='true'] {
   position: absolute;
   bottom: var(--edge);
   left: 50%;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  text-align: center;
   translate: -50% 0;
 }
 
@@ -1476,7 +1529,8 @@ button[aria-pressed='true'] {
     max-height: calc(100% - 10rem);
   }
 
-  .gravity-settings {
+  .gravity-settings,
+  .gravity-help {
     top: auto;
     bottom: calc(100% + 0.5rem);
   }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SimulationClock } from '../sim/clock';
 import { ENCOUNTERS } from '../universe/encounters';
 import type { Explorer } from '../universe/explorer';
+import { LESSONS, lessonAddress } from '../universe/lessons';
 import { formatDate } from './format';
 import {
   deleteScene,
@@ -38,7 +39,9 @@ export function SceneLibrary({
   onOpened: (name: string) => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState(() => `Solar system, ${formatDate(clock.state.date).date}`);
+  const [name, setName] = useState(
+    () => `${explorer.lesson?.name ?? 'Solar system'}, ${formatDate(clock.state.date).date}`,
+  );
   const [stored, setStored] = useState<readonly StoredScene[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -168,6 +171,19 @@ export function SceneLibrary({
             });
           }}
         />
+      </section>
+      <section aria-label="Understand gravity">
+        <h2>Understand gravity</h2>
+        <ul>
+          {LESSONS.map((lesson) => (
+            <li key={lesson.id}>
+              <a href={lessonAddress(lesson)}>
+                {lesson.name}
+                <small>{lesson.summary}</small>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
       <section aria-label="Ready to watch">
         <h2>Ready to watch</h2>

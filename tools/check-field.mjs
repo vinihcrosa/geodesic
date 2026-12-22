@@ -5,6 +5,7 @@
 //   - the grid has its points where the page calculates them. The tests of the page check that this
 //     calculation never turns the grid inside out;
 //   - the lines end at the body where they start, and never go through another one;
+//   - the scale of colors is on the page with every view, also with the title and without the interface;
 //   - the simulation has the same bits with the views and without them.
 //
 //   npm run check:field
@@ -81,6 +82,41 @@ async function visit(parameters, action) {
   }
 }
 
+/** Colors have no meaning without their scale. */
+async function checkLegend() {
+  const legend = (page) => page.locator('.gravity-legend');
+  await visit('focus=earth', async (page) => {
+    expect('without views, there is no scale of colors', (await legend(page).count()) === 0);
+    await page.keyboard.press('g');
+    await legend(page).waitFor();
+    for (const name of ['Sheet', 'Lines', 'Map']) await page.getByRole('button', { name }).click();
+    await page.getByRole('button', { name: 'Grid' }).click();
+    expect('with views, there is one', await legend(page).isVisible());
+    const address = new URL(page.url()).searchParams.get('field');
+    expect('the address has the views', address === 'sheet,lines,map', address);
+    await page.getByRole('button', { name: 'What does this show?' }).click();
+    const help = await page.locator('.gravity-help').innerText();
+    expect(
+      'the page explains the visible views, and that they are not real space',
+      ['Sheet', 'Lines', 'Map', 'In real space'].every((name) => help.includes(name)) &&
+        !help.includes('Grid\n'),
+    );
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('u');
+    await page.locator('.show-interface').waitFor({ state: 'attached' });
+    expect('without the interface, the scale stays', await legend(page).isVisible());
+  });
+  for (const lesson of ['one', 'two', 'orbit']) {
+    await visit(`lesson=${lesson}`, async (page) => {
+      const text = await page.locator('.details').innerText();
+      expect(
+        `the scene "${lesson}" explains itself and shows the scale`,
+        text.includes('of 3') && (await legend(page).isVisible()),
+      );
+    });
+  }
+}
+
 /** The text of the file with this moment of the scene. */
 async function save(page) {
   await page.keyboard.press('Control+s');
@@ -138,7 +174,7 @@ async function checkSimulation(backend) {
 try {
   // They compare numbers, not times, so they can run together.
   await Promise.all(['webgpu', 'webgl'].map(checkValues));
-  await Promise.all(['webgpu', 'webgl'].map(checkSimulation));
+  await Promise.all([...['webgpu', 'webgl'].map(checkSimulation), checkLegend()]);
 } finally {
   await server.close();
 }
