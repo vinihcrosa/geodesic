@@ -23,7 +23,8 @@
     "lint:c": "node tools/lint-c.mjs",
     "format": "prettier --write . && node tools/lint-c.mjs --fix",
     "screenshot": "node tools/screenshot.mjs",
-    "benchmark": "node tools/benchmark.mjs"
+    "benchmark": "node tools/benchmark.mjs",
+    "check:black-hole": "node tools/check-black-hole.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

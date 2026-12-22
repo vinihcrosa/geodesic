@@ -1,5 +1,25 @@
 // Shared helpers that open the application in the installed Google Chrome, on the real GPU.
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+
+export const root = join(import.meta.dirname, '..');
+
+/** Makes a production build and serves it on a free port. */
+export async function serveBuild() {
+  const build = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8' });
+  if (build.status !== 0) {
+    console.error(build.stdout, build.stderr);
+    process.exit(1);
+  }
+  const server = await preview({
+    root: join(root, 'web'),
+    logLevel: 'silent',
+    preview: { port: 0 },
+  });
+  return { url: server.resolvedUrls.local[0], close: () => server.close() };
+}
 
 /**
  * Opens a page in a separate, temporary Chrome profile.
