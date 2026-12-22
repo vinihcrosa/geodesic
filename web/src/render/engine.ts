@@ -6,7 +6,7 @@ import { PerformanceRecorder } from '../perf/recorder';
 import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
 import type { Explorer } from '../universe/explorer';
-import { AdaptiveResolution } from './adaptive-resolution';
+import { AdaptiveResolution, type ResolutionStep } from './adaptive-resolution';
 import { measureWork } from './frame-work';
 import { withQuality, type Backend, type RunOptions } from './options';
 import { lowerQuality, type Quality, type QualityChoice } from './quality';
@@ -22,6 +22,19 @@ const MAX_DELTA = 0.1;
 const MAX_LOSSES = 3;
 /** The driver needs a moment after a loss, in milliseconds. */
 const RESTART_DELAY = 300;
+
+declare global {
+  interface Window {
+    /** A tool that creates this list before the start receives every frame, see `FrameLog`. */
+    geodesicFrames?: FrameLog[];
+  }
+}
+
+/** For the checks: a frame, the time of the graphics card, or a decision about the resolution. */
+export type FrameLog =
+  | { readonly at: number; readonly interval: number; readonly script: number }
+  | { readonly at: number; readonly work: number }
+  | ({ readonly at: number } & ResolutionStep);
 
 export interface Engine {
   readonly backend: Backend;
@@ -138,6 +151,10 @@ export async function startEngine(
     container.append(canvas);
     if (scene.overlay) container.append(scene.overlay);
     const resolution = options.adaptive ? new AdaptiveResolution() : null;
+    if (resolution && window.geodesicFrames) {
+      const log = window.geodesicFrames;
+      resolution.onStep = (step) => log.push({ at: performance.now(), ...step });
+    }
     const scale = options.resolutionScale;
     const resize = () => {
       renderer.setPixelRatio(window.devicePixelRatio * scale * (resolution?.factor ?? 1));
@@ -263,9 +280,15 @@ export async function startEngine(
   const adapt = (current: Session, interval: number, begin: number) => {
     const { resolution, scene } = current;
     if (!resolution) return;
-    if (resolution.searching) {
+    window.geodesicFrames?.push({
+      at: begin,
+      interval,
+      script: performance.now() - begin,
+    });
+    if (resolution.measuring) {
       measureWork(current.renderer, begin, (milliseconds) => {
         resolution.addWork(milliseconds);
+        window.geodesicFrames?.push({ at: performance.now(), work: milliseconds });
       });
     }
     if (scene.travelling) resolution.touch();

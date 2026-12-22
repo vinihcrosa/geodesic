@@ -373,3 +373,18 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 | Nobody outside the project has read the explanations | That check is part of #97 |
 
 **For the black hole:** the law of the attraction is in two functions, `attract` and `attraction`. The width of a well follows the potential of the surface, which would give a black hole a well of 200 radii or more, so Phase 6 has to choose a limit for it. The grid must not be presented as the spacetime of the black hole either.
+
+## 28. The resolution only follows a graphics card that is really full
+
+**Decision:** the resolution goes down when frames are late *and* the graphics card needed most of that time, or when the card needs more than a frame. One measurement a little over the margin is not enough, and the cost for each pixel is the lowest one that was measured.
+
+**Why:** `check:quality` failed in 2 of 9 runs of Phase 5, once with 2237 of 3024 pixels. The check now records every frame. The recordings show two wrong assumptions of the page:
+
+1. The time of the card was taken as proportional to the pixels. A card with time to spare lowers its clock, so with fewer pixels the time was almost the same. After any reduction, the page calculated from it that the full resolution would never fit.
+2. Late frames were always blamed on the pixels. A delay of 1.2 s that had nothing to do with the card left the image at 1632 of 3024 pixels for ever, in 5 of 5 runs on both graphics interfaces, although the card needed 7 ms of each 16.7 ms.
+
+**What was not the cause:** other work on the computer, by itself. With eight busy processes, and with another page that used the graphics card, the measured time went *down*, because the clock went up.
+
+**Not proved:** that the failure of Phase 5 started with such a delay. In 50 new runs without an artificial delay it did not appear again. The steps from 3024 to 2600 and 2237 pixels are the ones that the first mistake gives.
+
+**Cost:** on browsers that do not tell when the card finished a frame, nothing changes.
