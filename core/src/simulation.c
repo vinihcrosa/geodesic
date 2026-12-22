@@ -221,6 +221,8 @@ geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
     detector_copy(&target->contacts, &source->contacts);
     target->mass_limit = source->mass_limit;
     target->losses = source->losses;
+    memcpy(target->clocks, source->clocks, sizeof target->clocks);
+    target->clock_time = source->clock_time;
     target->report_count = source->report_count;
     memcpy(target->reports, source->reports, (size_t)source->report_count * sizeof(geo_collision));
     return GEO_OK;
@@ -331,7 +333,7 @@ geo_status geo_begin(geo_simulation *s, double time, int32_t next_id, const geo_
         s->slots[id] = REMOVED;
     }
     s->next_id = next_id;
-    s->time = time;
+    s->time = s->clock_time = time;
     s->losses = *losses;
     /* The integrators have to start at this time, also without bodies. */
     s->sets[GEO_SMALL].edited = true;

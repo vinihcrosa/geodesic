@@ -52,6 +52,8 @@ struct geo_simulation {
     geo_fragment_limits fragments;
     piece *pieces; /* room for the ones of an impact */
     geo_losses losses;
+    geo_clock clocks[GEO_MAX_CLOCKS];
+    double clock_time; /* the clocks are right until this moment */
 };
 
 /* Finds the place of a body from its identifier. */

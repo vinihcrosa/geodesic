@@ -31,7 +31,7 @@ def constants_between(near, far):
 
 
 def orbit(near, far):
-    """Advance of the pericenter and time between two of them."""
+    """Advance of the pericenter, and time between two of them for both clocks."""
     energy, momentum, (u1, u2, u3) = constants_between(near, far)
     modulus = (u2 - u1) / (u3 - u1)
     advance = 4 * ellipk(modulus) / sqrt(u3 - u1) - 2 * pi
@@ -41,7 +41,12 @@ def orbit(near, far):
         u = u1 + (u2 - u1) * mp.sin(x) ** 2
         return 2 * energy / (momentum * u**2 * (1 - u) * sqrt(u3 - u))
 
-    return energy, momentum, advance, 2 * quad(time_by_angle, [0, pi / 4, pi / 2])
+    def own_time_by_angle(x):
+        u = u1 + (u2 - u1) * mp.sin(x) ** 2
+        return 2 / (momentum * u**2 * sqrt(u3 - u))
+
+    ends = [0, pi / 4, pi / 2]
+    return energy, momentum, advance, 2 * quad(time_by_angle, ends), 2 * quad(own_time_by_angle, ends)
 
 
 TERMS = 30
@@ -119,7 +124,7 @@ def main():
         "# Calculated by tools/reference/geodesic_reference.py. Lengths in horizon radii, times in",
         "# horizon radii divided by the speed of light, energy in m c^2, momentum in m c rs.",
         "# orbit: closest and farthest distance, energy, momentum, advance of the pericenter in",
-        "# radians, time between pericenters",
+        "# radians, time between pericenters, and the same for a clock on the body",
         "# path: name, energy, momentum, distance at the start, 1 if it approaches",
         "# point: angle in radians, distance, time",
     ]
