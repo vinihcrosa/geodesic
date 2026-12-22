@@ -4,7 +4,9 @@
 
 A gravity simulator for the browser: a living solar system, thousands of asteroids, collisions, and a black hole that really bends light.
 
-> **Status: [Phase 0](docs/roadmap.md), risk prototypes.** The application is not useful yet: this phase tests the riskiest parts before the real product is built.
+> **Status: [Phase 0](docs/roadmap.md) is complete.** Two prototypes run at 60 FPS: a black hole that bends light and 10,000 simulated asteroids. The real product starts with Phase 1, the physics core.
+
+![The black hole prototype, seen almost from the side of its disk](https://raw.githubusercontent.com/vinihcrosa/geodesic/4af505f90dc4edd7858e36bc9b6728f080e4e0c3/pr-70/edge.png)
 
 In general relativity, a *geodesic* is the path that light and free-falling bodies follow through curved spacetime. This project is about making those paths visible.
 

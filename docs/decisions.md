@@ -59,3 +59,32 @@ Main technical decisions, with their reasons and costs. A changed decision keeps
 **Why:** at real scale, planets are almost invisible and the asteroid belt looks empty.
 
 **Cost:** enlarged bodies collide more often than they would in reality. The interface states which mode is active.
+
+## 7. Results of Phase 0
+
+**Decision:** keep the plan. The prototypes confirm decisions 1, 2 and 5 within the limits below, and the leapfrog part of decision 3. IAS15 and decisions 4 and 6 were not tested in this phase.
+
+Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
+
+| Budget | Limit | 10,000 asteroids | Black hole |
+|---|---|---|---|
+| Frame | 16.6 ms, 60 FPS | 60.0 FPS | 59.9–60.0 FPS |
+| Main thread | 4 ms | 1.8–2.0 ms | 1.1–1.2 ms |
+| GPU | 12 ms | 7.5–9.6 ms | 6.8–7.7 ms |
+| Physics | 8 ms | 1.2–1.5 ms (p99 3.5 ms) | Not used |
+
+| Risk | Result |
+|---|---|
+| Physics of 10,000 bodies in the browser | Low. The budget allows 40 steps for each frame, or 20,000 bodies |
+| Black hole with precomputed tables | Low. Full resolution, with a shadow error below 0.01%. Direct ray integration was not needed and was not evaluated |
+| TSL for complex shaders | Low. One source gives the same image on WebGPU and WebGL 2 |
+| WebGL 2 fallback | Medium. Both prototypes reach 60 FPS, but the GPU takes 13–16 ms, above the budget. Issue #71 follows this |
+| Black hole and asteroids together | Open, until Phase 7. Without a frame limit, the prototypes take 6.5–6.8 ms and 3.9 ms of GPU time, so their sum is close to the budget. At 60% resolution the black hole takes 2.8 ms, which is the main reserve |
+| Bodies seen near the black hole | Open, until Phase 7. The prototype bends only the sky and the disk |
+| Synchronizing two integrators | Open, until Phase 1. The prototype moves both groups with leapfrog and the same step, without IAS15 |
+
+**Code that stays:** build, tests, continuous integration and measurement; the worker, buffers and interpolation in `web/src/sim`; light tables, shader and its check in `web/src/render/black-hole`; the sky.
+
+**Code that will be replaced:** `core/src/belt.c` and its interface, by the core of Phase 1; random belt and stars, by real catalogs; asteroid shapes calculated in the browser, by Blender models; the scene pages, by the main interface. Both prototypes stay available until their replacement exists.
+
+**Cost:** the GPU timer depends on the clock of the graphics card, so budgets must be checked both with and without a frame limit.
