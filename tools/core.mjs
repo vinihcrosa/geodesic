@@ -45,9 +45,9 @@ if (command === 'wasm') {
     copyFileSync(join(build, name), join(output, name));
   }
 } else if (command === 'test' && ['native', 'sanitize', 'accuracy'].includes(preset)) {
-  const build = preset === 'sanitize' ? 'sanitize' : 'native';
-  run('cmake', ['--preset', build]);
-  run('cmake', ['--build', '--preset', build]);
+  // Each preset has its own build folder, so that they can run at the same time.
+  run('cmake', ['--preset', preset]);
+  run('cmake', ['--build', '--preset', preset]);
   run('ctest', ['--preset', preset]);
 } else {
   console.error('Usage: node tools/core.mjs wasm | test native | test sanitize | test accuracy');

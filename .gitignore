@@ -5,6 +5,7 @@ dist/
 *.o
 *.wasm
 *.tsbuildinfo
+__pycache__/
 
 # Tests and reports
 coverage/

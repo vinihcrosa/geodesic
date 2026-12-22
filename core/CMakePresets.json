@@ -10,6 +10,11 @@
       }
     },
     {
+      "name": "accuracy",
+      "inherits": "native",
+      "binaryDir": "${sourceDir}/build/accuracy"
+    },
+    {
       "name": "sanitize",
       "binaryDir": "${sourceDir}/build/sanitize",
       "cacheVariables": {
@@ -23,6 +28,10 @@
     {
       "name": "native",
       "configurePreset": "native"
+    },
+    {
+      "name": "accuracy",
+      "configurePreset": "accuracy"
     },
     {
       "name": "sanitize",
@@ -52,7 +61,7 @@
     },
     {
       "name": "accuracy",
-      "configurePreset": "native",
+      "configurePreset": "accuracy",
       "output": {
         "verbosity": "verbose"
       },
