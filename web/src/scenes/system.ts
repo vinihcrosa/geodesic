@@ -29,6 +29,7 @@ import { LARGEST_BELT } from '../sim/belt';
 import { describeGroup, traceOrbit } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import type { Blast } from '../universe/aftermath';
+import { RIPPLE_LENGTH } from '../universe/captures';
 import { ENCOUNTERS, arrange } from '../universe/encounters';
 import { GravityControls } from '../universe/gravity-controls';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
@@ -71,6 +72,8 @@ const SMALLEST_CLICK = 1;
 /** Lines of the path of a new body, with its marks. */
 const MOST_LAUNCH_LINES = 2400;
 const PATH_COLOR: Triple = [0.36, 0.56, 1.1];
+/** The path of something that no orbit can hold: it is inside the last stable one. */
+const FALLING_COLOR: Triple = [1.5, 0.5, 0.2];
 const IMPACT_COLOR: Triple = [1.3, 0.3, 0.12];
 const ARROW_COLOR: Triple = [0.9, 0.92, 1];
 /** Smallest radius of a mark, and length of the head of the arrow, in pixels. */
@@ -784,11 +787,31 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (body.kind !== 'black-hole' || !mark?.inFront || mark.size <= SMALLEST_RADIUS) return;
       const { pole: normal } = body.rotation;
       holeMarks.add(place(i), radii[i] ?? 0, mark.size, normal, axes, !explorer.clean);
+      const id = world.roster.ids[i];
+      for (const { capture, age } of world.captures.ripples) {
+        if (capture.hole !== id) continue;
+        holeMarks.addRipple(place(i), radii[i] ?? 0, axes, age / RIPPLE_LENGTH, motion.matches);
+      }
     });
     holeMarks.finish();
   };
 
-  const drawOrbits = () => {
+  /** The paths of what a black hole captured stay for some seconds. */
+  const endPaths = (seconds: number) => {
+    for (const { capture, age } of world.captures.ripples) {
+      if (age > 0 || capture.body === '') continue;
+      const hole = world.roster.find(capture.hole);
+      if (hole >= 0) recentPaths.end(capture.body, capture.direction, bodies[hole]?.radius ?? 0);
+    }
+    recentPaths.linger(seconds, (id) => {
+      const i = world.roster.slotOf(id);
+      return i < 0
+        ? null
+        : { place: place(i), spread: (distance) => world.scale.spreadAround(i, distance) };
+    });
+  };
+
+  const drawOrbits = (seconds: number) => {
     orbits.begin();
     recentPaths.begin();
     // Next to a body, the lines would only cross the view.
@@ -813,9 +836,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
             center: center.id,
             place: [x, y, z],
             position,
-            color: colors[i] ?? [1, 1, 1],
+            color:
+              Math.hypot(...position) < 3 * center.radius
+                ? FALLING_COLOR
+                : (colors[i] ?? [1, 1, 1]),
             opacity: explorer.clean ? 0 : 0.75 * mark.visibility,
-            spread: (distance) => world.scale.spread(i, distance),
+            spread: (distance) => world.scale.spreadFrom(parent, i, distance),
           });
           return;
         }
@@ -832,7 +858,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         orbit,
         ORBIT_SEGMENTS,
         (rx, ry, rz, turn) => {
-          const factor = world.scale.spread(i, Math.sqrt(rx * rx + ry * ry + rz * rz));
+          const factor = world.scale.spreadFrom(parent, i, Math.sqrt(rx * rx + ry * ry + rz * rz));
           // Brighter behind the body, which shows the direction of the motion.
           const trail = turn > 0 ? 0.25 : 0.25 + 0.75 * (1 + turn / Math.PI) ** 2;
           const nextX = x + rx * factor;
@@ -851,6 +877,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       );
     });
     orbits.finish();
+    endPaths(explorer.clean ? Infinity : seconds);
     recentPaths.finish();
   };
 
@@ -896,10 +923,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const { points, impact } = path;
       const color = impact ? IMPACT_COLOR : PATH_COLOR;
       const end = points[points.length - 4] || 1;
-      const ofMoon = world.scale.planets[slot] === reference;
+      const spreads =
+        world.scale.planets[slot] === reference || bodies[reference]?.kind === 'black-hole';
       /** A place relative to the reference, where it is drawn. */
       const locate = (px: number, py: number, pz: number): Triple => {
-        const factor = ofMoon ? world.scale.spreadAround(reference, Math.hypot(px, py, pz)) : 1;
+        const factor = spreads ? world.scale.spreadAround(reference, Math.hypot(px, py, pz)) : 1;
         return [x + px * factor, y + py * factor, z + pz * factor];
       };
       let last: Triple | null = null;
@@ -943,12 +971,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const nameOf = (body: number) => bodies[slots[body] ?? -1]?.name ?? '';
       const when = (time: number) => `in ${formatDuration(time)}`;
       if (impact) {
-        const { body, time } = impact;
+        const { body, time, captured } = impact;
         mark(
           locate(...impact.place),
           visible(body),
           IMPACT_COLOR,
-          `Hits ${nameOf(body)} ${when(time)}`,
+          `${captured ? 'Falls into' : 'Hits'} ${nameOf(body)} ${when(time)}`,
         );
       } else if (path.closest[closest]) {
         const pass = path.closest[closest];
@@ -1213,7 +1241,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       drawHoles();
       drawRocks();
       drawBelt(frame.delta);
-      drawOrbits();
+      drawOrbits(frame.delta);
       drawLaunch();
       drawGravity(frame.delta);
       drawLabels();

@@ -52,6 +52,7 @@ void detector_free(detector *d) { free(d->storage); }
 void detector_copy(detector *target, const detector *source) {
     target->overlapping = source->overlapping;
     target->count = source->count;
+    target->incomplete = source->incomplete;
     memcpy(target->found, source->found, (size_t)source->count * sizeof(contact));
 }
 
@@ -64,11 +65,41 @@ void detector_forget(detector *d, bool massive_too) {
         }
     }
     d->count = kept;
+    d->incomplete = false;
+}
+
+void detector_remove_small(detector *d, int32_t removed, int32_t last) {
+    int32_t kept = 0;
+    for (int32_t i = 0; i < d->count; ++i) {
+        contact c = d->found[i];
+        bool stays = true;
+        for (int32_t k = 0; k < 2; ++k) {
+            if (c.bodies[k].kind == GEO_SMALL) {
+                stays = stays && c.bodies[k].index != removed;
+                c.bodies[k].index = c.bodies[k].index == last ? removed : c.bodies[k].index;
+            }
+        }
+        if (stays) {
+            d->found[kept++] = c;
+        }
+    }
+    d->count = kept;
+}
+
+void detector_forget_massive(detector *d) {
+    int32_t kept = 0;
+    for (int32_t i = 0; i < d->count; ++i) {
+        if (d->found[i].bodies[1].kind == GEO_SMALL) {
+            d->found[kept++] = d->found[i];
+        }
+    }
+    d->count = kept;
 }
 
 /* Keeps the list in the order of time. Contacts at the same time keep the order of discovery. */
 static void add_contact(detector *d, const contact *new) {
     int32_t at = d->count;
+    d->incomplete = d->incomplete || d->count == CONTACTS;
     while (at > 0 && d->found[at - 1].time > new->time) {
         --at;
     }
@@ -131,9 +162,35 @@ static bool use_real_radii(const geo_simulation *s, body_place a, body_place b) 
            q->center == first->ids[a.index] || family_of(s, a) == family_of(s, b);
 }
 
+static bool is_hole(const body_set *set, int32_t index) {
+    return set->matter[index].material == GEO_BLACK_HOLE && set->fields[GEO_MASS][index] > 0.0;
+}
+
+/*
+ * A black hole captures what comes slightly outside its horizon, or what touches it with its real
+ * surface, however large both look.
+ */
+static double capture_distance(const body_set *first, int32_t i, const body_set *second,
+                               int32_t j) {
+    const double a = first->fields[GEO_RADIUS][i];
+    const double b = second->fields[GEO_RADIUS][j];
+    if (is_hole(first, i) && is_hole(second, j)) {
+        return HOLE_CAPTURE * (a + b);
+    }
+    return is_hole(first, i) ? fmax(HOLE_CAPTURE * a, b) : fmax(HOLE_CAPTURE * b, a);
+}
+
+static bool is_capture(const geo_simulation *s, body_place a, body_place b) {
+    return is_hole(&s->sets[a.kind], a.index) || is_hole(&s->sets[b.kind], b.index);
+}
+
 static touch_distance touching(const geo_simulation *s, body_place a, body_place b) {
     const body_set *first = &s->sets[a.kind];
     const body_set *second = &s->sets[b.kind];
+    if (is_capture(s, a, b)) {
+        const double distance = capture_distance(first, a.index, second, b.index);
+        return (touch_distance){distance, distance};
+    }
     const double solid = first->fields[GEO_RADIUS][a.index] + second->fields[GEO_RADIUS][b.index];
     if (use_real_radii(s, a, b)) {
         return (touch_distance){solid, solid};
@@ -336,6 +393,8 @@ static bool find_contact(const geo_simulation *s, body_place first, body_place s
     double time = t0;
     relative_motion m = motion_at(&a, &b, time);
     double limit = touch.seen;
+    /* Nothing leaves a black hole, so there it does not matter how a body moves. */
+    const bool captures = is_capture(s, first, second);
     while (time < t1) {
         const double margin = tolerance(touch.seen, speed_of(&m), time);
         if (m.distance < touch.seen - margin) {
@@ -343,7 +402,7 @@ static bool find_contact(const geo_simulation *s, body_place first, body_place s
         } else if (m.distance > touch.seen) {
             limit = touch.seen;
         }
-        if (s->contacts.overlapping && m.distance <= limit && m.approach < 0.0) {
+        if (s->contacts.overlapping && m.distance <= limit && (captures || m.approach < 0.0)) {
             *found = time;
             return true;
         }
@@ -413,12 +472,13 @@ void detect_massive(geo_simulation *s) {
     const double *start = ias15_step_start(massive, step);
     const double t1 = ias15_time(massive);
     const double t0 = massive->segments[(massive->first_segment + step) % IAS15_HISTORY].start.high;
-    const double *size = s->sets[GEO_MASSIVE].contact;
     for (int32_t i = 0; i < n; ++i) {
         for (int32_t j = i + 1; j < n; ++j) {
+            const body_place a = {GEO_MASSIVE, i};
+            const body_place b = {GEO_MASSIVE, j};
             if (can_touch(n, i, j, start, start + 3 * n, massive->x, massive->v, t1 - t0,
-                          size[i] + size[j])) {
-                examine(s, (body_place){GEO_MASSIVE, i}, (body_place){GEO_MASSIVE, j}, t0, t1);
+                          touching(s, a, b).seen)) {
+                examine(s, a, b, t0, t1);
             }
         }
     }

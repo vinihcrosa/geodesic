@@ -430,3 +430,17 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternative rejected:** to correct the speed of each body with its own energy. Two bodies would then have different clocks, and could not meet or collide at one moment.
 
 **Consequence for the scenes:** a path around a black hole is drawn from where the body really was, for eight turns, and not as an ellipse calculated from its speed.
+
+## 32. A black hole captures with its real size, and the image moves around it
+
+**Decision:** in both scales, a black hole captures a body at 1.01 times its real horizon. When the hole is drawn larger than it is, everything next to it is drawn farther away in the same proportion.
+
+**Why:**
+
+- Other bodies collide with the size that they have on screen (decision 19). A black hole of 10 Suns has a radius of 30 km and is drawn with 4.5 million km. Capturing at that size would swallow everything that comes within 150,000 horizon radii, where the real orbits are those of Newton. No precession, no last stable orbit and no disruption could exist in this scale.
+- With the real size and nothing else, bodies would go into the black sphere on screen and come out again.
+- Moons already have this problem and this solution: their distance to an enlarged planet is spread out. The same law around a hole keeps the horizon, the marks and the orbits in proportion.
+
+**Alternative rejected:** to draw the hole with its real size. From any distance where the rest is visible, it would be less than a pixel.
+
+**Cost:** something that passes within 1 AU of a small hole is drawn up to a fraction of an AU away from its real place. Around a hole of 4.3 million Suns or more, everything is real.

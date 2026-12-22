@@ -594,6 +594,25 @@ void leapfrog_start(leapfrog *s, double time, int32_t count, double *const field
     }
 }
 
+void leapfrog_remove(leapfrog *s, int32_t body) {
+    const int32_t last = s->count - 1;
+    if (s->place[body] >= 0) {
+        s->refined[s->place[body]] = -1;
+    }
+    if (body != last) {
+        for (int32_t f = 0; f < LEAPFROG_VALUES; ++f) {
+            s->from[f][body] = s->from[f][last];
+            s->to[f][body] = s->to[f][last];
+        }
+        s->near[body] = s->near[last];
+        s->place[body] = s->place[last];
+        if (s->place[body] >= 0) {
+            s->refined[s->place[body]] = body;
+        }
+    }
+    s->count = last;
+}
+
 /* ------------------------------------------------------------- trajectory */
 
 /* Curve of fifth degree with the position, velocity and acceleration of both ends of a step. */
@@ -678,6 +697,9 @@ void leapfrog_evaluate(const leapfrog *s, double time, double *const fields[GEO_
     /* A single curve would miss what happened during a close encounter. */
     for (int32_t k = 0; k < s->refined_count; ++k) {
         const int32_t body = s->refined[k];
+        if (body < 0) {
+            continue;
+        }
         int32_t low = 0;
         int32_t high = s->first[k + 1] - s->first[k] - 1;
         while (low < high) {

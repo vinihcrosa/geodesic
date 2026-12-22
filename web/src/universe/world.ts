@@ -29,6 +29,7 @@ import {
 import type { SavedGroup } from '../sim/snapshot';
 import type { TimedState, TimelineView } from '../sim/timeline';
 import { Aftermath, type Impact } from './aftermath';
+import { Captures } from './captures';
 import { asteroidMatter, densityOf, materialOf, matterOf } from './matter';
 import { GUESTS, NOBODY, Roster, type Fragment, type Member, type Registry } from './roster';
 import { Rotation } from './rotation';
@@ -186,6 +187,8 @@ export class World {
   collisions: readonly Collision[] = [];
   /** Light, dust and heat that impacts leave on screen. */
   readonly aftermath = new Aftermath();
+  /** What fell into the black holes. */
+  readonly captures = new Captures();
   /** Impacts that `aftermath` does not know yet. */
   private readonly fresh: Impact[] = [];
   /** The heaviest body, in the center of the system. */
@@ -400,6 +403,7 @@ export class World {
     const { timeline } = this.simulation;
     this.collisions = timeline.collisions;
     const view = timeline.view();
+    this.captures.advance(seconds, timeline.time);
     if (view) this.show(view, seconds);
     this.rotation.update(this.simulation.timeline.time, seconds, this.positions);
     this.recordImpacts(seconds);
@@ -443,6 +447,7 @@ export class World {
     interpolatePositions(view, 'massive', this.massive);
     interpolatePositions(view, 'small', this.small);
     this.distributeAll(bodies.massive.count);
+    if (this.scale.hasLargeHoles) this.clearBelt();
     this.placeBodies();
     for (const slot of moved) {
       for (let k = 3 * slot; k < 3 * slot + 3; k += 1) {
@@ -461,6 +466,13 @@ export class World {
     this.frames += 1;
     if (changed || this.frames % PARENT_REFRESH === 1) this.updateParents(view.to);
     this.resizeSimulation();
+  }
+
+  /** The asteroids of the belt that pass next to an enlarged black hole. */
+  private clearBelt(): void {
+    for (let i = 0; i < this.belt.count; i += 1) {
+      this.scale.clear(this.positions, this.beltPositions, i);
+    }
   }
 
   /** Calculates the places on screen from the positions. */
@@ -484,7 +496,10 @@ export class World {
     const belt = { positions: rockPositions, places: rockPositions };
     for (const { rock, center } of roster.fragments.values()) {
       const own = rock - firstFragment;
-      if (center.slot >= 0) {
+      if (center.slot < 0 && center.rock < 0) scale.clear(positions, target, own);
+      else if (roster.bodies[center.slot]?.kind === 'black-hole') {
+        scale.clear(positions, target, own);
+      } else if (center.slot >= 0) {
         const radii = [scale.real[center.slot] ?? 0, this.radii[center.slot] ?? 0] as const;
         placeAround({ index: center.slot, ...listed }, radii, own, fragments, target);
       } else if (center.rock >= 0) {
@@ -540,7 +555,8 @@ export class World {
       const seen = ids.map((id, i) =>
         seenRadius(roster.lawOf(id), radii[i] ?? 0, this.scale.mode),
       ) as unknown as readonly [number, number];
-      this.fresh.push({ collision, seen });
+      if (outcome === 'captured') this.recordCapture(collision);
+      else this.fresh.push({ collision, seen });
       if (pieces > 0) {
         const law = roster.lawOf(ids[source]);
         roster.announce(firstPiece, pieces, fragmentLaw(law, radii[source]));
@@ -564,6 +580,21 @@ export class World {
     });
     this.measure();
     return [...moved].filter((slot) => slot >= 0 && ids[slot] === roster.ids[slot]);
+  }
+
+  private recordCapture({ ids, time, masses, position, normal }: Collision): void {
+    const { roster } = this;
+    const slot = roster.find(ids[1]);
+    const body = roster.bodies[slot];
+    this.captures.add({
+      hole: ids[0],
+      body: body?.id ?? '',
+      name: body?.name ?? '',
+      mass: masses[1],
+      time: Math.min(time, this.simulation.timeline.time),
+      direction: normal,
+      position,
+    });
   }
 
   /** The camera stays with a body that absorbed the one in the center, or goes to the system. */
@@ -602,6 +633,7 @@ export class World {
       if (body.kind === 'star') stars.push({ slot, luminosity: luminosityOf(body) });
     });
     this.stars = stars;
+    scale.findHoles(roster.bodies);
     for (let i = 0; i < this.rockRadii.length; i += 1) {
       const radius = roster.rockRadii[i] ?? 0;
       this.rockRadii[i] = radius > 0 ? seenRadius(ASTEROID_LAW, radius, mode) : 0;

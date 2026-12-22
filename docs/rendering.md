@@ -310,6 +310,10 @@ A dark sphere with the size of the horizon and a line on its edge, and three cir
 
 In cinematic scale, a black hole with less than 4.3 million solar masses is enlarged: its visible radius grows with the mass to the power of 0.08, from 0.027 AU for 2.5 Suns to 0.085 AU. From there, it has its real size in both scales.
 
+An enlarged hole also moves what is drawn around it, with the law of the moons: up to three horizon radii, the image is an enlarged copy of the real one, so the circles, the orbits and the bodies agree, and a body disappears exactly when it touches the horizon on screen. Farther away the distances are compressed, and everything is in its real place again after some AU. The order of the distances never changes. `holeFactor` in `web/src/universe/scale.ts` calculates it, and the user who places a body in the image uses its inverse.
+
+What falls inside the last stable orbit has an orange path, which stays for nine seconds after the capture (`recent-paths.ts`). A circle leaves the edge of the hole at the moment of a capture. With reduced motion, it only fades.
+
 ## Technical view
 
 `web/src/render/technical/` draws bodies as spheres and points, and orbits and trails as lines with a width in pixels.

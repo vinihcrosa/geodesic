@@ -7,7 +7,7 @@ import { Ribbons, type ScreenUniforms } from './ribbons';
 const LENGTH = 1520;
 const SPACING = Math.PI / 90;
 /** Paths that can be drawn at the same time. */
-const PATHS = 6;
+const PATHS = 8;
 
 /** What the drawing of a path needs in each frame. */
 export interface RecentPath {
@@ -24,13 +24,26 @@ export interface RecentPath {
   readonly spread: (distance: number) => number;
 }
 
+/** A path, and how its body was drawn the last time. */
+interface Path {
+  readonly center: string;
+  readonly trail: Trail;
+  color: Triple;
+  opacity: number;
+  /** Seconds since the body disappeared, or null while it exists. */
+  gone: number | null;
+}
+
+/** Seconds that the path of a body stays after a black hole captured it. */
+const LINGER = 9;
+
 /**
  * The way that bodies really went around a black hole, for several turns. Their orbits are not
  * ellipses, so there is no curve that could be drawn from their speed alone.
  */
 export class RecentPaths {
   private readonly ribbons: Ribbons;
-  private readonly trails = new Map<string, { readonly center: string; readonly trail: Trail }>();
+  private readonly trails = new Map<string, Path>();
   private readonly used = new Set<string>();
 
   constructor(screen: ScreenUniforms) {
@@ -51,18 +64,56 @@ export class RecentPaths {
     this.used.add(id);
     let path = this.trails.get(id);
     if (path?.center !== center) {
-      path = { center, trail: new Trail(LENGTH, SPACING) };
+      path = { center, trail: new Trail(LENGTH, SPACING), color, opacity, gone: null };
       this.trails.set(id, path);
     }
     const { trail } = path;
+    path.color = color;
+    path.opacity = opacity;
+    path.gone = null;
     trail.update(...position);
-    if (opacity <= 0) return;
+    if (opacity > 0) this.draw(trail, place, color, opacity, spread, position);
+  }
+
+  /** The body disappeared at the edge of its hole, in this direction from the center. */
+  end(id: string, direction: Triple, radius: number): void {
+    const path = this.trails.get(id);
+    if (!path || path.gone !== null) return;
+    path.trail.update(radius * direction[0], radius * direction[1], radius * direction[2]);
+    path.gone = 0;
+  }
+
+  /** Draws the paths of the bodies that disappeared, weaker each time. `find` locates a center. */
+  linger(
+    seconds: number,
+    find: (center: string) => Pick<RecentPath, 'place' | 'spread'> | null,
+  ): void {
+    for (const [id, path] of this.trails) {
+      if (this.used.has(id) || path.gone === null) continue;
+      path.gone += seconds;
+      const center = path.gone < LINGER ? find(path.center) : null;
+      if (!center) continue;
+      this.used.add(id);
+      const opacity = path.opacity * (1 - path.gone / LINGER);
+      if (opacity > 0) this.draw(path.trail, center.place, path.color, opacity, center.spread);
+    }
+  }
+
+  private draw(
+    trail: Trail,
+    place: Triple,
+    color: Triple,
+    opacity: number,
+    spread: RecentPath['spread'],
+    position?: Triple,
+  ): void {
     const [x, y, z] = place;
     let last: Triple | null = null;
     let faded = 0;
-    for (let i = 0; i <= trail.count; i += 1) {
+    const count = position ? trail.count : trail.count - 1;
+    for (let i = 0; i <= count; i += 1) {
       const point =
-        i === trail.count
+        position && i === trail.count
           ? position
           : ([trail.get(i, 0), trail.get(i, 1), trail.get(i, 2)] as const);
       const factor = spread(Math.hypot(...point));

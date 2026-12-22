@@ -62,7 +62,15 @@ export const WARNINGS = ['comparable-holes', 'heavy-companion', 'too-fast'] as c
 export type Warning = (typeof WARNINGS)[number];
 
 /** Results of an impact, in the order of `geo_outcome` in the core. */
-export const OUTCOMES = ['passed', 'merged', 'bounced', 'grazed', 'eroded', 'shattered'] as const;
+export const OUTCOMES = [
+  'passed',
+  'merged',
+  'bounced',
+  'grazed',
+  'eroded',
+  'shattered',
+  'captured',
+] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 /** An impact between two bodies, with their values before it. The first one stays. */
@@ -184,6 +192,8 @@ export interface PathImpact {
   readonly time: number;
   /** When the real surfaces touch, in AU per day. */
   readonly speed: number;
+  /** The other body is a black hole, and this one disappears in it. */
+  readonly captured: boolean;
   /** Where the surfaces touch, and the center of the other body. */
   readonly position: Triple;
   readonly place: Triple;

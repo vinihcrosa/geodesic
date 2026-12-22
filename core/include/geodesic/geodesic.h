@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 14
+#define GEO_INTERFACE_VERSION 15
 
 /* ---------------------------------------------------- units and constants */
 
@@ -198,11 +198,14 @@ typedef enum {
     GEO_ERODED = 4,
     /* The same, with less than half of the mass of both. */
     GEO_SHATTERED = 5,
+    /* The second body fell into a black hole, which receives its mass, momentum and rotation. */
+    GEO_CAPTURED = 6,
 } geo_outcome;
 
 /*
  * Two bodies that started to touch. The first one is massive if one of them is or, if the outcome
- * is known, it is the heavier one, which always stays. Every value is from the moment before.
+ * is known, it is the heavier one, which always stays. A black hole goes before any other body.
+ * Every value is from the moment before.
  */
 typedef struct {
     double time;

@@ -1,5 +1,5 @@
 import { horizonRadius } from '../sim/core';
-import type { BodyTraits, Origin } from '../sim/messages';
+import type { BodyTraits, Origin, Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 
 /**
@@ -138,6 +138,30 @@ export function spreadFactor(distance: number, real: number, seen: number): numb
 }
 
 /**
+ * The same around a black hole, for everything and not only for what belongs to it. Up to three radii
+ * of the horizon the image is a larger copy of the real one, so a body disappears when it touches
+ * the horizon on screen. A hole with its real size changes nothing around it.
+ */
+export function holeFactor(distance: number, real: number, seen: number): number {
+  if (!(distance > 0) || !(real > 0) || seen <= real) return 1;
+  const near = spreadDistance(distance / real) * seen;
+  const beyond = Math.max(distance - FAR * real, 0);
+  const back = Math.max(RETURN, FAR_SEEN * seen);
+  return Math.max((near / (1 + (beyond / back) ** 2) + beyond) / distance, 1);
+}
+
+/** The real distance to a black hole that is drawn at some visible one. */
+export function gatherToHole(shown: number, real: number, seen: number): number {
+  let [low, high] = [0, shown];
+  for (let i = 0; i < 60; i += 1) {
+    const middle = 0.5 * (low + high);
+    if (middle * holeFactor(middle, real, seen) < shown) low = middle;
+    else high = middle;
+  }
+  return high;
+}
+
+/**
  * Writes the visible place of something that belongs to another body: `index` is its place in its own
  * arrays. `radii` are the real and the visible one of the body in the center.
  */
@@ -179,6 +203,9 @@ export class Scale {
   readonly real: Float64Array;
   /** Index of the planet of each moon, or -1. */
   readonly planets: Int32Array;
+  /** Places of the black holes that are drawn larger than they are. */
+  private holes: readonly number[] = [];
+  private readonly isHole: Uint8Array;
 
   constructor(bodies: readonly KnownBody[], mode: ScaleMode) {
     this.mode = mode;
@@ -192,6 +219,19 @@ export class Scale {
         kind === 'moon' ? bodies.findIndex(({ id }) => id === parent) : -1,
       ),
     );
+    this.isHole = new Uint8Array(bodies.length);
+    this.findHoles(bodies);
+  }
+
+  /** Follows which bodies are black holes, after their radii changed. */
+  findHoles(bodies: readonly KnownBody[]): void {
+    this.isHole.fill(0);
+    bodies.forEach(({ id, kind }, i) => {
+      if (id !== '' && kind === 'black-hole') this.isHole[i] = 1;
+    });
+    this.holes = bodies.flatMap((_, i) =>
+      this.isHole[i] && (this.radii[i] ?? 0) > (this.real[i] ?? 0) ? [i] : [],
+    );
   }
 
   /**
@@ -203,9 +243,17 @@ export class Scale {
     return planet < 0 ? 1 : this.spreadAround(planet, distance);
   }
 
-  /** The same for any moon of a planet, at some distance from it. */
+  /** The same for a body that moves around another one, which can be a black hole. */
+  spreadFrom(center: number, index: number, distance: number): number {
+    return this.isHole[center] ? this.spreadAround(center, distance) : this.spread(index, distance);
+  }
+
+  /** The same for any moon of a planet, or for anything next to a black hole. */
   spreadAround(planet: number, distance: number): number {
     if (this.mode === 'real') return 1;
+    if (this.isHole[planet]) {
+      return holeFactor(distance, this.real[planet] ?? 0, this.radii[planet] ?? 0);
+    }
     return spreadFactor(distance, this.real[planet] ?? 0, this.radii[planet] ?? 0);
   }
 
@@ -213,6 +261,18 @@ export class Scale {
   place(positions: Float64Array, places: Float64Array): void {
     places.set(positions);
     if (this.mode === 'real') return;
+    for (const hole of this.holes) {
+      for (let i = 0; i < this.planets.length; i += 1) {
+        // Moons go with their planet. Of two holes, the smaller one is drawn farther away.
+        if (i === hole || (this.planets[i] ?? -1) >= 0 || (this.isHole[i] && this.leads(i, hole))) {
+          continue;
+        }
+        const both = this.isHole[i] === 1;
+        const real = (this.real[hole] ?? 0) + (both ? (this.real[i] ?? 0) : 0);
+        const seen = (this.radii[hole] ?? 0) + (both ? (this.radii[i] ?? 0) : 0);
+        moveAway(positions, hole, [real, seen], positions, i, places);
+      }
+    }
     for (let i = 0; i < this.planets.length; i += 1) {
       const planet = this.planets[i] ?? -1;
       if (planet < 0) continue;
@@ -220,6 +280,81 @@ export class Scale {
       placeAround(center, [this.real[planet] ?? 0, this.radii[planet] ?? 0], i, positions, places);
     }
   }
+
+  /** True if one of two black holes keeps its place next to the other one. */
+  private leads(a: number, b: number): boolean {
+    const [first, second] = [this.real[a] ?? 0, this.real[b] ?? 0];
+    return first > second || (first === second && a < b);
+  }
+
+  /**
+   * Moves some places that are not in the list of bodies away from the black holes that are drawn
+   * larger. `positions` are the real ones of the bodies of the list.
+   */
+  clear(positions: Float64Array, points: Float64Array, index: number): void {
+    if (this.mode === 'real') return;
+    for (const hole of this.holes) {
+      moveAway(
+        positions,
+        hole,
+        [this.real[hole] ?? 0, this.radii[hole] ?? 0],
+        points,
+        index,
+        points,
+      );
+    }
+  }
+
+  get hasLargeHoles(): boolean {
+    return this.mode !== 'real' && this.holes.length > 0;
+  }
+
+  /** Where something is drawn, from its real position. */
+  show(point: Triple, positions: Float64Array): Triple {
+    const place = Float64Array.from(point);
+    this.clear(positions, place, 0);
+    return [place[0] ?? 0, place[1] ?? 0, place[2] ?? 0];
+  }
+
+  /** The opposite: the real position of what is drawn at a point. */
+  find(point: Triple, positions: Float64Array): Triple {
+    if (this.mode === 'real') return point;
+    let best = point;
+    let nearest = Infinity;
+    for (const hole of this.holes) {
+      const center = [0, 1, 2].map((k) => positions[3 * hole + k] ?? 0);
+      const offset = point.map((v, k) => v - (center[k] ?? 0));
+      const shown = Math.hypot(...offset);
+      if (!(shown > 0) || shown >= nearest) continue;
+      nearest = shown;
+      const factor = gatherToHole(shown, this.real[hole] ?? 0, this.radii[hole] ?? 0) / shown;
+      best = offset.map((v, k) => (center[k] ?? 0) + v * factor) as unknown as Triple;
+    }
+    return best;
+  }
+}
+
+/**
+ * Moves what is drawn at `index` away from a black hole, which is drawn with the second of `radii`
+ * and has the first one. Far away nothing changes.
+ */
+function moveAway(
+  centers: Float64Array,
+  hole: number,
+  [real, seen]: readonly [number, number],
+  positions: Float64Array,
+  index: number,
+  places: Float64Array,
+): void {
+  const at = 3 * index;
+  const x = (positions[at] ?? 0) - (centers[3 * hole] ?? 0);
+  const y = (positions[at + 1] ?? 0) - (centers[3 * hole + 1] ?? 0);
+  const z = (positions[at + 2] ?? 0) - (centers[3 * hole + 2] ?? 0);
+  const more = holeFactor(Math.sqrt(x * x + y * y + z * z), real, seen) - 1;
+  if (more === 0) return;
+  places[at] = (places[at] ?? 0) + x * more;
+  places[at + 1] = (places[at + 1] ?? 0) + y * more;
+  places[at + 2] = (places[at + 2] ?? 0) + z * more;
 }
 
 /** With which radii a body collides, in some mode. See `BodyTraits`. */

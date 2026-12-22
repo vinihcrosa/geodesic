@@ -186,6 +186,19 @@ The model belongs to one black hole and to bodies that are light next to it. `ge
 
 In this description, time belongs to a distant observer, so a falling body slows down as it approaches the horizon. The simulation captures it slightly outside the horizon and adds its mass and momentum to the black hole.
 
+## Capture
+
+In the time of a distant observer, which is the clock of the simulation, nothing ever reaches the horizon: a body that falls becomes slower and slower next to it. The simulation therefore captures it slightly outside.
+
+- **Distance.** A black hole captures a body whose center comes within 1.01 horizon radii, or whose real surface reaches the center of the hole when it is larger than that. Two holes become one at 1.01 times the sum of their radii. This is the same in both scales: how large a body looks does not matter.
+- **Between two steps.** The contact is found on the curves of the integrators, like any other one. Something that enters the hole in the middle of a step is captured at the right moment. Something that already starts inside disappears at once.
+- **What the hole receives.** The mass, the momentum, the center of mass, the rotation of the body and the angular momentum of the pair, with the term that the model adds to it. The radius of the horizon follows the new mass. A hole cannot turn faster than `G M² / c`. What exceeds it is counted with what left the system: real holes lose it as gravitational waves. The rotation is only remembered, and does not change the force, which is the one of a hole that does not rotate.
+- **Two holes.** The heavier one stays. Real holes lose up to some percent of their mass as gravitational waves when they merge, and here nothing is lost.
+- **Tiny masses.** An asteroid can be lighter than the last digit of the mass of a giant hole. What the rounding leaves out is added to the count of what left the system, so the sum of both is exact.
+- **Many at once.** After any other collision, all the small bodies start again from the new state. A capture of a small body with less than a millionth of the mass of the hole only takes it out of the lists, because the others do not notice. Three thousand bodies that fall together cost little more than their orbits. The ones that stay follow the same paths as without the captures, within 4e-8 `rs`.
+
+Each capture is an event with the outcome "captured", with the place, the direction and the mass. The page shows it with a circle that leaves the edge of the hole, which is only a sign: a real hole does nothing at that moment.
+
 ## Collisions
 
 Bodies collide as spheres of one material: rock, dark rock with carbon, metal, ice, gas or plasma. The result depends on their masses, sizes, materials and rotations, on the speed and on the angle. `core/src/impact.c` calculates it from the two bodies alone, and `core/src/resolve.c` changes the simulation.
@@ -287,8 +300,10 @@ Another version of Geodesic can change an integrator. The initial state is then 
 | Angular momentum in the same collisions, with rotations | Relative error below 1e-12 | 4.4e-15 |
 | Mass and momentum of what stays, the fragments and the dust, in 600 impacts between planets | Relative error below 1e-12 | 2.4e-16 and 5.7e-13 |
 | Mass, momentum and angular momentum in a session of 20 years with 50,061 impacts | Relative error below 1e-12 | 5.8e-15, 2.3e-13 and 6.0e-13 |
-| Pericenter advance around a black hole | Within 0.1% of theory | Phase 6 |
-| Innermost stable orbit | Within 0.1% of `3 rs` | Phase 6 |
+| Pericenter advance around a black hole, six orbits | Within 0.1% of theory | 0.008% |
+| Innermost stable orbit | Within 0.1% of `3 rs` | 3.0007 `rs` |
+| Mass and momentum when a black hole captures a body, in 200 captures from any direction | Relative error below 1e-12 | Below 1e-14 |
+| Mass after 1,500 captures in some hours | Relative error below 1e-12 | 2.2e-16 |
 
 Every pull request checks the limits that have a result. `npm run test:accuracy` runs all the checks, also the long ones, and prints the results. The Accuracy workflow of GitHub does the same on demand.
 

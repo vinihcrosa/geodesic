@@ -69,10 +69,16 @@ export function LaunchPanel({
           <div className={report.impact ? 'impact' : undefined}>
             {report.impact ? (
               <>
-                <dt>Hits {report.impact.name}</dt>
+                <dt>
+                  {report.impact.captured ? 'Falls into' : 'Hits'} {report.impact.name}
+                </dt>
                 <dd>
                   in {formatDuration(report.impact.time)}
-                  <small>at {formatSpeed(report.impact.speed)}</small>
+                  <small>
+                    {report.impact.captured
+                      ? 'and disappears'
+                      : `at ${formatSpeed(report.impact.speed)}`}
+                  </small>
                 </dd>
               </>
             ) : (

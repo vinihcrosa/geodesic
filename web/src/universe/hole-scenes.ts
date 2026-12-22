@@ -1,5 +1,5 @@
 import { horizonRadius } from '../sim/core';
-import { holeOrbitBetween } from './body-types';
+import { holeOrbitBetween, holeOrbitSpeed } from './body-types';
 import { LESSONS, createLessonBody as create, type Lesson } from './lessons';
 
 /** The black hole in the center of our galaxy, in solar masses, and the radius of its horizon. */
@@ -9,6 +9,15 @@ const HORIZON = horizonRadius(GIANT);
 /** Closest and farthest distance of the orbit that turns, in radii of the horizon. */
 export const TURNING_ORBIT = [10, 30] as const;
 const [CLOSEST, FARTHEST] = TURNING_ORBIT;
+
+/** Names, distances in radii of the horizon and first angles of the bodies around the last orbit. */
+export const LAST_ORBITS = [
+  ['Icarus', 2.6, 0],
+  ['Phaethon', 2.85, 2.4],
+  ['Ceyx', 3.3, 4.4],
+  ['Halcyon', 4, 1.2],
+  ['Daedalus', 5, 3.3],
+] as const;
 
 /** Small worlds with a black hole, each about one thing that Newton did not expect. */
 export const HOLE_SCENES: readonly Lesson[] = [
@@ -36,6 +45,35 @@ export const HOLE_SCENES: readonly Lesson[] = [
     azimuth: -90,
     elevation: 50,
     distance: 8.6,
+  },
+  {
+    id: 'last-orbit',
+    name: 'The last stable orbit',
+    summary: 'Closer than this, nothing keeps going around',
+    explanation: [
+      'Five asteroids of 10 km go around a black hole of 4.3 million Suns. All of them start almost at the speed of a circular orbit, and only a thousandth slower.',
+      'Newton would let them turn for ever at any distance. Next to a black hole, that is only true outside the blue ring, at 3 times the radius of the horizon. The ones inside it go down in a spiral and disappear.',
+      'What crosses the edge does not come back, but nothing is lost: the hole becomes heavier by the same mass.',
+    ],
+    bodies: [
+      create('giant-hole', 'Black hole', [0, 0, 0]),
+      ...LAST_ORBITS.map(([name, radii, angle]) => {
+        const [c, s] = [Math.cos(angle), Math.sin(angle)];
+        const speed = 0.999 * holeOrbitSpeed(radii * HORIZON, GIANT);
+        return create(
+          'small-asteroid',
+          name,
+          [radii * HORIZON * c, radii * HORIZON * s, 0],
+          [-speed * s, speed * c, 0],
+        );
+      }),
+    ],
+    views: '',
+    speed: 0.06 / 24,
+    focus: 0,
+    azimuth: -90,
+    elevation: 52,
+    distance: 1.35,
   },
 ];
 
