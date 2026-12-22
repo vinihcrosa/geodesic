@@ -8,7 +8,7 @@ import { stateOnOrbit, type OrbitElements } from './orbit';
 export interface KnownBody extends BodyValues {
   readonly id: string;
   readonly name: string;
-  readonly kind: 'star' | 'planet' | 'dwarf-planet' | 'moon' | 'asteroid';
+  readonly kind: 'star' | 'black-hole' | 'planet' | 'dwarf-planet' | 'moon' | 'asteroid';
   /** Identifier of the body that it orbits, or null. A moon can lose its planet. */
   readonly parent: string | null;
   /** The user added it. */

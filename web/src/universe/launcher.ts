@@ -2,7 +2,8 @@ import { GRAVITY } from '../sim/core';
 import type { PathMessage, Triple } from '../sim/messages';
 import { PathClient } from '../sim/path-client';
 import type { KnownBody } from '../sim/systems';
-import { circularSpeed, createBody, type BodyType } from './body-types';
+import { circularSpeed, createBody, holeOrbitSpeed, type BodyType } from './body-types';
+import { matterOf } from './matter';
 import { gatherDistance } from './scale';
 import { EDGE } from './validation';
 import { MASS_LIMIT, type World } from './world';
@@ -289,7 +290,9 @@ export class Launcher {
     const center = this.read(world.heart);
     const offset = add(point, center.position, -1);
     const distance = lengthOf(offset);
-    const speed = circularSpeed(distance, center.mass + model.mass);
+    const speedAt =
+      world.bodies[world.heart]?.kind === 'black-hole' ? holeOrbitSpeed : circularSpeed;
+    const speed = speedAt(distance, center.mass + model.mass);
     return this.describe(
       { ...model, position: point, velocity: add(center.velocity, sideways(offset), speed) },
       { center: -1, reference: world.heart, thrown: false },
@@ -300,7 +303,8 @@ export class Launcher {
     const { world, around } = this;
     const model = this.model as KnownBody;
     const planet = this.read(around);
-    if (model.kind === 'star' || model.mass * LIGHTER > planet.mass) return null;
+    if (model.kind === 'star' || model.kind === 'black-hole') return null;
+    if (model.mass * LIGHTER > planet.mass) return null;
     const star = this.read(world.heart);
     const offset = add(point, triple(world.places, around), -1);
     const seen = lengthOf(offset);
@@ -423,6 +427,7 @@ export class Launcher {
       body,
       kind: body.mass > MASS_LIMIT ? 'massive' : 'small',
       traits: world.proposedTraits(body, center, slots.indexOf(center) + 1),
+      matter: matterOf(body),
       reference: from,
       horizon,
     });

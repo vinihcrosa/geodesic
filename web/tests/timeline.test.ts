@@ -15,6 +15,7 @@ function createStates(times: number[], bodies = LIST): TimedState[] {
     duration: i === 0 ? 0 : 1,
     physicsTime: 1,
     energy: 0,
+    warnings: 0,
     momentum: [0, 0, 0],
     angularMomentum: [0, 0, 0],
     collisions: [],

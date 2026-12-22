@@ -1,16 +1,17 @@
+import { LIGHT_SPEED, horizonRadius } from '../sim/core';
 import type { KnownBody } from '../sim/systems';
 import type { Triple } from '../sim/messages';
 
 const EARTH_MASS = 3.003489615450203e-6;
 const KILOMETER = 1 / 149_597_870.7;
 const SUN_RADIUS = 695_700 * KILOMETER;
-const LIGHT_SPEED = 173.1446326742403;
-/** Radius of a black hole with the mass of the Sun, in AU. */
-const HORIZON = 2.953_25 * KILOMETER;
 
 /** Mass from which gas shines as a star, and the one of the largest stars, in solar masses. */
 const LIGHTEST_STAR = 0.075;
 const HEAVIEST_STAR = 150;
+/** The lightest black holes that a star leaves, and one of the heaviest that are known. */
+const LIGHTEST_HOLE = 2.5;
+const HEAVIEST_HOLE = 1e9;
 const HEAVIEST_ASTEROID = 0.05 * EARTH_MASS;
 const LARGEST_RADIUS = 500 * SUN_RADIUS;
 /** Largest radius of a planet: the most inflated ones have about two times the one of Jupiter. */
@@ -30,6 +31,12 @@ export function checkMass(mass: number, kind: KnownBody['kind']): string | null 
     if (mass > HEAVIEST_STAR) return 'No star is this heavy. The limit is 150 Suns.';
     return null;
   }
+  if (kind === 'black-hole') {
+    if (mass < LIGHTEST_HOLE)
+      return 'No star leaves a black hole this light. Use 2.5 Suns or more.';
+    if (mass > HEAVIEST_HOLE) return 'Larger than the whole system. The limit is a billion Suns.';
+    return null;
+  }
   if (kind === 'asteroid') {
     return mass > HEAVIEST_ASTEROID
       ? 'As heavy as a planet. Up to 0.05 Earths, or add a planet.'
@@ -44,6 +51,8 @@ export function checkRadius(
   mass: number,
   kind: KnownBody['kind'] = 'planet',
 ): string | null {
+  // The radius of a black hole follows its mass.
+  if (kind === 'black-hole') return null;
   if (!Number.isFinite(radius)) return 'Write a number, such as 6371.';
   if (radius <= 0) return 'Use more than zero.';
   if (radius < SMALLEST_RADIUS) return 'The smallest radius is 1 meter.';
@@ -54,8 +63,8 @@ export function checkRadius(
     }
   }
   if (radius > LARGEST_RADIUS) return 'The largest radius is 500 times the one of the Sun.';
-  if (radius < HORIZON * mass) {
-    return 'So much mass in this size is a black hole. They arrive in a later version.';
+  if (radius < horizonRadius(mass)) {
+    return 'So much mass in this size is a black hole. Add one of them instead.';
   }
   return null;
 }

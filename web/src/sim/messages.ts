@@ -44,7 +44,7 @@ export const ORIGINS = ['added', 'native', 'fragment'] as const;
 export type Origin = (typeof ORIGINS)[number];
 
 /** What a body is made of. The order is the one of `geo_material` in the core. */
-export const MATERIALS = ['rock', 'carbon', 'metal', 'ice', 'gas', 'plasma'] as const;
+export const MATERIALS = ['rock', 'carbon', 'metal', 'ice', 'gas', 'plasma', 'hole'] as const;
 export type Material = (typeof MATERIALS)[number];
 
 /** What matters in an impact, besides mass and radius. */
@@ -53,6 +53,13 @@ export interface BodyMatter {
   /** Angular momentum of the rotation, in solar mass * AU^2 / day. */
   readonly spin: Triple;
 }
+
+/**
+ * Why the motion around a black hole is not exact now, as the bits of `geo_warning` in the core: two
+ * black holes of similar mass, a heavy body next to one, or a massive body that is too fast.
+ */
+export const WARNINGS = ['comparable-holes', 'heavy-companion', 'too-fast'] as const;
+export type Warning = (typeof WARNINGS)[number];
 
 /** Results of an impact, in the order of `geo_outcome` in the core. */
 export const OUTCOMES = ['passed', 'merged', 'bounced', 'grazed', 'eroded', 'shattered'] as const;
@@ -163,6 +170,7 @@ export interface PathQuery {
   readonly body: BodyValues;
   /** The center is an identifier: the place in the list plus one. */
   readonly traits: BodyTraits;
+  readonly matter: BodyMatter;
   /** The path is relative to this body. */
   readonly reference: number;
   /** In days. */
@@ -288,6 +296,8 @@ export interface StateMessage {
   momentum: Triple;
   /** Their angular momentum, in solar mass * AU^2 / day. */
   angularMomentum: Triple;
+  /** Bits of `WARNINGS`. */
+  warnings: number;
   /** The impacts since the previous state, in the order of time. */
   collisions: readonly Collision[];
   /** Buffers created since the simulation started. It stops growing in normal operation. */

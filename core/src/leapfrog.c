@@ -195,6 +195,31 @@ static void measure(double *const state[LEAPFROG_VALUES], int32_t start, int32_t
     }
 }
 
+/*
+ * Adds what black holes change in the acceleration. It depends on the velocity, which the bodies
+ * had `half` days before the moment of their positions. Without holes it does nothing.
+ */
+static void bend(double *const state[LEAPFROG_VALUES], int32_t start, int32_t n, double half,
+                 const attractors *massive, const double *massive_state) {
+    const ias15 *trajectory = massive->trajectory;
+    for (int32_t k = 0; k < trajectory->hole_count; ++k) {
+        const hole_body *hole = &trajectory->holes[k];
+        double position[3];
+        double velocity[3];
+        double *x[3];
+        double *v[3];
+        double *a[3];
+        for (int32_t c = 0; c < 3; ++c) {
+            position[c] = massive_state[c * trajectory->count + hole->index];
+            velocity[c] = massive_state[(3 + c) * trajectory->count + hole->index];
+            x[c] = state[X + c] + start;
+            v[c] = state[VX + c] + start;
+            a[c] = state[AX + c] + start;
+        }
+        bend_small(hole, position, velocity, half, n, x, v, a);
+    }
+}
+
 static const double *locate_massive(leapfrog *s, const attractors *massive, double time) {
     double *const state = s->massive_state;
     if (massive->trajectory->count > 0) {
@@ -229,6 +254,7 @@ static void step_bodies(double *const from[LEAPFROG_VALUES], double *const to[LE
                        to[X + c] + start, to[VX + c] + start);
     }
     measure(to, start, n, massive, massive_state);
+    bend(to, start, n, 0.5 * h, massive, massive_state);
     for (int32_t c = 0; c < 3; ++c) {
         kick(n, h, to[VX + c] + start, to[AX + c] + start);
     }
@@ -455,7 +481,9 @@ void leapfrog_start(leapfrog *s, double time, int32_t count, double *const field
     const double *massive_state = locate_massive(s, massive, time);
     for (int32_t start = 0; start < count; start += BLOCK) {
         const int32_t left = count - start;
-        measure(s->to, start, left < BLOCK ? left : BLOCK, massive, massive_state);
+        const int32_t n = left < BLOCK ? left : BLOCK;
+        measure(s->to, start, n, massive, massive_state);
+        bend(s->to, start, n, 0.0, massive, massive_state);
     }
 }
 

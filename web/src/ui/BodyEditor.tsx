@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { horizonRadius } from '../sim/core';
 import type { Triple } from '../sim/messages';
 import type { Explorer } from '../universe/explorer';
 import type { BodyDraft, EditableField } from '../universe/workshop';
@@ -245,16 +246,18 @@ export function BodyEditor({
         </div>
         <Problem id={`${ids}mass`} text={problemOf('mass')} />
       </div>
-      <div className="field">
-        <span className="caption">
-          Radius <small>{compareRadius(shown.radius)}</small>
-        </span>
-        <div className="with-unit">
-          <Field label="Radius" {...single('radius', radiusUnit)} />
-          {units('Unit of radius', RADIUS_UNITS, radiusUnit, setRadiusUnit)}
+      {!draft.hole && (
+        <div className="field">
+          <span className="caption">
+            Radius <small>{compareRadius(shown.radius)}</small>
+          </span>
+          <div className="with-unit">
+            <Field label="Radius" {...single('radius', radiusUnit)} />
+            {units('Unit of radius', RADIUS_UNITS, radiusUnit, setRadiusUnit)}
+          </div>
+          <Problem id={`${ids}radius`} text={problemOf('radius')} />
         </div>
-        <Problem id={`${ids}radius`} text={problemOf('radius')} />
-      </div>
+      )}
       <div className="field">
         <span className="caption">
           From {from} <small>{placeUnit.name}</small>
@@ -270,10 +273,20 @@ export function BodyEditor({
         <Problem id={`${ids}velocity`} text={problemOf('velocity')} />
       </div>
       <dl>
-        <div>
-          <dt>Density</dt>
-          <dd>{describeDensity(density)}</dd>
-        </div>
+        {draft.hole ? (
+          <div>
+            <dt>Horizon</dt>
+            <dd>
+              {written(horizonRadius(shown.mass), formatDistance)}
+              <small>its radius</small>
+            </dd>
+          </div>
+        ) : (
+          <div>
+            <dt>Density</dt>
+            <dd>{describeDensity(density)}</dd>
+          </div>
+        )}
         {orbit && draft.reference && (
           <>
             <div>

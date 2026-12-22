@@ -1,4 +1,4 @@
-import { GRAVITY } from '../sim/core';
+import { GRAVITY, LIGHT_SPEED } from '../sim/core';
 import type { Triple } from '../sim/messages';
 import type { World } from './world';
 
@@ -151,13 +151,15 @@ export class GravityField {
       radii[i] = seen;
       sizes[k] = Math.log2(seen);
       sizes[k + 1] = Math.log2(real);
-      const star = roster.bodies[slot]?.kind === 'star';
+      const kind = roster.bodies[slot]?.kind;
+      const star = kind === 'star';
       const [from, to] = star ? STAR_SCALE : [OWN_SCALE, OWN_SCALE * RETURN];
-      const same = scale.mode === 'real';
+      const same = scale.mode === 'real' || real >= seen;
       sizes[k + 2] = same ? NOWHERE : Math.log2(from * seen);
       sizes[k + 3] = same ? NOWHERE + 1 : Math.log2(to * seen);
       // Next to a star, the lines are spheres around it with any scale, so the real one is enough.
-      const [start, end] = same || star || real >= seen ? [0, 0] : [from * seen, to * seen];
+      const round = same || star || kind === 'black-hole';
+      const [start, end] = round ? [0, 0] : [from * seen, to * seen];
       const gm = places[k + 3] ?? 0;
       this.drawn.set([start, end, end && -gm / end - this.integrate(i, start, end), 0], k);
     });
@@ -343,14 +345,25 @@ export class GravityField {
   }
 }
 
+/** A radius up to this times the one of the horizon is a black hole: the image rounds the radius. */
+export const HOLE = 1.001;
+
 /**
  * Size of the attraction and potential at a real distance from the center of a body, in AU and days.
  * Inside its radius they are the ones of a sphere of uniform density, so both have a limit.
  *
+ * A body as small as its own horizon is a black hole. It pulls a body at rest less than Newton says,
+ * and not at all at the horizon, as someone far away measures it.
+ *
  * Every calculation of the field passes through here, or through `attraction` in
- * `render/gravity/field.ts`. The black hole of Phase 6 needs another law only in these two places.
+ * `render/gravity/field.ts`.
  */
 export function attract(gm: number, distance: number, radius: number): [number, number] {
+  const horizon = (HOLE * 2 * gm) / LIGHT_SPEED ** 2;
+  if (radius > 0 && radius <= horizon) {
+    const gap = Math.max(1 - radius / distance, 0);
+    return [(gm / distance ** 2) * gap ** 2, -gm / Math.max(distance, radius)];
+  }
   if (distance > radius) return [gm / distance ** 2, -gm / distance];
   if (radius <= 0) return [0, 0];
   const part = distance / radius;

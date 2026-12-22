@@ -31,8 +31,8 @@
 /* Energy that breaks the material itself, which matters below some hundred meters. */
 static double strength(geo_material material, double radius) {
     static const double VALUES[GEO_MATERIAL_COUNT] = {
-        [GEO_ROCK] = 3.5e7, [GEO_CARBON] = 1.6e7, [GEO_METAL] = 3.5e8,
-        [GEO_ICE] = 1.6e7,  [GEO_GAS] = 0.0,      [GEO_PLASMA] = 0.0,
+        [GEO_ROCK] = 3.5e7, [GEO_CARBON] = 1.6e7, [GEO_METAL] = 3.5e8,    [GEO_ICE] = 1.6e7,
+        [GEO_GAS] = 0.0,    [GEO_PLASMA] = 0.0,   [GEO_BLACK_HOLE] = 0.0,
     };
     return VALUES[material] * ERG_PER_GRAM * pow(radius / CENTIMETER, -0.38);
 }

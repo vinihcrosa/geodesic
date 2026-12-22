@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRAVITY } from '../src/sim/core';
+import { GRAVITY, horizonRadius } from '../src/sim/core';
 import type { Triple } from '../src/sim/messages';
 import { Deformation, contraction, expansion, wellWidth } from '../src/universe/deformation';
 
@@ -82,6 +82,13 @@ describe('contraction of the grid', () => {
         expect(left / small).toBeLessThan(0.05);
       }
     }
+  });
+
+  it('gives a black hole of any mass the same well, wider than the one of a star', () => {
+    const width = wellWidth(GRAVITY * 10, horizonRadius(10));
+    expect(width).toBe(40);
+    expect(wellWidth(GRAVITY * 1e6, horizonRadius(1e6))).toBe(width);
+    expect(width / SUN).toBeGreaterThan(1.8);
   });
 
   it('lets the Moon, the Earth, Jupiter and the Sun be compared', () => {

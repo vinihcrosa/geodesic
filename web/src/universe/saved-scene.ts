@@ -225,6 +225,8 @@ const readRotation = (part: Part) => {
   return { pole, meridian: part.get('meridian').triple(), speed: part.get('speed').number() };
 };
 
+const KINDS = ['star', 'black-hole', 'planet', 'dwarf-planet', 'moon', 'asteroid'] as const;
+
 function readBody(part: Part, slot: number): KnownBody {
   if (part.isText) {
     const native = NATIVES[slot];
@@ -232,13 +234,13 @@ function readBody(part: Part, slot: number): KnownBody {
   }
   const id = part.get('id').text();
   if (!/^[a-z][a-z0-9-]*$/.test(id)) part.get('id').fail();
-  const kind = part.get('kind').oneOf(['star', 'planet', 'dwarf-planet', 'moon', 'asteroid']);
+  const kind = part.get('kind').oneOf(KINDS);
   const optional = <T>(name: string, read: (value: Part) => T): T | undefined => {
     const value = part.get(name);
     return value.missing ? undefined : read(value);
   };
   const look = optional('look', (value) => value.text());
-  const drawn = kind !== 'star' && kind !== 'asteroid';
+  const drawn = kind !== 'star' && kind !== 'black-hole' && kind !== 'asteroid';
   if (drawn && !SURFACES.has(look ?? id)) part.get('look').fail();
   const changed = part.get('rotation').get('changed');
   const parent = part.get('parent');

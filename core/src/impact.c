@@ -23,9 +23,10 @@ typedef struct {
 #define WATER 1.6837e6
 
 static const material_values MATERIALS[GEO_MATERIAL_COUNT] = {
-    [GEO_ROCK] = {2.7 * WATER, 0.5, 0.5, false},  [GEO_CARBON] = {1.4 * WATER, 0.3, 0.6, false},
-    [GEO_METAL] = {5.3 * WATER, 0.6, 0.4, false}, [GEO_ICE] = {1.0 * WATER, 0.4, 0.2, false},
-    [GEO_GAS] = {1.0 * WATER, 0.0, 0.0, true},    [GEO_PLASMA] = {1.4 * WATER, 0.0, 0.0, true},
+    [GEO_ROCK] = {2.7 * WATER, 0.5, 0.5, false},      [GEO_CARBON] = {1.4 * WATER, 0.3, 0.6, false},
+    [GEO_METAL] = {5.3 * WATER, 0.6, 0.4, false},     [GEO_ICE] = {1.0 * WATER, 0.4, 0.2, false},
+    [GEO_GAS] = {1.0 * WATER, 0.0, 0.0, true},        [GEO_PLASMA] = {1.4 * WATER, 0.0, 0.0, true},
+    [GEO_BLACK_HOLE] = {1.4 * WATER, 0.0, 0.0, true},
 };
 
 /* A fast body that passes over the side of another one is not pushed away by it. */

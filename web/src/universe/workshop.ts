@@ -23,6 +23,8 @@ export interface BodyDraft extends BodyValues {
   readonly id: string;
   /** The body that position and velocity refer to, or null for the center of mass of everything. */
   readonly reference: { readonly index: number; readonly name: string } | null;
+  /** A black hole, whose radius follows its mass. */
+  readonly hole: boolean;
   /** Whether it attracts the others. */
   readonly kind: BodyKind;
 }
@@ -42,6 +44,7 @@ const add = (a: Triple, b: Triple, sign = 1): Triple => [
 
 /** Distances from the center where the next body is placed, in order of preference, in AU. */
 const PLACES = {
+  'Black holes': [14, 24, 36],
   Stars: [14, 24, 36],
   Planets: [2.1, 3.6, 1.25, 7.2, 14, 24],
   Asteroids: [1.3, 2.1, 0.55, 3.6],
@@ -107,6 +110,7 @@ export class Workshop {
       position: other ? add(reading.position, other.position, -1) : reading.position,
       velocity: other ? add(reading.velocity, other.velocity, -1) : reading.velocity,
       reference: other && { index: from, name: world.bodies[from]?.name ?? '' },
+      hole: body.kind === 'black-hole',
       kind: reading.kind,
     };
   }

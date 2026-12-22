@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScaleControl } from '../render/scene';
 import { scenes } from '../scenes';
 import type { SimulationClock } from '../sim/clock';
+import type { Warning } from '../sim/messages';
 import type { BodyType } from '../universe/body-types';
 import { BELT, type AsteroidEntry, type Explorer, type TourState } from '../universe/explorer';
 import { BodyEditor } from './BodyEditor';
@@ -83,6 +84,7 @@ export function ExplorerView({
   const [placing, setPlacing] = useState<BodyType | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [history, setHistory] = useState(explorer.workshop.history);
+  const [warnings, setWarnings] = useState(explorer.warnings);
   const [, setVersion] = useState(explorer.version);
   const { gravity } = explorer;
   /** What the address says about the views of gravity. The interface is drawn again when it changes. */
@@ -107,6 +109,8 @@ export function ExplorerView({
     setId(now === BELT ? 'belt' : explorer.bodies[now]?.id);
     setVersion(explorer.version);
     if (!explorer.launcher.active) setPlacing(null);
+    const next = explorer.warnings;
+    setWarnings((last) => (last.join() === next.join() ? last : next));
     const { undo, redo } = explorer.workshop.history;
     setHistory((last) => (last.undo === undo && last.redo === redo ? last : { undo, redo }));
   }, [explorer]);
@@ -396,6 +400,7 @@ export function ExplorerView({
           </button>
         </p>
       )}
+      <Caution warnings={warnings} />
       {tour && (
         <p className="tour panel" role="status">
           Through the belt, {tour.step} of {tour.steps}
@@ -448,6 +453,28 @@ export function ExplorerView({
           </svg>
         </button>
       </footer>
+    </div>
+  );
+}
+
+const CAUTIONS: Record<Warning, string> = {
+  'comparable-holes':
+    'Two black holes have similar masses. Real ones would lose energy as gravitational waves and fall toward each other.',
+  'heavy-companion': 'Something heavy is very close to a black hole.',
+  'too-fast': 'Something massive passes a black hole at a good part of the speed of light.',
+};
+
+/** Says that the model of a black hole is not exact now. */
+function Caution({ warnings }: { warnings: readonly Warning[] }) {
+  const [first] = warnings;
+  return (
+    <div role="status">
+      {first && (
+        <p className="caution panel">
+          <strong>Not exact now.</strong> {CAUTIONS[first]} The model is made for one black hole and
+          light bodies around it.
+        </p>
+      )}
     </div>
   );
 }

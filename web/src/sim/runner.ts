@@ -104,7 +104,7 @@ export function setTraits(
 }
 
 /** Says what some bodies with consecutive identifiers are made of, and how they rotate. */
-function setMatter(
+export function setMatter(
   core: CoreExports,
   memory: CoreMemory,
   simulation: number,
@@ -395,6 +395,7 @@ export class SimulationRunner {
       momentum: [total(1), total(2), total(3)],
       angularMomentum: [total(4), total(5), total(6)],
       energy: total(7) + total(8),
+      warnings: check(core.geo_check_validity(simulation)),
       collisions,
       buffersCreated: this.buffersCreated,
       buffer,

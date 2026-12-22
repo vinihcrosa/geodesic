@@ -1,3 +1,4 @@
+import { horizonRadius } from '../sim/core';
 import type { BodyTraits, Origin } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 
@@ -19,6 +20,12 @@ const STAR_SCALE = 23.7;
 const SUN_RADIUS = 695_700 / 149_597_870.7;
 /** For stars that the user adds, which can be 500 times larger than the Sun. */
 const ADDED_STAR_POWER = 0.5;
+/**
+ * Black holes. The one in the center of our galaxy has its real size in both modes, and smaller ones
+ * are almost as large on screen: the real horizon of 10 solar masses has a radius of 30 km.
+ */
+const LARGE_HOLE = horizonRadius(4.3e6);
+const HOLE_POWER = 0.08;
 /** The size of a moon follows the one of its planet. */
 const MOON_POWER = 0.85;
 /** Visible radius of Ceres in AU, and how much smaller the other asteroids are. */
@@ -55,6 +62,8 @@ const PLANET_LAW: SizeLaw = {
   power: PLANET_POWER,
 };
 
+const HOLE_LAW: SizeLaw = { scale: LARGE_HOLE ** (1 - HOLE_POWER), power: HOLE_POWER };
+
 /** The law of a body. A moon needs the real and the visible radius of its planet. */
 export function sizeLaw(
   { kind, added }: Pick<KnownBody, 'kind' | 'added'>,
@@ -66,15 +75,16 @@ export function sizeLaw(
       : { scale: STAR_SCALE, power: 1 };
   }
   if (kind === 'asteroid') return ASTEROID_LAW;
+  if (kind === 'black-hole') return HOLE_LAW;
   if (kind === 'moon' && planet) {
     return { scale: planet.seen / planet.real ** MOON_POWER, power: MOON_POWER };
   }
   return PLANET_LAW;
 }
 
-/** Radius on screen of a body with this real radius. Both are in AU. */
+/** Radius on screen of a body with this real radius. Both are in AU. Nothing is drawn smaller. */
 export const seenRadius = ({ scale, power }: SizeLaw, radius: number, mode: ScaleMode): number =>
-  mode === 'real' ? radius : scale * radius ** power;
+  mode === 'real' ? radius : Math.max(scale * radius ** power, radius);
 
 /** Visible radius of an asteroid, from the real one. Both are in AU. */
 export const asteroidRadius = (radius: number, mode: ScaleMode): number =>

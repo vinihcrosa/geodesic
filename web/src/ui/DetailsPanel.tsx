@@ -9,6 +9,7 @@ import {
   type BodyMotion,
   type Explorer,
 } from '../universe/explorer';
+import { holeOrbitSpeed } from '../universe/body-types';
 import type { ScaleMode } from '../universe/scale';
 import { BODY_NOTES } from './body-notes';
 import { formatDistance, formatDuration, formatLightTime, formatMass, formatSpeed } from './format';
@@ -20,6 +21,7 @@ const KILOMETERS_PER_AU = 149_597_870.7;
 
 const KINDS: Record<KnownBody['kind'], string> = {
   star: 'Star',
+  'black-hole': 'Black hole',
   planet: 'Planet',
   'dwarf-planet': 'Dwarf planet',
   moon: 'Moon',
@@ -326,6 +328,36 @@ function AsteroidPanel({
   );
 }
 
+/** What describes a black hole: only its mass, because this one does not rotate. */
+function HoleData({ body }: { body: KnownBody }) {
+  const { mass, radius } = body;
+  const last = 3 * radius;
+  const period = (2 * Math.PI * last) / holeOrbitSpeed(last, mass);
+  return (
+    <>
+      <dl>
+        <Row label="Mass" value={`${round(mass, 3)} Suns`} />
+        <Row
+          label="Horizon"
+          value={`${round(radius * KILOMETERS_PER_AU, 3)} km`}
+          extra="no way back"
+        />
+        <Row label="Photon sphere" value={formatDistance(1.5 * radius)} extra="light goes around" />
+        <Row
+          label="Capture radius"
+          value={formatDistance(2 * radius)}
+          extra="for what falls from far"
+        />
+        <Row
+          label="Last stable orbit"
+          value={formatDistance(last)}
+          extra={`one turn in ${formatDuration(period)}`}
+        />
+      </dl>
+    </>
+  );
+}
+
 function BodyDetails({
   explorer,
   index,
@@ -350,26 +382,29 @@ function BodyDetails({
       <p className="kind">{describeKind(body, explorer.bodies)}</p>
       <h1>{body.name}</h1>
       {BODY_NOTES[body.id] && <p>{BODY_NOTES[body.id]}</p>}
-      <dl>
-        <Row
-          label="Radius"
-          value={`${round(radius, radius < 1000 ? 3 : 5)} km`}
-          extra={!isEarth && `${round(body.radius / EARTH.radius, 3)} × Earth`}
-        />
-        <Row label="Mass" value={mass.kilograms} extra={!isEarth && mass.earths} />
-        <Row label="Surface gravity" value={`${round(surfaceGravity(body, EARTH), 3)} g`} />
-        <Row
-          label="One turn"
-          value={Number.isFinite(day) ? formatDuration(day) : 'It does not turn'}
-          extra={body.rotation.speed < 0 && 'backwards'}
-        />
-        {motion && (
+      {body.kind === 'black-hole' && <HoleData body={body} />}
+      {body.kind !== 'black-hole' && (
+        <dl>
           <Row
-            label="One orbit"
-            value={motion.period === Infinity ? 'It escapes' : formatDuration(motion.period)}
+            label="Radius"
+            value={`${round(radius, radius < 1000 ? 3 : 5)} km`}
+            extra={!isEarth && `${round(body.radius / EARTH.radius, 3)} × Earth`}
           />
-        )}
-      </dl>
+          <Row label="Mass" value={mass.kilograms} extra={!isEarth && mass.earths} />
+          <Row label="Surface gravity" value={`${round(surfaceGravity(body, EARTH), 3)} g`} />
+          <Row
+            label="One turn"
+            value={Number.isFinite(day) ? formatDuration(day) : 'It does not turn'}
+            extra={body.rotation.speed < 0 && 'backwards'}
+          />
+          {motion && (
+            <Row
+              label="One orbit"
+              value={motion.period === Infinity ? 'It escapes' : formatDuration(motion.period)}
+            />
+          )}
+        </dl>
+      )}
       {motion && (
         <dl>
           {body.kind === 'moon' && parent && (

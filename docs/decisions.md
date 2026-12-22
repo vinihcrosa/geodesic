@@ -388,3 +388,17 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Not proved:** that the failure of Phase 5 started with such a delay. In 50 new runs without an artificial delay it did not appear again. The steps from 3024 to 2600 and 2237 pixels are the ones that the first mistake gives.
 
 **Cost:** on browsers that do not tell when the card finished a frame, nothing changes.
+
+## 29. A black hole is a massive body, and its force has no border
+
+**Decision:** a black hole is a massive body with a material of its own. Its horizon follows its mass. Every other body feels the complete force of the model at any distance, and the hole receives the opposite force.
+
+**Why:**
+
+- With a border, the force would jump there, or need a mixture that is not in the paper. The complete force costs one more term for each body and tends to Newton by itself.
+- The force of the paper is for a body without mass, so it does not say what the hole receives. The opposite force keeps the momentum exact with a star of any mass, and is right in both known limits: a light body, and any two bodies far from each other. Between them, the page says that the result is not exact.
+- As a material, it needed no other list of bodies, and saving, undo and copies work without changes.
+
+**Alternative rejected:** the hole as a fixed center of the scene. It would be simpler, and a black hole could not cross the solar system.
+
+**Cost:** the integrator of the massive bodies calculates velocities inside each step when a black hole exists. Without one, its results are the same bits as before.

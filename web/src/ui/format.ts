@@ -30,14 +30,17 @@ const UNITS = [
   { days: 1, one: 'day', many: 'days' },
   { days: 1 / 24, one: 'hour', many: 'hours' },
   { days: 1 / 1440, one: 'minute', many: 'minutes' },
-  { days: 0, one: 'second', many: 'seconds' },
+  { days: 1 / 86_400, one: 'second', many: 'seconds' },
+  { days: 1 / 86_400_000, one: 'millisecond', many: 'milliseconds' },
 ] as const;
 
 /** A duration in its largest unit, with three digits: "4 days", "1.25 years". */
 export function formatDuration(days: number): string {
   // A value slightly below a unit, such as 0.99996 days, belongs to that unit.
-  const { days: size, one, many } = UNITS.find((unit) => days >= unit.days * 0.9995) ?? UNITS[4];
-  const value = Number((days / (size || 1 / 86_400)).toPrecision(3));
+  // Nothing is a duration too, and has seconds.
+  const found = UNITS.find((unit) => days >= unit.days * 0.9995);
+  const { days: size, one, many } = found ?? UNITS[days > 0 ? 5 : 4];
+  const value = Number((days / size).toPrecision(3));
   return `${value.toLocaleString('en')} ${value === 1 ? one : many}`;
 }
 

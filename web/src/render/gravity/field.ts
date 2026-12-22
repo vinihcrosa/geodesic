@@ -13,8 +13,10 @@ import {
   vec4,
 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
+import { LIGHT_SPEED } from '../../sim/core';
 import {
   ACCELERATION,
+  HOLE,
   SOURCE_VALUES,
   STRENGTH_RANGE,
   attract,
@@ -163,13 +165,19 @@ function attraction(gm: Node<'float'>, distance: Node<'float'>, radius: Node<'fl
   const d = distance.toVar();
   const pull = float(0).toVar();
   const depth = float(0).toVar();
-  If(d.greaterThan(radius), () => {
-    pull.assign(gm.div(d).div(d));
-    depth.assign(gm.div(d).negate());
-  }).Else(() => {
-    const part = d.div(radius).toVar();
-    pull.assign(gm.mul(part).div(radius).div(radius));
-    depth.assign(gm.mul(-0.5).mul(part.mul(part).negate().add(3)).div(radius));
-  });
+  If(radius.lessThanEqual(gm.mul((HOLE * 2) / LIGHT_SPEED ** 2)), () => {
+    const gap = radius.div(d).oneMinus().max(0).toVar();
+    pull.assign(gm.div(d).div(d).mul(gap).mul(gap));
+    depth.assign(gm.div(d.max(radius)).negate());
+  })
+    .ElseIf(d.greaterThan(radius), () => {
+      pull.assign(gm.div(d).div(d));
+      depth.assign(gm.div(d).negate());
+    })
+    .Else(() => {
+      const part = d.div(radius).toVar();
+      pull.assign(gm.mul(part).div(radius).div(radius));
+      depth.assign(gm.mul(-0.5).mul(part.mul(part).negate().add(3)).div(radius));
+    });
   return { pull, depth };
 }

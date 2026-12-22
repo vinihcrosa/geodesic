@@ -12,6 +12,8 @@ const WELL = 4;
  * the Earth's and its well is 5 times wider, so both fit in one image and can be compared.
  */
 const COMPARE = 0.2;
+/** Widest well, in radii. Without it, any black hole would have one of 236 radii: twelve Suns. */
+const WIDEST = 40;
 /** Seconds that a well needs to appear, or to follow a new mass. */
 const RESPONSE = 0.35;
 /**
@@ -43,7 +45,7 @@ export interface DeformationView {
 
 /** Width of the well of a body, in radii, from the potential of its surface. */
 export function wellWidth(mass: number, radius: number): number {
-  return WELL * (mass / radius / EARTH) ** COMPARE;
+  return Math.min(WELL * (mass / radius / EARTH) ** COMPARE, WIDEST);
 }
 
 /**
