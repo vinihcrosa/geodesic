@@ -60,7 +60,7 @@ Directories are created by the issues that need them.
 core/            C physics core
   include/       public interface
   src/           implementation
-  tests/         native tests
+  tests/         native tests and their reference data
 web/             browser application
   src/sim/       worker, client and snapshots
   src/render/    scene, materials, camera and effects

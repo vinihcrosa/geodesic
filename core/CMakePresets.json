@@ -4,7 +4,10 @@
     {
       "name": "native",
       "binaryDir": "${sourceDir}/build/native",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "CMAKE_C_COMPILER": "clang" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "clang"
+      }
     },
     {
       "name": "sanitize",
@@ -17,21 +20,50 @@
     }
   ],
   "buildPresets": [
-    { "name": "native", "configurePreset": "native" },
-    { "name": "sanitize", "configurePreset": "sanitize" }
+    {
+      "name": "native",
+      "configurePreset": "native"
+    },
+    {
+      "name": "sanitize",
+      "configurePreset": "sanitize"
+    }
   ],
   "testPresets": [
     {
       "name": "native",
       "configurePreset": "native",
-      "output": { "outputOnFailure": true },
-      "execution": { "jobs": 8 }
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "jobs": 8
+      },
+      "filter": {
+        "exclude": {
+          "label": "long"
+        }
+      }
     },
     {
       "name": "sanitize",
-      "configurePreset": "sanitize",
-      "output": { "outputOnFailure": true },
-      "execution": { "jobs": 8 }
+      "inherits": "native",
+      "configurePreset": "sanitize"
+    },
+    {
+      "name": "accuracy",
+      "configurePreset": "native",
+      "output": {
+        "verbosity": "verbose"
+      },
+      "execution": {
+        "jobs": 8
+      },
+      "filter": {
+        "include": {
+          "name": "reference|ias15|leapfrog|solar_system"
+        }
+      }
     }
   ]
 }

@@ -18,6 +18,7 @@
     "test": "npm run test:core && npm run core && npm run test -w web",
     "test:core": "node tools/core.mjs test native",
     "test:sanitize": "node tools/core.mjs test sanitize",
+    "test:accuracy": "node tools/core.mjs test accuracy",
     "typecheck": "npm run typecheck -w web",
     "lint": "eslint . && prettier --check . && npm run lint:c",
     "lint:c": "node tools/lint-c.mjs",
