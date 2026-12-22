@@ -9,7 +9,10 @@ import {
 } from 'three/webgpu';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import {
+  Fn,
   interleavedGradientNoise,
+  luminance,
+  mix,
   pass,
   renderOutput,
   screenCoordinate,
@@ -20,6 +23,12 @@ import {
 /** Distances that the camera can see, in AU. */
 const FARTHEST = 1e4;
 const NEAREST = 1e-10;
+
+/** Brightness from which light spreads around. Lit planets stay below it. */
+const GLOW_START = 2.4;
+/** The AgX curve is made to be graded later: by itself, colors look faded. */
+const SATURATION = 1.32;
+const CONTRAST = 1.12;
 
 /** A position in AU, in double precision. */
 export type Position = readonly [number, number, number];
@@ -63,13 +72,18 @@ export class Stage {
     this.image = pass(this.scene, this.eye, { samples });
     // Values above the range of half precision become infinite and would spread as black squares.
     const color = this.image.getTextureNode().rgb.mul(this.exposure).min(3000);
-    this.halo = bloom(vec4(color, 1), 0.16, 0.75, 1);
+    this.halo = bloom(vec4(color, 1), 0.16, 0.75, GLOW_START);
     const light = color.add(this.halo.rgb.mul(this.glow));
     this.pipeline = new RenderPipeline(renderer);
     this.pipeline.outputColorTransform = false;
     // The noise hides the steps between colors in dark gradients. It is smaller than one step.
     const noise = interleavedGradientNoise(screenCoordinate).sub(0.5).div(255);
-    this.pipeline.outputNode = vec4(renderOutput(vec4(light, 1)).rgb.add(noise), 1);
+    this.pipeline.outputNode = Fn(() => {
+      const mapped = renderOutput(vec4(light, 1)).rgb.toVar();
+      const gray = luminance(mapped);
+      const color = mix(gray, mapped, SATURATION).max(0).pow(CONTRAST);
+      return vec4(color.add(noise), 1);
+    })();
   }
 
   /** Creates the shaders before the first frame, without blocking the page. */

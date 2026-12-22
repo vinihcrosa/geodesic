@@ -1,5 +1,7 @@
 import { Fn, cross, positionLocal, uniform, varying, vec3 } from 'three/tsl';
-import { Vector3 } from 'three/webgpu';
+import { Vector3, Vector4 } from 'three/webgpu';
+import { Globes } from '../render/bodies/globe';
+import { TextureStore } from '../render/bodies/textures';
 import { numberParameter } from '../render/options';
 import { bodyColor } from '../render/palette';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
@@ -55,6 +57,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
           onProblem: showProblem,
         });
   const { bodies, navigator, places, radii } = world;
+  const store = new TextureStore(renderer);
   const milkyWayMap = await loadMilkyWay();
 
   // ------------------------------------------------------------------ image
@@ -75,6 +78,14 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const spheres = new Spheres(bodies.length, sun);
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
   stage.scene.add(spheres.mesh, orbits.mesh);
+  // Uploads happen in the frame loop, which has not started yet.
+  const uploads = setInterval(() => store.upload(), 4);
+  const globes = await Globes.load(
+    bodies.map(({ id, kind }) => (kind === 'star' ? null : id)),
+    store,
+    stage,
+  );
+  clearInterval(uploads);
   await stage.prepare();
 
   const layer = document.createElement('div');
@@ -183,26 +194,65 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     });
   };
 
-  const drawBodies = () => {
+  /** Bodies that can cast a shadow on each one: its planet and the moons of the same planet. */
+  const neighbors = bodies.map(({ kind }, i) => {
+    const planet = kind === 'moon' ? (world.parents[i] ?? -1) : i;
+    return bodies.flatMap((_, j) =>
+      j !== i && j !== 0 && (j === planet || world.parents[j] === planet) ? [j] : [],
+    );
+  });
+  const shadows = bodies.map(() => new Vector4());
+  const star = new Vector3();
+
+  const drawBodies = (seconds: number) => {
+    star.set(...place(0));
+    sun.value.copy(star);
+    const realStar = bodies[0]?.radius ?? 0;
     spheres.begin();
     marks.forEach((mark, i) => {
-      if (mark.visibility === 0 && mark.size < 0.5) return;
+      shadows[i]?.set(...place(i), radii[i] ?? 0);
+      const globe = globes.all[i];
+      if (globe) globe.mesh.visible = mark.size > 0.4;
       const smallest = SMALLEST_RADIUS * mark.visibility * stage.pixelAngle * mark.distance;
-      const [r, g, b] = colors[i] ?? [1, 1, 1];
-      const light = bodies[i]?.kind === 'star' ? STAR_BRIGHTNESS : 1;
-      spheres.add(
-        ...place(i),
-        Math.max(radii[i] ?? 0, smallest),
-        [r * light, g * light, b * light],
-        1 - smooth(1, 3, mark.size / SMALLEST_RADIUS),
-      );
+      // A point of light where the real size is too small to be seen.
+      const point = globe ? 1 - smooth(0.8, 1.6, mark.size / SMALLEST_RADIUS) : 1;
+      if (point > 0 && (mark.visibility > 0 || mark.size > 0.5)) {
+        const [r, g, b] = colors[i] ?? [1, 1, 1];
+        const light = globe ? point : STAR_BRIGHTNESS;
+        spheres.add(
+          ...place(i),
+          Math.max(globe ? 0 : (radii[i] ?? 0), smallest),
+          [r * light, g * light, b * light],
+          1,
+        );
+      }
     });
     spheres.finish();
-    sun.value.set(...place(0));
+    globes.all.forEach((globe, i) => {
+      const mark = marks[i];
+      const body = bodies[i];
+      if (!globe || !mark || !body) return;
+      globe.adapt(mark.inFront ? mark.size : 0, seconds);
+      if (!globe.mesh.visible) return;
+      const enlarged = (radii[i] ?? 0) / body.radius;
+      const [a, b, c] = body.axes;
+      const lengths = [a * enlarged, b * enlarged, c * enlarged] as const;
+      globe.place(place(i), world.rotation.axes, 9 * i, lengths, mark.size);
+      const starDistance = Math.hypot(
+        ...[0, 1, 2].map((k) => (places[3 * i + k] ?? 0) - (places[k] ?? 0)),
+      );
+      globe.illuminate({
+        star,
+        starSize: realStar / starDistance,
+        shadows: (neighbors[i] ?? []).flatMap((j) => shadows[j] ?? []),
+      });
+    });
   };
 
   const drawOrbits = () => {
     orbits.begin();
+    // Next to a body, the lines would only cross the view.
+    const close = 1 - smooth(70, 190, marks[navigator.focus]?.size ?? 0);
     const { state, parents } = world;
     marks.forEach((mark, i) => {
       const parent = parents[i] ?? -1;
@@ -210,7 +260,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const [x, y, z] = place(parent);
       const color = colors[i] ?? [1, 1, 1];
       // The line ends where the body fills the view.
-      const opacity = 0.4 * mark.visibility * (1 - smooth(40, 200, mark.size));
+      const opacity = 0.4 * close * mark.visibility * (1 - smooth(40, 200, mark.size));
       if (opacity === 0) return;
       let last: readonly [number, number, number, number] | null = null;
       const orbit = describeGroup(state, parents, world.positions, i);
@@ -305,6 +355,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     labels.dispose();
     spheres.dispose();
     orbits.dispose();
+    globes.dispose();
+    store.dispose();
     milkyWayMap.dispose();
     stage.dispose();
   };
@@ -333,7 +385,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       world.advance(frame.delta);
       pointCamera();
       measureBodies();
-      drawBodies();
+      store.upload();
+      drawBodies(frame.delta);
       drawOrbits();
       drawLabels();
       stage.render();

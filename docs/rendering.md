@@ -37,11 +37,33 @@ If the browser loses the graphics card, the engine creates the renderer again an
 
 | Object | Approach |
 |---|---|
-| Planets and moons | Sphere, scientific textures and shaders |
+| Planets and moons | Sphere, scientific maps and their own light, see below |
 | Earth | Day, night, clouds, ocean reflection and atmosphere |
 | Sun | Procedural shader for surface, edge darkening and corona |
 | Asteroids | Blender base shapes and seed-based variation |
 | Stars | Map based on real star catalogs |
+
+## Planets and moons
+
+The code is in `web/src/render/bodies/`, and `web/src/scenes/system.ts` places the bodies for each frame.
+
+**Shape and rotation.** Each body is a sphere stretched to its real equatorial and polar radii. `web/src/universe/rotation.ts` turns it around its real pole, from the real orientation on 1 January 2026, with the constants of the International Astronomical Union.
+
+**Textures.** Maps are KTX2 files, which stay compressed in the memory of the graphics card. Each body starts with a map of 1024×512 pixels. When its radius on the page is larger than 90 pixels, the complete map, of up to 8192×4096, is downloaded, decoded in a worker and sent to the graphics card in a frame of its own. It is released 40 seconds after it is no longer needed. The coordinates of the map are calculated for each pixel from the direction of the point, with their derivatives, so there is no seam and the poles are not distorted.
+
+**Light.** All light comes from the position of the Sun. Dusty bodies follow the lunar-Lambert law, almost as bright at the edge as in the center, like the real full moon. Planets with thick clouds become darker at the edge, and air makes the line between day and night softer.
+
+**Shadows.** The planet and moons of the same group hide the Sun from each other, calculated for each pixel with spheres instead of a shadow map, so the edge is exact at any distance. The width of the soft edge comes from the real size of the Sun in the sky of that body.
+
+Approximations:
+
+- Every body receives the same light, as if the eye or the camera adapted to it. In reality Neptune receives 900 times less than the Earth.
+- The relief of the Moon and Mercury is 2.2 times the real one, and that of Mars 6 times. Real slopes are almost invisible at these distances. Relief changes the light but not the outline, and mountains cast no shadows.
+- Colors are adjusted by hand to agree with photographs in visible light, because most maps come from filters that the eye does not have.
+- Areas without photographs, mainly on Pluto, Charon and Triton, are filled with invented ground. The surfaces of the five moons of Uranus are completely invented.
+- Moons look exactly at their planet. The real ones oscillate, the Moon by up to 8 degrees.
+- A body never turns faster than 1.6 radians per second on the page. When time is faster than that, the visible rotation is slower than the real one, and later returns to it.
+- Clouds do not move by themselves on Venus and the giant planets, and winds are not represented.
 
 ## Asteroids
 
