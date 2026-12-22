@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 11
+#define GEO_INTERFACE_VERSION 12
 
 /* ---------------------------------------------------- units and constants */
 
@@ -443,6 +443,16 @@ GEO_API uint32_t geo_revision(const geo_simulation *simulation);
  */
 GEO_API geo_status geo_calculate_totals(geo_simulation *simulation, geo_kind kind,
                                         geo_totals *totals);
+
+/*
+ * Gravity of the massive bodies at any place, for drawing and for comparisons. `points` has x, y
+ * and z of each of the `count` places. `values` receives four numbers for each one: the three
+ * components of the acceleration of a small body there, and the potential, which is negative.
+ * Inside the radius of a body both are the ones of a sphere of uniform density, so they have a
+ * limit. Flattening is not included, as for small bodies. The simulation does not change.
+ */
+GEO_API geo_status geo_calculate_field(geo_simulation *simulation, int32_t count,
+                                       const double *points, double *values);
 
 /* ----------------------------------------------------------------- orbits */
 

@@ -226,6 +226,34 @@ What is not real, to see it in a minute:
 
 With reduced motion in the system, flashes have a quarter of their light. An undo removes everything that the impact left.
 
+## Gravity
+
+`web/src/universe/gravity.ts` is the only source of the field for everything that shows it. It reads the massive bodies of the world for each frame, and changes nothing in them. `web/src/render/gravity/field.ts` does the same calculation on the graphics card, with the bodies as uniforms. It needs no compute shader, so WebGPU and WebGL 2 run the same code.
+
+**Scale.** In cinematic mode, the field around each body has the scale of the body, see [decision 25](decisions.md#25-the-field-has-the-scale-of-each-body):
+
+| Distance on screen, in visible radii | Real distance |
+|---|---|
+| Planets and moons, up to 3 | The same number of real radii |
+| From there to 11.2 | The inverse of the distance of the moons, up to 80 real radii |
+| From 11.2 to 24.6 | A gradual change to the distance on screen |
+| Stars, up to 1, and from 2.6 | The same number of radii, and the distance on screen |
+
+The distance never goes back, so each value of a body appears once in each direction. The number at the pointer is not read from the image: it is the real field at the real place that the image shows there.
+
+**Limits.** Inside a body the field falls to zero at its center. Values go from 1e-8 to 270 m/s² in the solar system, so colors follow their logarithm, from 1e-6 to 1,000 m/s² (`strengthLevel`). What is outside this range has the color of its end.
+
+**Small moons.** A moon with less than 0.3 pixels is added to its planet.
+
+`npm run check:field` compares about 30,000 places around every body, and in the whole system, with the C core:
+
+| | Largest difference, WebGPU and WebGL 2 |
+|---|---|
+| Real scale | 0.003% |
+| Cinematic scale, with the same calculation in double precision | 0.003% |
+
+**For the black hole of Phase 6**, the law of the attraction is in two functions only: `attract` in the first file and `attraction` in the second one.
+
 ## Technical view
 
 `web/src/render/technical/` draws bodies as spheres and points, and orbits and trails as lines with a width in pixels.

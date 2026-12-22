@@ -36,6 +36,7 @@
     "check:editing": "node tools/check-editing.mjs",
     "check:collisions": "node tools/check-collisions.mjs",
     "check:saving": "node tools/check-saving.mjs",
+    "check:field": "node tools/check-field.mjs",
     "check:site": "node tools/check-site.mjs"
   },
   "devDependencies": {

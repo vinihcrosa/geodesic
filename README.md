@@ -112,6 +112,7 @@ Open the address that Vite prints, usually <http://localhost:5173>. Choose a wor
 | `npm run check:interface` | Checks in Chrome that the interface works with only the keyboard or only the mouse, and that it does not slow the scene down |
 | `npm run check:editing` | Checks in Chrome that bodies can be added, launched, changed and removed, that the path of a launch follows the pointer, and that a very heavy star never freezes the page |
 | `npm run check:collisions` | Checks in Chrome that giant impacts, the destruction of a planet and a hundred impacts within a second never freeze the page, and that their light and dust respect the quality level |
+| `npm run check:field` | Compares the gravity that the graphics card draws with the one of the C core, on both graphics interfaces |
 | `npm run check:saving` | Checks in Chrome that a saved scene opens again and continues with the same bits, and that wrong files explain their problem |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 

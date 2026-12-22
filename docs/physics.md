@@ -82,6 +82,16 @@ Approximations:
 - Asteroids do not feel it. Neither does the flattening of one planet act on that of another.
 - Terms after J4, tides and the flattening of the Sun and of the moons are left out.
 
+## Gravity at any place
+
+`geo_calculate_field` gives the attraction and the potential of the massive bodies at any place, without changing the simulation. It uses the same law as the motion of small bodies:
+
+- outside of a body, the attraction is `G M / r²` towards its center, and the potential is `-G M / r`;
+- inside, both are the ones of a sphere of uniform density. Therefore they have a limit, and no value is infinite;
+- the flattening of planets is not included. On the surface of Saturn, the most flattened one, it would change the attraction by some percent.
+
+The views of gravity show these values, see [Rendering](rendering.md#gravity). They are Newtonian: they are not a calculation of curved spacetime.
+
 ## Integrators
 
 **Massive bodies use IAS15**, a 15th-order integrator with an adaptive step ([Rein and Spiegel, 2015](https://arxiv.org/abs/1409.4779)). It handles close encounters and velocity-dependent forces, which the relativistic model needs. It also supports any hierarchy the user creates, without assuming one dominant star.

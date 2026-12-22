@@ -325,3 +325,15 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 | 4 MB are left for the first scene | The lines and the grid of Phase 5 have to be calculated, not downloaded |
 
 **Code that stays:** everything. The scenes in `web/src/universe/encounters.ts` are also a good test for the visualizations of Phase 5, because the field changes fast there.
+
+## 25. The field has the scale of each body
+
+**Decision:** the views of gravity use the real masses, and the place of each body on screen. In cinematic mode, the distance to each body is converted as the image converts it: on the surface that is drawn the field has the value of the real surface, and where a moon is drawn, the one of its real distance. Farther away distances are real. The number at the pointer is always the real one, calculated at the real place.
+
+**Why:** in cinematic mode the Earth is 422 times larger than in reality. With distances on screen alone, the field on its surface would be 180,000 times weaker than the real one, and the lines would end at the wrong bodies. With real distances alone, the whole region where the Earth attracts more than the Sun would be hidden inside its drawing.
+
+**Alternative:** one transformation of space for the whole image. It would be exact next to one planet, but regions of two planets that are drawn close to each other overlap, as before every impact, and the lines of the Sun would bend around each planet as if it pushed them away.
+
+**Consequence:** in real mode, the image is the field of the core, within 0.003%. In cinematic mode the scales of two bodies meet between them. There the color can differ from the real value by a factor of about two, on a scale of 100 million. The number at the pointer does not have this difference.
+
+**Cost:** two logarithms and two powers more for each body and place.
