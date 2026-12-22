@@ -14,9 +14,6 @@ extern "C" {
 /* The Sun, eight planets and Ceres. */
 #define GEO_BELT_MASSIVE_COUNT 10
 
-#define GEO_OK 0
-#define GEO_ERROR_INVALID_ARGUMENT (-1)
-
 typedef struct geo_belt geo_belt;
 
 /*

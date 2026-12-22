@@ -21,7 +21,7 @@ if(GEO_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-set(GEO_SOURCES src/orbit.c src/belt.c)
+set(GEO_SOURCES src/orbit.c src/simulation.c src/belt.c)
 
 if(EMSCRIPTEN)
   # Modules without generated JavaScript: the worker instantiates them directly.
@@ -40,7 +40,7 @@ else()
   target_link_libraries(geodesic PUBLIC m)
 
   enable_testing()
-  foreach(test orbit belt)
+  foreach(test orbit simulation belt)
     add_executable(test_${test} tests/test_${test}.c)
     target_link_libraries(test_${test} PRIVATE geodesic)
     add_test(NAME ${test} COMMAND test_${test})

@@ -8,7 +8,15 @@
 | Time | Day |
 | Mass | Solar mass |
 
-The core uses double precision. In these units, the speed of light is about 173.14 AU per day.
+The core uses double precision. `core/include/geodesic/geodesic.h` defines the constants:
+
+| Constant | Value | Source |
+|---|---|---|
+| `G` | 2.9591220828559115e-4 AU³ / (solar mass · day²) | Square of the Gaussian constant, 0.01720209895 |
+| Speed of light | 173.1446326742403 AU / day | 299,792.458 km/s |
+| 1 AU | 149,597,870.7 km | Exact, IAU 2012 |
+
+Only the product of `G` and a mass affects motion. Masses of real bodies are therefore published `GM` values divided by this `G`.
 
 ## Two kinds of bodies
 
