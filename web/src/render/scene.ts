@@ -33,7 +33,7 @@ export interface SceneToggle {
 /** Choice between enlarged and real sizes. */
 export interface ScaleControl {
   readonly mode: ScaleMode;
-  set(mode: ScaleMode): Promise<void>;
+  set(mode: ScaleMode): void;
 }
 
 /** A running scene. The engine calls it once per frame. */

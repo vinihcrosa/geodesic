@@ -2,6 +2,7 @@
 #ifndef GEODESIC_SRC_SIMULATION_H
 #define GEODESIC_SRC_SIMULATION_H
 
+#include "collide.h"
 #include "geodesic/geodesic.h"
 #include "ias15.h"
 #include "leapfrog.h"
@@ -18,6 +19,9 @@ typedef struct {
     int32_t capacity;
     int32_t *ids;
     double *fields[GEO_FIELD_COUNT];
+    geo_traits *traits;
+    /* Radius used for collisions, from the real one and the traits. */
+    double *contact;
     /* The fields still have to be read from the integrator, for the current time. */
     bool outdated;
     /* The bodies changed from outside: the integrator has to start again from the fields. */
@@ -37,7 +41,15 @@ struct geo_simulation {
     int32_t shape_capacity;
     ias15 massive;
     leapfrog small;
+    geo_collision_mode collisions;
+    detector contacts;
+    /* Collisions until the current time that nobody has read. */
+    geo_collision reports[GEO_MAX_REPORTS];
+    int32_t report_count;
 };
+
+/* Finds the place of a body from its identifier. */
+bool locate_body(const geo_simulation *s, int32_t id, geo_kind *kind, int32_t *index);
 
 /* Makes the fields of a kind valid at the current time. */
 void update_fields(geo_simulation *simulation, geo_kind kind);

@@ -14,6 +14,7 @@ import {
   type BodyChange,
   type BodyGroup,
   type BodyList,
+  type BodyTraits,
   type BodyValues,
   type Pace,
   type StateMessage,
@@ -64,6 +65,27 @@ function setShape(
   check(core.geo_set_shape(simulation, id, memory.scratch));
 }
 
+/** Bytes of a geo_traits: two numbers and two integers. */
+const TRAITS_BYTES = 24;
+
+/** Tells with which radii some bodies with consecutive identifiers collide. */
+export function setTraits(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+  firstId: number,
+  traits: readonly BodyTraits[],
+): void {
+  if (traits.length === 0) return;
+  memory.withBytes(traits.length * TRAITS_BYTES, (address) => {
+    traits.forEach(({ seenScale, seenPower, center, native }, i) => {
+      memory.write(address + i * TRAITS_BYTES, [seenScale, seenPower]);
+      memory.writeIntegers(address + i * TRAITS_BYTES + 16, [center, native ? 1 : 0]);
+    });
+    check(core.geo_set_traits(simulation, firstId, traits.length, address));
+  });
+}
+
 /** Adds the described bodies to a new simulation of the core and returns its address. */
 export function buildSystem(
   core: CoreExports,
@@ -106,6 +128,7 @@ export function buildSystem(
         check(core.geo_add_many(simulation, SMALL, count, address));
       });
     }
+    setTraits(core, memory, simulation, 1, system.traits ?? []);
     return simulation;
   } catch (error) {
     core.geo_destroy(simulation);
@@ -312,6 +335,10 @@ export class SimulationRunner {
     for (const change of changes) {
       if (change.type === 'remove') {
         check(core.geo_remove(simulation, change.id));
+        continue;
+      }
+      if (change.type === 'traits') {
+        setTraits(core, memory, simulation, change.firstId, change.traits);
         continue;
       }
       memory.write(memory.scratch, toArray(change.body));

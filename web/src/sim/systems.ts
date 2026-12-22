@@ -1,6 +1,6 @@
 import data from '../data/solar-system.json';
 import visited from '../data/visited-asteroids.json';
-import type { BodyValues, SystemDescription, Triple } from './messages';
+import type { BodyTraits, BodyValues, SystemDescription, Triple } from './messages';
 import { GRAVITY } from './core';
 import { stateOnOrbit, type OrbitElements } from './orbit';
 
@@ -71,6 +71,7 @@ export const visitedOrbits = Float64Array.from(
 export function describeSystem(
   massive: readonly BodyValues[],
   smallOrbits: Float64Array<ArrayBuffer> = new Float64Array(0),
+  traits?: readonly BodyTraits[],
 ): SystemDescription {
   return {
     massive: massive.map(({ position, velocity, mass, radius, shape }) => ({
@@ -82,5 +83,6 @@ export function describeSystem(
     })),
     smallOrbits,
     smallStep: 1,
+    traits,
   };
 }

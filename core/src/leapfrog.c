@@ -34,8 +34,23 @@ bool leapfrog_reserve(leapfrog *s, int32_t bodies) {
     if (bodies <= s->capacity) {
         return true;
     }
+    if (!s->nodes) {
+        s->nodes = malloc(LEAPFROG_NODES * sizeof *s->nodes);
+        s->owner = malloc(LEAPFROG_NODES * sizeof *s->owner);
+        s->order = malloc(LEAPFROG_NODES * sizeof *s->order);
+        if (!s->nodes || !s->owner || !s->order) {
+            free(s->nodes);
+            free(s->owner);
+            free(s->order);
+            s->nodes = NULL;
+            s->owner = s->order = NULL;
+            return false;
+        }
+    }
     const int32_t capacity = grown_capacity(s->capacity, bodies);
-    bool ok = resize_array((void **)&s->refined, (size_t)capacity, sizeof(int32_t));
+    bool ok = resize_array((void **)&s->refined, (size_t)capacity, sizeof(int32_t)) &&
+              resize_array((void **)&s->place, (size_t)capacity, sizeof(int32_t)) &&
+              resize_array((void **)&s->first, (size_t)capacity + 1, sizeof(int32_t));
     for (int32_t f = 0; ok && f < LEAPFROG_VALUES; ++f) {
         ok = resize_doubles(&s->from[f], (size_t)capacity) &&
              resize_doubles(&s->to[f], (size_t)capacity);
@@ -64,6 +79,11 @@ void leapfrog_free(leapfrog *s) {
         free(s->to[f]);
     }
     free(s->refined);
+    free(s->place);
+    free(s->first);
+    free(s->nodes);
+    free(s->owner);
+    free(s->order);
     free(s->groups);
     free(s->massive_state);
 }
@@ -77,6 +97,8 @@ void leapfrog_copy(leapfrog *target, const leapfrog *source) {
     target->start = source->start;
     target->end = source->end;
     target->refined_count = source->refined_count;
+    target->node_count = source->node_count;
+    target->extra = source->extra;
     if (source->count == 0) {
         return;
     }
@@ -87,7 +109,15 @@ void leapfrog_copy(leapfrog *target, const leapfrog *source) {
             memcpy(target->from[f], source->from[f], bytes);
         }
     }
-    memcpy(target->refined, source->refined, (size_t)source->refined_count * sizeof(int32_t));
+    const size_t refined = (size_t)source->refined_count;
+    const size_t nodes = (size_t)source->node_count;
+    memcpy(target->place, source->place, (size_t)source->count * sizeof(int32_t));
+    memcpy(target->refined, source->refined, refined * sizeof(int32_t));
+    if (nodes > 0) {
+        memcpy(target->first, source->first, (refined + 1) * sizeof(int32_t));
+        memcpy(target->order, source->order, nodes * sizeof(int32_t));
+        memcpy(target->nodes, source->nodes, nodes * sizeof(leapfrog_node));
+    }
 }
 
 /* ----------------------------------------------------------------- forces */
@@ -215,6 +245,22 @@ static void group_arrays(leapfrog_group *group, double *arrays[LEAPFROG_VALUES])
     }
 }
 
+/* Remembers the state of a body at the end of a step. Returns false without room. */
+static bool remember(leapfrog *s, int32_t body, double time, const leapfrog_group *group,
+                     int32_t index) {
+    if (s->node_count == LEAPFROG_NODES) {
+        return false;
+    }
+    leapfrog_node *node = &s->nodes[s->node_count];
+    node->time = time;
+    for (int32_t f = X; f <= AZ; ++f) {
+        node->values[f] = group->values[f][index];
+    }
+    s->owner[s->node_count] = body;
+    ++s->node_count;
+    return true;
+}
+
 static void copy_body(leapfrog_group *to, int32_t to_index, const leapfrog_group *from,
                       int32_t from_index) {
     for (int32_t f = 0; f < LEAPFROG_VALUES; ++f) {
@@ -224,10 +270,11 @@ static void copy_body(leapfrog_group *to, int32_t to_index, const leapfrog_group
 
 /*
  * Advances a group of bodies by h days, dividing the step of each one as many times as it needs.
- * The recursion has a limited depth and uses memory reserved in advance.
+ * `bodies` are their places in the list of refined ones. The recursion has a limited depth and uses
+ * memory reserved in advance. Returns false if the steps do not fit in the memory.
  */
-static void refine(leapfrog *s, leapfrog_group *group, int32_t n, double time, double h,
-                   int32_t depth, const attractors *massive) {
+static bool refine(leapfrog *s, leapfrog_group *group, const int32_t *bodies, int32_t n,
+                   double time, double h, int32_t depth, const attractors *massive) {
     leapfrog_group *result = &s->groups[2 * depth];
     leapfrog_group *rest = &s->groups[2 * depth + 1];
     double *from[LEAPFROG_VALUES];
@@ -237,48 +284,81 @@ static void refine(leapfrog *s, leapfrog_group *group, int32_t n, double time, d
     step_bodies(from, to, 0, n, h, massive, locate_massive(s, massive, time + h));
 
     int32_t origin[LEAPFROG_GROUP];
+    int32_t rest_bodies[LEAPFROG_GROUP];
     int32_t rest_count = 0;
     for (int32_t i = 0; i < n; ++i) {
         if (depth < LEAPFROG_MAX_DEPTH &&
             (is_too_long(s, from[CHANGE][i], h) || is_too_long(s, to[CHANGE][i], h))) {
             copy_body(rest, rest_count, group, i);
             origin[rest_count] = i;
+            rest_bodies[rest_count] = bodies[i];
             ++rest_count;
         } else {
             copy_body(group, i, result, i);
+            if (!remember(s, bodies[i], time + h, result, i)) {
+                return false;
+            }
         }
     }
     if (rest_count > 0) {
-        refine(s, rest, rest_count, time, 0.5 * h, depth + 1, massive);
-        refine(s, rest, rest_count, time + 0.5 * h, 0.5 * h, depth + 1, massive);
+        if (!refine(s, rest, rest_bodies, rest_count, time, 0.5 * h, depth + 1, massive) ||
+            !refine(s, rest, rest_bodies, rest_count, time + 0.5 * h, 0.5 * h, depth + 1,
+                    massive)) {
+            return false;
+        }
         for (int32_t i = 0; i < rest_count; ++i) {
             copy_body(group, origin[i], rest, i);
         }
     }
+    return true;
 }
 
-/*
- * Repeats the last step, from its beginning and only for the bodies that need shorter steps.
- * Writes the first `outputs` values of their state after h days.
- */
-static void refine_listed(leapfrog *s, double h, int32_t outputs, double *const *output,
-                          const attractors *massive) {
+/* Puts the steps of each refined body together, in the order of time. */
+static void order_nodes(leapfrog *s) {
+    memset(s->first, 0, ((size_t)s->refined_count + 1) * sizeof(int32_t));
+    for (int32_t i = 0; i < s->node_count; ++i) {
+        ++s->first[s->owner[i] + 1];
+    }
+    for (int32_t k = 0; k < s->refined_count; ++k) {
+        s->first[k + 1] += s->first[k];
+    }
+    for (int32_t i = 0; i < s->node_count; ++i) {
+        s->order[s->first[s->owner[i]]++] = i;
+    }
+    /* Each start is now the start of the next body. */
+    for (int32_t k = s->refined_count; k > 0; --k) {
+        s->first[k] = s->first[k - 1];
+    }
+    s->first[0] = 0;
+}
+
+/* Repeats the last step, of h days, only for the bodies that need shorter steps. */
+static bool refine_listed(leapfrog *s, double h, const attractors *massive) {
     leapfrog_group *group = &s->groups[2 * (LEAPFROG_MAX_DEPTH + 1)];
+    s->node_count = 0;
     for (int32_t start = 0; start < s->refined_count; start += LEAPFROG_GROUP) {
         const int32_t left = s->refined_count - start;
         const int32_t n = left < LEAPFROG_GROUP ? left : LEAPFROG_GROUP;
+        int32_t bodies[LEAPFROG_GROUP];
+        for (int32_t i = 0; i < n; ++i) {
+            bodies[i] = start + i;
+        }
         for (int32_t f = 0; f < LEAPFROG_VALUES; ++f) {
             for (int32_t i = 0; i < n; ++i) {
                 group->values[f][i] = s->from[f][s->refined[start + i]];
             }
         }
-        refine(s, group, n, s->start, h, 0, massive);
-        for (int32_t f = 0; f < outputs; ++f) {
+        if (!refine(s, group, bodies, n, s->start, h, 0, massive)) {
+            return false;
+        }
+        for (int32_t f = 0; f < LEAPFROG_VALUES; ++f) {
             for (int32_t i = 0; i < n; ++i) {
-                output[f][s->refined[start + i]] = group->values[f][i];
+                s->to[f][s->refined[start + i]] = group->values[f][i];
             }
         }
     }
+    order_nodes(s);
+    return true;
 }
 
 double leapfrog_next_end(const leapfrog *s, int32_t *divisions) {
@@ -295,32 +375,58 @@ double leapfrog_next_end(const leapfrog *s, int32_t *divisions) {
     return s->origin + (double)end * (s->step / (double)TICKS_PER_STEP);
 }
 
-void leapfrog_step(leapfrog *s, int32_t divisions, const attractors *massive) {
-    const double end = leapfrog_next_end(s, &divisions);
+static void exchange_ends(leapfrog *s) {
     for (int32_t f = 0; f < LEAPFROG_VALUES; ++f) {
         double *const previous = s->from[f];
         s->from[f] = s->to[f];
         s->to[f] = previous;
     }
+}
+
+static bool step_until(leapfrog *s, double end, double h, const attractors *massive) {
+    /* A step that fails is repeated from its start, so what was known before it is lost. */
+    exchange_ends(s);
+    const double previous = s->start;
     s->start = s->end;
     s->end = end;
-    s->tick += TICKS_PER_STEP >> divisions;
     s->refined_count = 0;
 
-    const double h = s->step / (double)(INT64_C(1) << divisions);
     const double *massive_state = locate_massive(s, massive, end);
     for (int32_t start = 0; start < s->count; start += BLOCK) {
         const int32_t left = s->count - start;
         const int32_t n = left < BLOCK ? left : BLOCK;
         step_bodies(s->from, s->to, start, n, h, massive, massive_state);
         for (int32_t i = start; i < start + n; ++i) {
-            if (is_too_long(s, s->from[CHANGE][i], h) || is_too_long(s, s->to[CHANGE][i], h)) {
+            const bool short_steps =
+                is_too_long(s, s->from[CHANGE][i], h) || is_too_long(s, s->to[CHANGE][i], h);
+            s->place[i] = short_steps ? s->refined_count : -1;
+            if (short_steps) {
                 s->refined[s->refined_count] = i;
                 ++s->refined_count;
             }
         }
     }
-    refine_listed(s, h, LEAPFROG_VALUES, s->to, massive);
+    if (refine_listed(s, h, massive)) {
+        return true;
+    }
+    exchange_ends(s);
+    s->end = s->start;
+    s->start = previous;
+    s->refined_count = s->node_count = 0;
+    return false;
+}
+
+bool leapfrog_step(leapfrog *s, int32_t divisions, const attractors *massive) {
+    const double end = leapfrog_next_end(s, &divisions);
+    if (!step_until(s, end, s->step / (double)(INT64_C(1) << divisions), massive)) {
+        return false;
+    }
+    s->tick += TICKS_PER_STEP >> divisions;
+    return true;
+}
+
+bool leapfrog_step_to(leapfrog *s, double end, const attractors *massive) {
+    return step_until(s, end, end - s->end, massive);
 }
 
 void leapfrog_start(leapfrog *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT],
@@ -329,6 +435,10 @@ void leapfrog_start(leapfrog *s, double time, int32_t count, double *const field
     s->origin = s->start = s->end = time;
     s->tick = 0;
     s->refined_count = 0;
+    s->node_count = 0;
+    for (int32_t i = 0; i < count; ++i) {
+        s->place[i] = -1;
+    }
     for (int32_t f = X; f <= VZ; ++f) {
         if (count > 0) {
             memcpy(s->to[f], fields[GEO_X + f], (size_t)count * sizeof(double));
@@ -363,8 +473,47 @@ static void interpolate(int32_t n, double h, double u, const double *restrict x0
     }
 }
 
-void leapfrog_evaluate(leapfrog *s, double time, double *const fields[GEO_FIELD_COUNT],
-                       const attractors *massive) {
+int32_t leapfrog_curves(const leapfrog *s, int32_t body) {
+    const int32_t k = s->place[body];
+    return k < 0 ? 1 : s->first[k + 1] - s->first[k];
+}
+
+double leapfrog_curve_end(const leapfrog *s, int32_t body, int32_t curve) {
+    const int32_t k = s->place[body];
+    if (k < 0 || s->first[k] + curve + 1 == s->first[k + 1]) {
+        return s->end;
+    }
+    return s->nodes[s->order[s->first[k] + curve]].time;
+}
+
+/* State of a body at the start (curve - 1) or at the end of a curve. */
+static double read_end(const leapfrog *s, int32_t body, int32_t curve, double values[9]) {
+    const int32_t k = s->place[body];
+    double *const *state = curve < 0 ? s->from : s->to;
+    if (curve < 0 || k < 0) {
+        for (int32_t f = X; f <= AZ; ++f) {
+            values[f] = state[f][body];
+        }
+        return curve < 0 ? s->start : s->end;
+    }
+    const leapfrog_node *node = &s->nodes[s->order[s->first[k] + curve]];
+    memcpy(values, node->values, sizeof node->values);
+    return leapfrog_curve_end(s, body, curve);
+}
+
+void leapfrog_locate(const leapfrog *s, int32_t body, int32_t curve, double time, double state[6]) {
+    double a[9];
+    double b[9];
+    const double start = read_end(s, body, curve - 1, a);
+    const double end = read_end(s, body, curve, b);
+    const double h = end - start;
+    for (int32_t c = 0; c < 3; ++c) {
+        interpolate(1, h, (time - start) / h, &a[X + c], &a[VX + c], &a[AX + c], &b[X + c],
+                    &b[VX + c], &b[AX + c], &state[c], &state[3 + c]);
+    }
+}
+
+void leapfrog_evaluate(const leapfrog *s, double time, double *const fields[GEO_FIELD_COUNT]) {
     if (time >= s->end) {
         for (int32_t f = X; f <= VZ; ++f) {
             memcpy(fields[GEO_X + f], s->to[f], (size_t)s->count * sizeof(double));
@@ -383,6 +532,23 @@ void leapfrog_evaluate(leapfrog *s, double time, double *const fields[GEO_FIELD_
                         fields[GEO_VX + c] + start);
         }
     }
-    /* A curve between both ends would miss what happened during a close encounter. */
-    refine_listed(s, time - s->start, 6, fields + GEO_X, massive);
+    /* A single curve would miss what happened during a close encounter. */
+    for (int32_t k = 0; k < s->refined_count; ++k) {
+        const int32_t body = s->refined[k];
+        int32_t low = 0;
+        int32_t high = s->first[k + 1] - s->first[k] - 1;
+        while (low < high) {
+            const int32_t middle = (low + high) / 2;
+            if (leapfrog_curve_end(s, body, middle) < time) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        double state[6];
+        leapfrog_locate(s, body, low, time, state);
+        for (int32_t f = 0; f < 6; ++f) {
+            fields[GEO_X + f][body] = state[f];
+        }
+    }
 }

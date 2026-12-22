@@ -17,7 +17,7 @@ import {
 import { ORBIT_VALUES, type Triple } from '../sim/messages';
 import type { TimedState } from '../sim/timeline';
 import { Rotation } from './rotation';
-import { Scale, asteroidRadius, withVisibleRadii, type ScaleMode } from './scale';
+import { Scale, asteroidRadius, nativeTraits, type ScaleMode } from './scale';
 import { Navigator, type Viewpoint } from './navigator';
 
 /** Frames between two searches of the body that each one orbits. */
@@ -110,7 +110,7 @@ export class World {
   /** Visible radius of each one, in AU. */
   readonly beltRadii: Float64Array;
   scale: Scale;
-  simulation: SimulationClient;
+  readonly simulation: SimulationClient;
   /** In real mode, points show where the asteroids of the belt are. */
   marked = false;
   /** Newest state of the simulation. */
@@ -133,11 +133,15 @@ export class World {
     belt: Belt,
     { speed, onProblem }: WorldOptions,
   ): Promise<SimulationClient> {
-    // The core receives the sizes on screen, which are the ones that collide.
     const orbits = new Float64Array(visitedOrbits.length + belt.orbits.length);
     orbits.set(visitedOrbits);
     orbits.set(belt.orbits, visitedOrbits.length);
-    const system = describeSystem(withVisibleRadii(solarSystem, scale.radii), orbits);
+    const count = solarSystem.length + orbits.length / ORBIT_VALUES;
+    const system = describeSystem(
+      solarSystem,
+      orbits,
+      nativeTraits(solarSystem, count, scale.mode),
+    );
     const simulation = await SimulationClient.start({ system, speed });
     simulation.onStop = (message) => onProblem(`The simulation stopped. ${message}.`);
     simulation.onError = (error) => onProblem(`The physics failed. ${error.message}.`);
@@ -145,7 +149,8 @@ export class World {
   }
 
   private readonly options: WorldOptions;
-  private restarts = 0;
+  /** The simulation does not know yet which sizes are on screen. */
+  private resized = false;
 
   private constructor(
     simulation: SimulationClient,
@@ -191,6 +196,7 @@ export class World {
     this.clock.advance(seconds);
     const view = this.simulation.timeline.view();
     if (view) {
+      this.resizeSimulation();
       this.state = view.to;
       interpolatePositions(view, 'massive', this.positions);
       interpolatePositions(view, 'small', this.small);
@@ -293,31 +299,18 @@ export class World {
   }
 
   /**
-   * Changes the visible sizes and starts the simulation again, because sizes decide collisions. The
-   * camera keeps its body, which has the same size on screen as before.
+   * Changes the visible sizes. The simulation continues, and only the sizes that collide are other
+   * ones. The camera keeps its body, which has the same size on screen as before.
    */
-  async setMode(mode: ScaleMode): Promise<void> {
-    this.restarts += 1;
-    const { restarts } = this;
+  setMode(mode: ScaleMode): void {
+    if (mode === this.scale.mode) return;
     const scale = new Scale(this.bodies, mode);
-    const simulation = await World.simulate(scale, this.belt, {
-      ...this.options,
-      speed: this.simulation.speed,
-    });
-    if (restarts !== this.restarts) {
-      simulation.dispose(); // Another change arrived first, or the world was closed.
-      return;
-    }
-    this.simulation.dispose();
-    this.simulation = simulation;
-    this.clock.attach(simulation);
+    this.resized = true;
     const { focus, viewpoint, arrival } = this.navigator;
     const growth = (scale.radii[focus] ?? 1) / (this.radii[focus] ?? 1);
     this.scale = scale;
     this.radii.set(scale.radii);
     this.measureBelt();
-    this.positions.set(this.bodies.flatMap(({ position }) => position));
-    if (this.state) this.placeGuests();
     scale.place(this.positions, this.places);
     if (arrival) {
       // A journey ends at once, because its distances are the ones of the other sizes.
@@ -379,8 +372,18 @@ export class World {
   }
 
   dispose(): void {
-    this.restarts += 1;
     this.simulation.dispose();
+  }
+
+  /** Tells the simulation which sizes are on screen, which needs a state to continue from. */
+  private resizeSimulation(): void {
+    if (!this.resized) return;
+    this.resized = false;
+    const count = solarSystem.length + this.small.length / 3;
+    const traits = nativeTraits(solarSystem, count, this.scale.mode);
+    this.simulation
+      .edit([{ type: 'traits', firstId: 1, traits }])
+      .catch((error: unknown) => this.options.onProblem(String(error)));
   }
 
   private placeGuests(): void {

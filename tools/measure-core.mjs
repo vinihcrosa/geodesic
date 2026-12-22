@@ -18,6 +18,23 @@ async function load(name) {
   return instance.exports;
 }
 
+/** Collisions between bodies of the original system, with the traits of the application. */
+function detectCollisions(core, simulation, count) {
+  const bytes = 24;
+  const address = core.geo_allocate(count * bytes);
+  const view = new DataView(core.memory.buffer);
+  for (let i = 0; i < count; i += 1) {
+    view.setFloat64(address + i * bytes, i < 10 ? 100 : 5000, true);
+    view.setFloat64(address + i * bytes + 8, 1, true);
+    view.setInt32(address + i * bytes + 16, 0, true);
+    view.setInt32(address + i * bytes + 20, 1, true);
+  }
+  const status = core.geo_set_traits(simulation, 1, count, address);
+  if (status !== 0) throw new Error(`geo_set_traits returned ${status}`);
+  core.geo_release(address);
+  core.geo_set_collisions(simulation, 1);
+}
+
 /** Circular orbits: ten massive bodies between 0.4 and 30 AU, and small ones in the belt. */
 function createSimulation(core, small) {
   const simulation = core.geo_create();
@@ -31,7 +48,7 @@ function createSimulation(core, small) {
   const orbit = (radius, angle, mass) => {
     const speed = Math.sqrt(G / radius);
     const [c, s] = [Math.cos(angle), Math.sin(angle)];
-    return [radius * c, radius * s, 0, -speed * s, speed * c, 0, mass, 1e-5];
+    return [radius * c, radius * s, 0, -speed * s, speed * c, 0, mass, 1e-7];
   };
   const planets = [0.387, 0.723, 1, 1.524, 5.203, 9.537, 19.19, 30.07, 2.77];
   const masses = [1.7e-7, 2.4e-6, 3e-6, 3.2e-7, 9.5e-4, 2.9e-4, 4.4e-5, 5.2e-5, 4.7e-10];
@@ -56,17 +73,24 @@ for (const name of ['geodesic', 'geodesic-scalar']) {
   const core = await load(name);
   for (const small of [10_000, 20_000]) {
     const simulation = createSimulation(core, small);
-    core.geo_advance(simulation, 200, 0); // The first steps include compilation.
     const steps = 2000;
-    const begin = performance.now();
-    const status = core.geo_advance(simulation, 200 + steps, 0);
-    const time = (performance.now() - begin) / steps;
-    if (status !== 0) throw new Error(`geo_advance returned ${status}`);
+    const measure = () => {
+      const start = core.geo_time(simulation);
+      core.geo_advance(simulation, start + 200, 0); // The first steps include compilation.
+      const begin = performance.now();
+      const status = core.geo_advance(simulation, start + 200 + steps, 0);
+      if (status !== 0) throw new Error(`geo_advance returned ${status}`);
+      return (performance.now() - begin) / steps;
+    };
+    const time = measure();
+    detectCollisions(core, simulation, small + 10);
+    const detection = measure() - time;
     rows.push({
       build: name,
       'small bodies': small,
       'ms per step of 1 day': Number(time.toFixed(4)),
       'days in 8 ms': Math.floor(8 / time),
+      'ms to detect collisions': Number(detection.toFixed(4)),
     });
     core.geo_destroy(simulation);
   }

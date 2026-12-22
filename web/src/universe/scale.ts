@@ -1,3 +1,4 @@
+import type { BodyTraits } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 
 /**
@@ -103,10 +104,37 @@ export class Scale {
   }
 }
 
-/** The same bodies, with their visible sizes as the ones used for collisions. */
-export function withVisibleRadii(
+/** How much the visible radius of each kind of body changes with the real one. */
+const POWERS: Record<KnownBody['kind'], number> = {
+  star: 1,
+  planet: PLANET_POWER,
+  'dwarf-planet': PLANET_POWER,
+  moon: MOON_POWER,
+  asteroid: ASTEROID_POWER,
+};
+
+/**
+ * With which radii the bodies of the original system collide: `count` of them, in the order of the
+ * simulation, where the first ones are `bodies` and the others are asteroids. The core uses the
+ * visible radii only between bodies that are drawn at their real distance.
+ */
+export function nativeTraits(
   bodies: readonly KnownBody[],
-  radii: Float64Array,
-): readonly KnownBody[] {
-  return bodies.map((body, i) => ({ ...body, radius: radii[i] ?? body.radius }));
+  count: number,
+  mode: ScaleMode,
+): readonly BodyTraits[] {
+  const radii = visibleRadii(bodies, mode);
+  const describe = (kind: KnownBody['kind'], scale: number, center: number): BodyTraits => ({
+    seenScale: mode === 'real' ? 0 : scale,
+    seenPower: mode === 'real' ? 0 : POWERS[kind],
+    center,
+    native: true,
+  });
+  const asteroid = describe('asteroid', asteroidRadius(1, mode), 0);
+  return Array.from({ length: count }, (_, i) => {
+    const body = bodies[i];
+    if (!body || body.kind === 'asteroid') return asteroid;
+    const center = body.kind === 'moon' ? bodies.findIndex(({ id }) => id === body.parent) + 1 : 0;
+    return describe(body.kind, (radii[i] ?? 0) / body.radius ** POWERS[body.kind], center);
+  });
 }

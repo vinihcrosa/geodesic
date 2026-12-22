@@ -1,7 +1,7 @@
 import { beforeAll, expect, test } from 'vitest';
 import type { CoreExports } from '../src/sim/core';
 import { describeSystem, solarSystem } from '../src/sim/systems';
-import { Scale, withVisibleRadii, type ScaleMode } from '../src/universe/scale';
+import { Scale, asteroidRadius, nativeTraits, type ScaleMode } from '../src/universe/scale';
 import { FRAME, defined, loadCoreFile, startSimulation } from './helpers';
 
 let core: CoreExports;
@@ -15,19 +15,17 @@ const index = (id: string) => solarSystem.findIndex((body) => body.id === id);
 /** States of the simulation, as the scene of each mode creates it. */
 async function run(mode: ScaleMode, speed: number, frames: number) {
   const scale = new Scale(solarSystem, mode);
-  const system = describeSystem(withVisibleRadii(solarSystem, scale.radii));
+  const traits = nativeTraits(solarSystem, solarSystem.length, mode);
+  const system = describeSystem(solarSystem, undefined, traits);
   const { client, worker } = await startSimulation(core, { system, speed, budget: 1000 });
   const states: Float64Array[] = [];
-  let radii: Float64Array = new Float64Array();
   for (let i = 0; i < frames; i += 1) {
     worker.run();
     client.timeline.advance(FRAME);
-    const { values, bodies } = defined(client.timeline.latest);
-    states.push(values.slice());
-    radii = bodies.massive.radius;
+    states.push(defined(client.timeline.latest).values.slice());
   }
   client.dispose();
-  return { scale, states, radii };
+  return { scale, states };
 }
 
 /** Positions of a state as x, y and z of each body. */
@@ -42,9 +40,21 @@ test('every body follows exactly the same path in both modes', async () => {
   const cinematic = await run('cinematic', 200, 60);
   const real = await run('real', 200, 60);
   expect(cinematic.states).toEqual(real.states);
-  // The core receives the visible radius, for collisions.
-  expect([...cinematic.radii]).toEqual([...cinematic.scale.radii]);
-  expect([...real.radii]).toEqual(solarSystem.map(({ radius }) => radius));
+});
+
+test('the core calculates the same visible radii as the screen', () => {
+  const { radii } = new Scale(solarSystem, 'cinematic');
+  const traits = nativeTraits(solarSystem, solarSystem.length + 1, 'cinematic');
+  solarSystem.forEach(({ radius, parent, kind }, i) => {
+    const { seenScale, seenPower, center, native } = defined(traits[i]);
+    expect((seenScale * radius ** seenPower) / defined(radii[i])).toBeCloseTo(1, 12);
+    expect(center).toBe(kind === 'moon' ? index(defined(parent)) + 1 : 0);
+    expect(native).toBe(true);
+  });
+  const { seenScale, seenPower } = defined(traits[solarSystem.length]);
+  const ceres = 469.7 * KILOMETER;
+  expect(seenScale * ceres ** seenPower).toBeCloseTo(asteroidRadius(ceres, 'cinematic'), 12);
+  for (const { seenScale: scale } of nativeTraits(solarSystem, 40, 'real')) expect(scale).toBe(0);
 });
 
 test('moons stay outside their planets, the rings and each other', async () => {

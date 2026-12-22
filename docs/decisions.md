@@ -58,7 +58,7 @@ Main technical decisions, with their reasons and costs. A changed decision keeps
 
 **Why:** at real scale, planets are almost invisible and the asteroid belt looks empty.
 
-**Cost:** enlarged bodies collide more often than they would in reality. The interface states which mode is active. The formulas are in [Rendering](rendering.md#cinematic-and-real-scale).
+**Cost:** enlarged bodies collide more often than they would in reality, except the ones of [decision 19](#19-which-radius-collides). The interface states which mode is active. The formulas are in [Rendering](rendering.md#cinematic-and-real-scale).
 
 ## 7. Results of Phase 0
 
@@ -243,3 +243,15 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 | Safari works on both graphics interfaces with a local build. Firefox, Windows and a new user could not be tested | #97, moved to Phase 7 |
 
 **Code that stays:** everything in `web/src/render/asteroids`, `web/src/universe` and `web/public/belt`. The asteroid prototype is removed.
+
+## 19. Which radius collides
+
+**Decision:** in cinematic mode, the original system collides with real radii between a planet and its moons, between those moons, and in every pair with an asteroid. All other pairs use the radius on screen, also every pair with a body that the user created or changed.
+
+**Why:** the user expects a collision when two bodies are seen to touch. But moons are drawn at another distance and asteroids up to 46,000 times larger: with visible sizes, the solar system would lose its moons at once and its asteroids in some years. The [table](physics.md#which-radius-collides) keeps the untouched system as it is, and gives visible impacts to everything the user does.
+
+**Alternative:** use visible radii always, and forbid the collisions of the original system. It would hide real ones, such as an asteroid that falls into a planet after the user changes an orbit.
+
+**Consequence:** a moon stays at its real position in the core, inside the visible radius of its planet. A body thrown at the drawing of a moon passes through it, or hits the planet.
+
+**Cost:** each pair needs a rule, so the search for contacts sorts some bodies twice when the user adds many of them.

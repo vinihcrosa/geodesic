@@ -26,7 +26,7 @@ The visual scale belongs to the renderer, in `web/src/universe/scale.ts`. Masses
 
 The exponents keep the order of the sizes and make small bodies visible. The rings of Saturn end at 2.3 radii, inside the part that is not compressed. A moon keeps its direction from the planet, so it passes in front of the planet at the right moment, but for longer. The compression also changes the visible shape of eccentric orbits a little.
 
-The visible radius is sent to the core as the collision radius, so changing mode restarts the scene. A moon stays at its real position in the core, inside the enlarged radius of its planet: collisions between a planet and its own moons need the real radius of the planet, or the visible distance.
+The core knows both radii of each body and uses the visible one for some collisions, see [Physics](physics.md#which-radius-collides). A change of mode only tells it the new sizes: the simulation continues from the same moment.
 
 ## Image
 

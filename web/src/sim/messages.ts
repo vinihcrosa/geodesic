@@ -21,6 +21,17 @@ export interface BodyValues {
   readonly shape?: BodyShape | null | undefined;
 }
 
+/** What decides with which radius a body collides, see `geo_traits` in the core. */
+export interface BodyTraits {
+  /** The radius on screen is `seenScale * radius ** seenPower`, or the real one if this is zero. */
+  readonly seenScale: number;
+  readonly seenPower: number;
+  /** Identifier of the planet that the body belongs to, or zero. */
+  readonly center: number;
+  /** It belongs to the original system and the user did not change it. */
+  readonly native: boolean;
+}
+
 /** Numbers that describe each small body in `SystemDescription.smallOrbits`. */
 export const ORBIT_VALUES = 8;
 
@@ -35,12 +46,18 @@ export interface SystemDescription {
   readonly smallOrbits: Float64Array<ArrayBuffer>;
   /** Longest step of the small bodies, in days. */
   readonly smallStep: number;
+  /**
+   * For the massive bodies and then the small ones, which receive the identifiers 1, 2, 3 and so
+   * on. The others collide with their real radii.
+   */
+  readonly traits?: readonly BodyTraits[] | undefined;
 }
 
 /** A change made by the user. Added bodies receive their identifier in the answer. */
 export type BodyChange =
   | { type: 'add'; kind: 'massive' | 'small'; body: BodyValues }
   | { type: 'set'; id: number; body: BodyValues }
+  | { type: 'traits'; firstId: number; traits: readonly BodyTraits[] }
   | { type: 'remove'; id: number };
 
 /** How the worker advances. */

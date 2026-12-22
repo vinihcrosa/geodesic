@@ -268,11 +268,13 @@ async function checkModes() {
   try {
     const first = await missing();
     expect('every planet is in the first view', first.length === 0, first.join(', '));
+    const days = async () => Date.parse(await page.locator('.date strong').textContent()) / 864e5;
     await page.waitForTimeout(1500);
+    const before = await days();
     await page.getByRole('radio', { name: 'Real' }).click();
     await page.waitForTimeout(700);
-    const date = await page.locator('.date strong').textContent();
-    expect('changing the scale restarts the simulation', /^\d+ Jan 2026$/.test(date), date);
+    const passed = (await days()) - before;
+    expect('time continues when the scale changes', passed > 0 && passed < 60, `${passed} days`);
     const second = await missing();
     expect('and also in the real scale', second.length === 0, second.join(', '));
   } finally {
