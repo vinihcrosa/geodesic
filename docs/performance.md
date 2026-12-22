@@ -159,6 +159,30 @@ The solar system with 10,000 asteroids in "High" quality, one run of each case. 
 | Inside | WebGPU, uncapped | 406 | 2.3 / 8.2 | 2.8 / 3.9 | 2.0 | 0.1 |
 | Inside | WebGL 2, uncapped | 136 | 7.1 / 21.4 | See above | 6.6 | 0.2 |
 
+#### The cost of WebGL 2
+
+Before #71, WebGL 2 needed about twice the time of WebGPU for the same image. The view is "Inside", one run of 4 or 5 seconds for each change:
+
+| Change | WebGL 2, GPU median, capped | WebGL 2, frame, uncapped |
+|---|---|---|
+| None | 14.5 | 7.4 |
+| Without resolving the depth of the four samples, which nobody reads | 13.0 | 6.7 |
+| Also two samples instead of four | 11.7 | Not measured |
+| Also no samples | 10.5 (depth still resolved) | 3.7 |
+| Depth not resolved, four samples and no bloom | 6.6 | 5.6 (depth still resolved) |
+| Depth not resolved, four samples and the new bloom, two runs | 6.6–7.5 | 5.7–6.0 |
+
+- `BloomNode` makes twelve passes. A quarter of its pixels gave almost the same time, so the number of passes is what costs. The timer of the browser measures each pass, with the wait behind the one before, so part of the difference is not real work. The time without a limit of frames shows the real one: 7.4 to 5.9 ms.
+- The invalidation of buffers that Three.js offers for WebGL 2 made it slower, so it is not used.
+- The final results, two runs of 6 seconds, at 60 FPS, with the median of the GPU in ms:
+
+| View | WebGL 2 before | WebGL 2 | WebGPU before | WebGPU |
+|---|---|---|---|---|
+| Journey | 13.6 | 6.6–7.2 | 6.0 | 6.5 |
+| Inside | 13.5 | 6.7–7.3 | 8.0 | 6.3–6.9 |
+
+With a limit of 60 FPS the clock of the card changes, so the times of WebGPU are not precise. Uncapped, inside the belt, both versions need 2.8 ms of GPU, and a frame 1.9 ms instead of 2.0–2.1.
+
 ### Asteroid prototype
 
 The Sun, eight planets, Pluto and 10,000 asteroids at 4 days per second.

@@ -4,10 +4,10 @@ import {
   RenderPipeline,
   Scene,
   Vector2,
+  type Node,
   type Object3D,
   type WebGPURenderer,
 } from 'three/webgpu';
-import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import {
   Fn,
   interleavedGradientNoise,
@@ -19,6 +19,7 @@ import {
   uniform,
   vec4,
 } from 'three/tsl';
+import { createGlow, type Glow } from './glow';
 import { pointLight } from './sky';
 
 /** Distances that the camera can see, in AU. */
@@ -27,6 +28,7 @@ const NEAREST = 1e-10;
 
 /** Brightness from which light spreads around. Lit planets stay below it. */
 const GLOW_START = 2.4;
+const GLOW_STRENGTH = 0.16;
 /** The AgX curve is made to be graded later: by itself, colors look faded. */
 const SATURATION = 1.32;
 const CONTRAST = 1.12;
@@ -66,17 +68,23 @@ export class Stage {
   private readonly renderer: WebGPURenderer;
   private readonly pipeline: RenderPipeline;
   private readonly image: ReturnType<typeof pass>;
-  private readonly halo: ReturnType<typeof bloom>;
+  private readonly halo: Glow;
 
   constructor(renderer: WebGPURenderer, samples: number) {
     this.renderer = renderer;
     renderer.toneMapping = AgXToneMapping;
     renderer.toneMappingExposure = 1;
     this.image = pass(this.scene, this.eye, { samples });
+    // Only the final color is read, so the samples and the depth do not have to be kept.
+    const target = this.image.renderTarget;
+    target.resolveDepthBuffer = false;
+    target.storeMultisampledColorBuffer = false;
+    target.storeMultisampledDepthBuffer = false;
     // Values above the range of half precision become infinite and would spread as black squares.
-    const color = this.image.getTextureNode().rgb.mul(this.exposure).min(3000);
-    this.halo = bloom(vec4(color, 1), 0.16, 0.75, GLOW_START);
-    const light = color.add(this.halo.rgb.mul(this.glow));
+    const adjust = (color: Node<'vec3'>) => color.mul(this.exposure).min(3000);
+    const texture = this.image.getTextureNode();
+    this.halo = createGlow(texture, adjust, GLOW_START, GLOW_STRENGTH);
+    const light = adjust(texture.rgb).add(this.halo.light.mul(this.glow));
     this.pipeline = new RenderPipeline(renderer);
     this.pipeline.outputColorTransform = false;
     // The noise hides the steps between colors in dark gradients. It is smaller than one step.
