@@ -2,7 +2,9 @@ import { smooth } from '../smooth';
 import { Fn, cross, positionLocal, uniform, varying, vec3 } from 'three/tsl';
 import { Vector3, Vector4 } from 'three/webgpu';
 import { Globes } from '../render/bodies/globe';
+import { Star, SUN_TEMPERATURE, starlight } from '../render/bodies/star';
 import { TextureStore } from '../render/bodies/textures';
+import { createNoise } from '../render/noise-cube';
 import { numberParameter } from '../render/options';
 import { bodyColor } from '../render/palette';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
@@ -19,7 +21,8 @@ const DEGREE = Math.PI / 180;
 const HOUR = 1 / 24;
 /** Segments on each side of a body along its orbit, and as many around the closest point. */
 const ORBIT_SEGMENTS = 64;
-const STAR_BRIGHTNESS = 30;
+/** Brightness of the Sun when it is only a point. */
+const STAR_POINT = 30;
 /** Smallest radius of a body on the page, in pixels. */
 const SMALLEST_RADIUS = 2;
 /** An orbit appears when its radius on the page is between these values, in pixels. */
@@ -54,7 +57,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         });
   const { bodies, navigator, places, radii } = world;
   const store = new TextureStore(renderer);
-  const milkyWayMap = await loadMilkyWay();
+  const [milkyWayMap, noise] = await Promise.all([loadMilkyWay(), createNoise()]);
 
   // ------------------------------------------------------------------ image
   const stage = new Stage(renderer, options.quality === 'low' ? 0 : 4);
@@ -73,13 +76,20 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   })();
   const spheres = new Spheres(bodies.length, sun);
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
-  stage.scene.add(spheres.mesh, orbits.mesh);
+  const temperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
+  const sunlight = starlight(temperature);
+  const sunBody = new Star(noise, temperature);
+  let sunAge = 0;
+  /** See Star.place. Negative before the first frame. */
+  let glare = -1;
+  stage.scene.add(spheres.mesh, orbits.mesh, sunBody.surface, sunBody.corona);
   // Uploads happen in the frame loop, which has not started yet.
   const uploads = setInterval(() => store.upload(), 4);
   const globes = await Globes.load(
     bodies.map(({ id, kind }) => (kind === 'star' ? null : id)),
     store,
     stage,
+    noise,
   );
   clearInterval(uploads);
   await stage.prepare();
@@ -204,6 +214,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     star.set(...place(0));
     sun.value.copy(star);
     const realStar = bodies[0]?.radius ?? 0;
+    if (!world.clock.paused) sunAge += seconds;
+    const { size } = marks[0] ?? { size: 0 };
+    const away = navigator.focus === 0 ? 0 : 1;
+    glare = glare < 0 ? away : glare + (away - glare) * (1 - Math.exp(-1.5 * seconds));
+    sunBody.place(place(0), radii[0] ?? 0, world.rotation.axes, size, sunAge, glare);
     spheres.begin();
     marks.forEach((mark, i) => {
       shadows[i]?.set(...place(i), radii[i] ?? 0);
@@ -211,16 +226,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (globe) globe.mesh.visible = mark.size > 0.4;
       const smallest = SMALLEST_RADIUS * mark.visibility * stage.pixelAngle * mark.distance;
       // A point of light where the real size is too small to be seen.
-      const point = globe ? 1 - smooth(0.8, 1.6, mark.size / SMALLEST_RADIUS) : 1;
+      const point = 1 - smooth(0.8, 1.6, mark.size / SMALLEST_RADIUS);
       if (point > 0 && (mark.visibility > 0 || mark.size > 0.5)) {
         const [r, g, b] = colors[i] ?? [1, 1, 1];
-        const light = globe ? point : STAR_BRIGHTNESS;
-        spheres.add(
-          ...place(i),
-          Math.max(globe ? 0 : (radii[i] ?? 0), smallest),
-          [r * light, g * light, b * light],
-          1,
-        );
+        const light = globe ? point : STAR_POINT;
+        spheres.add(...place(i), smallest, [r * light, g * light, b * light], 1);
       }
     });
     spheres.finish();
@@ -239,6 +249,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       );
       globe.illuminate({
         star,
+        color: sunlight,
         starSize: realStar / starDistance,
         shadows: (neighbors[i] ?? []).flatMap((j) => shadows[j] ?? []),
       });
@@ -356,6 +367,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     input.dispose();
     labels.dispose();
     spheres.dispose();
+    sunBody.dispose();
+    noise.dispose();
     orbits.dispose();
     globes.dispose();
     store.dispose();

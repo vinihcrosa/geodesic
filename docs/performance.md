@@ -114,11 +114,13 @@ The Earth from 2 to 1.08 radii, where it covers the page, with `--params=focus=e
 | Mode | FPS | Frame median / p99 | GPU median / p99 |
 |---|---|---|---|
 | WebGPU, capped | 60.0 | 16.7 / 16.8 | 8.6 / 11.5 |
-| WebGL 2, capped | 60.0 | 16.7 / 16.8 | 24.7 / 26.2 |
-| WebGPU, uncapped | 154 | 6.7 / 15.2 | 7.3 / 7.6 |
-| WebGL 2, uncapped | 76 | 13.2 / 15.7 | See below |
+| WebGL 2, capped | 60.0 | 16.7 / 16.8 | See below |
+| WebGPU, uncapped | 138 | 7.4 / 16.3 | 8.0 / 9.2 |
+| WebGL 2, uncapped | 85 | 11.8 / 14.2 | See below |
 
-On WebGL 2 the GPU timer includes the wait behind earlier frames, as in the black hole prototype. The interval between uncapped frames, 13.2 ms, is the real cost.
+On WebGL 2 the GPU timer includes the wait behind earlier frames, as in the black hole prototype. The interval between uncapped frames is the real cost.
+
+The Sun, in the same views, with `--params=focus=sun`: 60.0 FPS in both modes. Uncapped, 2.2 ms per frame on WebGPU (GPU 2.7 ms) and 7.9 ms on WebGL 2.
 
 The first image needs 5 MB. It is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server.
 
