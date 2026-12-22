@@ -1,0 +1,29 @@
+# Roadmap
+
+Each phase ends with a version that can be opened and evaluated. Phases follow this order; Phase 5 depends only on Phase 2 and can move.
+
+| Phase | Result | Finished when |
+|---|---|---|
+| 0. Risk prototypes | An isolated black hole and 10,000 simulated asteroids | Each prototype runs at 60 FPS on the reference computer |
+| 1. Physics core | Reliable gravity in C, with time control | Energy, reference orbits and planet positions meet the limits in [physics.md](physics.md) |
+| 2. Solar system | The first version worth showing | The camera travels from the whole system to a planet without jitter or visual errors |
+| 3. Asteroid belt | A detailed belt built from real orbits | 10,000 asteroids run at 60 FPS with the full solar system |
+| 4. Creation and collisions | An interactive sandbox | Mass and momentum are conserved, and repeated impacts do not freeze the screen |
+| 5. Gravitational field | Field lines, intensity and a deformed 3D grid | The visualizations follow moving bodies at 60 FPS |
+| 6. Black hole physics | Relativistic orbits, capture and tidal disruption | Precession and the innermost stable orbit match theory |
+| 7. Black hole rendering | The complete black hole, integrated with everything else | Simulation, asteroids, collisions and light bending run together at 60 FPS |
+
+A rotating black hole is an optional extension after Phase 7. It changes both the physics and the rendering, so it does not block the main plan.
+
+## Reference computer
+
+Apple M3 Pro, current Chrome, full screen, "High" quality.
+
+| Budget per frame | Limit |
+|---|---|
+| Total | 16.6 ms |
+| JavaScript on the main thread | 4 ms |
+| GPU | 12 ms |
+| Physics, on its own thread | 8 ms |
+
+Main thread, GPU and physics work overlap, so these limits are not added together. The internal resolution may drop to 60% of the screen resolution on each axis.

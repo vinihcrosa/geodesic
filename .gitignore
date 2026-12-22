@@ -1,0 +1,23 @@
+# Dependencies and builds
+node_modules/
+build/
+dist/
+*.o
+*.wasm
+*.tsbuildinfo
+
+# Tests and reports
+coverage/
+playwright-report/
+test-results/
+
+# Local files
+.env
+.env.*
+!.env.example
+.DS_Store
+.vscode/
+.idea/
+
+# Blender backups
+*.blend[0-9]*

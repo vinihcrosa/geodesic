@@ -1,0 +1,69 @@
+# Architecture
+
+## Overview
+
+```mermaid
+flowchart LR
+  UI["Interface<br/>React"] -->|commands| Client["Simulation client<br/>TypeScript"]
+  Client -->|messages| Worker["Web Worker"]
+  Worker --> Core["Physics core<br/>C / WebAssembly"]
+  Core -->|state| Worker
+  Worker -->|snapshots| Client
+  Client -->|interpolated positions| Renderer["Renderer<br/>Three.js"]
+  Client -->|low-rate summary| UI
+```
+
+| Component | Owns | Must not |
+|---|---|---|
+| Physics core | Bodies, forces, time and collisions | Know about the browser or rendering |
+| Web Worker | The WebAssembly instance and the simulation loop | Contain physics rules |
+| Simulation client | Snapshots, interpolation and commands | Change the state directly |
+| Renderer | Camera, materials, visual scale and frame loop | Decide simulation results |
+| Interface | Panels, selection and user input | Run code or update state once per frame |
+
+## Data flow
+
+1. The interface sends a command, such as "add body" or "set time speed".
+2. The worker queues it and applies it between two simulation steps.
+3. The core advances to the requested time.
+4. The worker copies the state into a transferable buffer and sends it as a snapshot.
+5. The client keeps the two latest snapshots and interpolates between them for each frame.
+6. The renderer subtracts the camera position in double precision, then sends single-precision values to the GPU.
+
+Transferable buffers return to the worker for reuse, which avoids allocating memory for each snapshot. This design does not need `SharedArrayBuffer`, so the application can be hosted as static files without special headers.
+
+## Core interface
+
+- A flat C interface with an opaque simulation handle and no global state.
+- Arrays separated by field: position, velocity, mass, radius and identifier.
+- No memory allocation during a normal simulation step.
+- Every function that can fail returns an error code.
+- Body identifiers are stable and never reused during a session.
+- The same source builds natively for tests and to WebAssembly for the application.
+
+WebAssembly memory can move when it grows. JavaScript therefore recreates its views after any call that may allocate memory.
+
+## When the computer cannot keep up
+
+The worker has a time budget. When a requested speed does not fit in it, simulated time advances more slowly and the interface shows the achieved speed. The integration error limits do not change.
+
+## Repository layout
+
+Directories are created by the issues that need them.
+
+```text
+core/            C physics core
+  include/       public interface
+  src/           implementation
+  tests/         native tests
+web/             browser application
+  src/sim/       worker, client and snapshots
+  src/render/    scene, materials, camera and effects
+  src/ui/        React interface
+  src/scenes/    ready-made scenes
+tools/
+  assets/        Blender scripts
+  data/          scientific data import
+  reference/     comparisons with external simulators
+docs/            documentation
+```
