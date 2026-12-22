@@ -130,6 +130,18 @@ async function save(page) {
   return text;
 }
 
+/** Waits until the time on the page stops. A slow computer needs longer for a step. */
+async function settle(page) {
+  const time = () => page.locator('.time-bar').innerText();
+  let [last, same] = [await time(), 0];
+  for (let i = 0; i < 100 && same < 4; i += 1) {
+    await page.waitForTimeout(250);
+    const now = await time();
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+}
+
 /**
  * Continues the same moment, after a giant impact, with the views and without them. A step that
  * crosses an impact ends at a time that depends on the page, so both start after it.
@@ -154,7 +166,7 @@ async function checkSimulation(backend) {
       await page.mouse.move(420, 380);
       for (let i = 0; i < 3; i += 1) {
         await page.locator('.time-bar').getByRole('button', { name: 'Single step' }).click();
-        await page.waitForTimeout(1600);
+        await settle(page);
       }
       const visible = (await page.locator('.gravity-bar').count()) > 0;
       return { visible, snapshot: JSON.parse(await save(page)).snapshot };

@@ -126,13 +126,16 @@ export class FieldNodes {
     return sum;
   });
 
-  /** Distance to the center of the closest body. */
-  readonly closest = Fn(([point]: [Node<'vec3'>]) => {
-    const shortest = float(1e9).toVar();
-    this.each((place) => {
-      shortest.assign(shortest.min(place.xyz.sub(point).length()));
+  /** Attraction at a place, as in `sample`, and in `w` the distance to the center of the closest body. */
+  readonly pull = Fn(([point]: [Node<'vec3'>]) => {
+    const sum = vec4(0, 0, 0, 1e9).toVar();
+    this.each((place, sizes) => {
+      const offset = place.xyz.sub(point).toVar();
+      const seen = offset.length().max(1e-20).toVar();
+      const { pull } = attraction(place.w, realDistance(seen, sizes), exp2(sizes.y));
+      sum.assign(vec4(sum.xyz.add(offset.mul(pull.div(seen))), sum.w.min(seen)));
     });
-    return shortest;
+    return sum;
   });
 
   /** Ends of the scale of strengths, as powers of ten in m/s². See `strengthLevel`. */
