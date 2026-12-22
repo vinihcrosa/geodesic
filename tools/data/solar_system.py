@@ -7,6 +7,7 @@ Sources:
   - positions and velocities: JPL Horizons, https://ssd-api.jpl.nasa.gov/doc/horizons.html
   - masses (as GM) and radii: NAIF text kernels gm_de440.tpc and pck00011.tpc, except the masses
     of Pluto and Charon
+  - axes of each body and their rotation: pck00011.tpc
   - flattening of the planets: the constants that JPL used to calculate the positions of their
     moons, published with each ephemeris
 
@@ -204,6 +205,44 @@ def read_earth_shape(header, kernel):
     }
 
 
+def read_rotation(code, kernel):
+    """
+    Axis of rotation, direction of the prime meridian at the epoch and speed in radians per day,
+    with the model of the IAU in the NAIF kernel. Vectors are in the ecliptic frame.
+    """
+    days = EPOCH - 2451545.0
+    centuries = days / 36525
+    planet = code // 100
+    # Angles of the periodic terms. Those of Mars have a quadratic part.
+    numbers = kernel.get(f"BODY{planet}_NUT_PREC_ANGLES", [])
+    size = 3 if planet == 4 else 2
+    angles = [
+        math.radians(sum(n * centuries**k for k, n in enumerate(numbers[i : i + size])))
+        for i in range(0, len(numbers), size)
+    ]
+
+    def value(name, time, wave):
+        terms = kernel.get(f"BODY{code}_NUT_PREC_{name}", [])
+        total = sum(factor * wave(angle) for factor, angle in zip(terms, angles))
+        key = "PM" if name == "PM" else f"POLE_{name}"
+        return total + sum(n * time**k for k, n in enumerate(kernel[f"BODY{code}_{key}"]))
+
+    ra, dec = value("RA", centuries, math.sin), value("DEC", centuries, math.cos)
+    turn = math.radians(value("PM", days, math.sin) % 360)
+    pole = pole_vector(ra, dec)
+    node = pole_vector(ra + 90, 0)
+    side = [
+        pole[1] * node[2] - pole[2] * node[1],
+        pole[2] * node[0] - pole[0] * node[2],
+        pole[0] * node[1] - pole[1] * node[0],
+    ]
+    return {
+        "pole": pole,
+        "meridian": [math.cos(turn) * n + math.sin(turn) * s for n, s in zip(node, side)],
+        "speed": math.radians(kernel[f"BODY{code}_PM"][1]),
+    }
+
+
 def import_data():
     gm = read_kernel(download(KERNELS + MASSES))
     radii = read_kernel(download(KERNELS + RADII))
@@ -226,6 +265,8 @@ def import_data():
                 "gm": gm_km,
                 "mass": gm_km * SECONDS_PER_DAY**2 / KM_PER_AU**3 / G,
                 "radius": (a * b * c) ** (1 / 3) / KM_PER_AU,
+                "axes": [axis / KM_PER_AU for axis in (a, b, c)],
+                "rotation": read_rotation(code, radii),
                 "shape": shapes.get(code),
                 "position": states[0][:3],
                 "velocity": states[0][3:],
@@ -254,12 +295,16 @@ def import_data():
         "radiusSource": KERNELS + RADII + ", radius of the sphere with the same volume",
         "shapeSource": SATELLITES + " and " + PLANETS + ". Flattening of the gravity field: J2, "
         "J4, their radius and the direction of the north pole at the date of the data",
+        "rotationSource": KERNELS + RADII + ". Half the length of each axis of the body, the last "
+        "one of rotation, and its rotation: north pole, direction of the prime meridian at the "
+        "date of the data, and speed",
         "units": {
             "gm": "km^3/s^2",
             "mass": "solar masses, with G of the physics core",
             "radius": "AU",
             "position": "AU",
             "velocity": "AU/day",
+            "speed": "radians/day",
         },
         "frame": "Ecliptic and equinox of J2000: x towards the March equinox, z towards the "
         "north of the Earth's orbit. The origin is the center of mass of the listed bodies.",

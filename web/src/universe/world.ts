@@ -4,6 +4,7 @@ import { findParent, readBody } from '../sim/diagnostics';
 import { interpolatePositions } from '../sim/interpolate';
 import { SOLAR_SYSTEM_EPOCH, describeSystem, solarSystem, type KnownBody } from '../sim/systems';
 import type { TimedState } from '../sim/timeline';
+import { Rotation } from './rotation';
 import { Scale, withVisibleRadii, type ScaleMode } from './scale';
 import { Navigator, type Viewpoint } from './navigator';
 
@@ -44,6 +45,7 @@ export class World {
   readonly positions: Float64Array;
   /** Tangents of half the angle of view, horizontal and vertical. */
   spread: readonly [number, number] = [0.65, 0.36];
+  readonly rotation = new Rotation(solarSystem);
   scale: Scale;
   simulation: SimulationClient;
   /** Newest state of the simulation. */
@@ -101,6 +103,7 @@ export class World {
       this.frames += 1;
       if (this.frames % PARENT_REFRESH === 1) this.updateParents(view.to);
     }
+    this.rotation.update(this.simulation.timeline.time, seconds, this.positions);
     this.navigator.update(seconds);
   }
 

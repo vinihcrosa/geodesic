@@ -99,6 +99,18 @@ A step costs 1.8 times more than in the prototype of Phase 0, because it also me
 
 The default speeds were used: 4 and 10 days per second. Moons need many short steps, so the solar system reached at most about 300 days per second when this was measured. The flattening of planets reduces it to about 200. Without moons, 10,000 small bodies reach 6.5 years per second.
 
+### Solar system
+
+The main scene, 29 bodies. The camera travels from the Sun to the Earth and to Saturn, so the complete textures are loaded during the measurement.
+
+| Mode | FPS | Frame median / p99 | GPU median / p99 | Main thread |
+|---|---|---|---|---|
+| WebGPU, capped | 60.0 | 16.7 / 16.8 | 6.6 / 11.1 | 1.9 |
+| WebGL 2, capped | 60.0 | 16.7 / 16.8 | 13.5 / 21.1 | 2.1 |
+| WebGPU, uncapped | 346 | 2.8 / 9.0 | 3.5 / 4.4 | 2.5 |
+
+The first image needs 5 MB. It is ready after 0.6 s on WebGPU and 0.8 s on WebGL 2, from a local server.
+
 ### Asteroid prototype
 
 The Sun, eight planets, Pluto and 10,000 asteroids at 4 days per second.

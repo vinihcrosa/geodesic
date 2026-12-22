@@ -145,7 +145,7 @@ web/             browser application
   src/ui/        React interface
   src/scenes/    ready-made scenes
 tools/
-  assets/        Blender scripts
+  assets/        scripts that create textures and shapes
   data/          scientific data import
   reference/     comparisons with external simulators
   *.mjs          build, lint and browser scripts
