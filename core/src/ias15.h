@@ -1,0 +1,92 @@
+/*
+ * IAS15: integrator of order 15 with an adaptive step, for the massive bodies.
+ *
+ * Written from Rein and Spiegel (2015), MNRAS 446, 1424 (arXiv:1409.4779), with the step size of
+ * Pham, Rein and Spiegel (2024), OJAp 7, 1 (arXiv:2401.02849). See docs/physics.md.
+ *
+ * Vectors hold every x, then every y, then every z.
+ */
+#ifndef GEODESIC_SRC_IAS15_H
+#define GEODESIC_SRC_IAS15_H
+
+#include "geodesic/geodesic.h"
+
+#include <stdbool.h>
+
+/* Terms of the acceleration series after the constant one. */
+#define IAS15_TERMS 7
+
+/* Completed steps whose trajectory can still be read. */
+#define IAS15_HISTORY 64
+
+/* A moment in time as the sum of two numbers, to add many small steps without losing precision. */
+typedef struct {
+    double high, low;
+} split_time;
+
+typedef struct {
+    split_time start;
+    double duration;
+} ias15_segment;
+
+typedef struct {
+    int32_t count;
+    int32_t capacity;
+    double minimum_step;
+    geo_force force;
+    void *force_context;
+
+    /* State at the end of the last completed step. */
+    split_time time;
+    double *mass;
+    double *x, *x_low; /* the low parts hold what does not fit in the high ones */
+    double *v, *v_low;
+    double *a;
+    double *strength;    /* for each body, sum of the sizes of the attractions on it */
+    double closest_rate; /* highest rate of change of a pair of bodies, 1 / day */
+
+    /* Series of the last completed step, used to predict the next one. */
+    double next_step;
+    double last_step; /* zero if there is none */
+    double *b[IAS15_TERMS];
+    double *predicted[IAS15_TERMS];
+
+    /* Work arrays of the step in progress. */
+    double *trial_b[IAS15_TERMS];
+    double *trial_predicted[IAS15_TERMS];
+    double *g[IAS15_TERMS];
+    double *trial_x, *trial_v, *trial_a, *trial_strength;
+
+    /* Circular list of the last steps. */
+    ias15_segment segments[IAS15_HISTORY];
+    double *history; /* for each step: x, v, a and the series */
+    int32_t first_segment;
+    int32_t segment_count;
+
+    int64_t steps;
+    double *storage;
+} ias15;
+
+/* Makes room for this many bodies. Keeps the state unchanged if there is no memory. */
+bool ias15_reserve(ias15 *s, int32_t bodies);
+void ias15_free(ias15 *s);
+
+/* Starts again from the given state, which must fit in the reserved room. */
+void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT]);
+
+/* Advances one step of any size. Never allocates memory. After an error the state is the same. */
+geo_status ias15_step(ias15 *s);
+
+/* Time reached by the completed steps. */
+double ias15_time(const ias15 *s);
+
+/* Forgets the steps that end before the given time. */
+void ias15_forget(ias15 *s, double time);
+
+/*
+ * Position, and velocity unless it is NULL, of every body at any time covered by the steps that
+ * are still remembered, or at the current time.
+ */
+void ias15_evaluate(const ias15 *s, double time, double *restrict x, double *restrict v);
+
+#endif

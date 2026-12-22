@@ -3,15 +3,24 @@
 #define GEODESIC_SRC_SIMULATION_H
 
 #include "geodesic/geodesic.h"
+#include "ias15.h"
 
 #include <stdbool.h>
 
-/* All the bodies of one kind, with one array for each value. */
+/*
+ * All the bodies of one kind, with one array for each value. This is what the public interface
+ * shows: the state at the current time. Integrators have their own copy of the state, usually a
+ * little ahead of that time.
+ */
 typedef struct {
     int32_t count;
     int32_t capacity;
     int32_t *ids;
     double *fields[GEO_FIELD_COUNT];
+    /* The fields still have to be read from the integrator, for the current time. */
+    bool outdated;
+    /* The bodies changed from outside: the integrator has to start again from the fields. */
+    bool edited;
 } body_set;
 
 struct geo_simulation {
@@ -22,6 +31,10 @@ struct geo_simulation {
     int32_t *slots;
     int32_t slot_capacity;
     body_set sets[GEO_KIND_COUNT];
+    ias15 massive;
 };
+
+/* Makes the fields of a kind valid at the current time. */
+void update_fields(geo_simulation *simulation, geo_kind kind);
 
 #endif

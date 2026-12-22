@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 2
+#define GEO_INTERFACE_VERSION 3
 
 /* ---------------------------------------------------- units and constants */
 
@@ -43,6 +43,8 @@ extern "C" {
 /* ----------------------------------------------------------------- types */
 
 typedef enum {
+    /* The time limit of geo_advance was not reached, because of its limit of work. */
+    GEO_INCOMPLETE = 1,
     GEO_OK = 0,
     /* A value is not finite, is out of range or makes no sense. */
     GEO_ERROR_INVALID_ARGUMENT = -1,
@@ -51,6 +53,8 @@ typedef enum {
     GEO_ERROR_NOT_FOUND = -3,
     /* The simulation already has the maximum number of bodies. */
     GEO_ERROR_TOO_MANY_BODIES = -4,
+    /* The motion needs steps below the minimum, usually because two massive bodies collided. */
+    GEO_ERROR_STEP_TOO_SMALL = -5,
 } geo_status;
 
 typedef enum {
@@ -96,6 +100,13 @@ typedef struct {
     double potential_energy;
 } geo_totals;
 
+/*
+ * Extra acceleration of the massive bodies, which can depend on time and velocity. It must be
+ * added to the values already present. Vectors hold every x, then every y, then every z.
+ */
+typedef void (*geo_force)(void *context, double time, int32_t count, const double *mass,
+                          const double *position, const double *velocity, double *acceleration);
+
 typedef struct geo_simulation geo_simulation;
 
 /* ------------------------------------------------------------ simulations */
@@ -108,6 +119,30 @@ GEO_API void geo_destroy(geo_simulation *simulation);
 
 /* Simulated time, in days. */
 GEO_API double geo_time(const geo_simulation *simulation);
+
+/*
+ * Advances the simulation to the given time, which cannot be in the past.
+ *
+ * The integrators choose their own steps and may calculate a little ahead. The state at the
+ * requested time is read from inside their steps, so trajectories do not depend on how many
+ * times, or how often, this function is called. It never allocates memory.
+ *
+ * With max_work above zero, it stops after that many integration steps and returns
+ * GEO_INCOMPLETE. The state is then valid at geo_time, before the requested time. Calling again
+ * continues the work.
+ *
+ * After an error the state is valid at geo_time, the last moment that could be calculated.
+ */
+GEO_API geo_status geo_advance(geo_simulation *simulation, double time, int32_t max_work);
+
+/* Shortest step allowed for massive bodies, in days. The default is 1e-9, about 0.1 ms. */
+GEO_API geo_status geo_set_minimum_step(geo_simulation *simulation, double days);
+
+/* Number of steps completed by the massive bodies. */
+GEO_API double geo_massive_steps(const geo_simulation *simulation);
+
+/* Adds a force to the massive bodies, or removes it when it is NULL. Only for native code. */
+geo_status geo_set_force(geo_simulation *simulation, geo_force force, void *context);
 
 /* ----------------------------------------------------------------- bodies */
 
@@ -163,6 +198,22 @@ GEO_API geo_status geo_calculate_totals(geo_simulation *simulation, geo_kind kin
  * Returns NaN unless both arguments are positive and finite.
  */
 GEO_API double geo_orbital_period(double semi_major_axis, double mass);
+
+/* Elliptical orbit around a central body. Angles are in radians. */
+typedef struct {
+    double semi_major_axis; /* AU */
+    double eccentricity;    /* from 0 to less than 1 */
+    double inclination;
+    double ascending_node;         /* longitude */
+    double argument_of_pericenter; /* angle from the ascending node */
+    double mean_anomaly;
+} geo_orbit;
+
+/*
+ * Position and velocity, relative to the central body, of a body in the given orbit. The mass is
+ * the sum of both bodies. Only the position and velocity of the result are changed.
+ */
+GEO_API geo_status geo_state_from_orbit(const geo_orbit *orbit, double mass, geo_body *body);
 
 #ifdef __cplusplus
 }

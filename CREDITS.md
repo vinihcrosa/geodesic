@@ -14,6 +14,7 @@ Data and formulas, without copied code or files:
 | Item | Source |
 |---|---|
 | Approximate orbits of the planets, in `core/src/belt.c` | [JPL, Approximate Positions of the Planets](https://ssd.jpl.nasa.gov/planets/approx_pos.html) |
+| IAS15 integrator, in `core/src/ias15.c` | Rein and Spiegel, [MNRAS 446, 1424 (2015)](https://arxiv.org/abs/1409.4779), and Pham, Rein and Spiegel, [Open Journal of Astrophysics 7 (2024)](https://arxiv.org/abs/2401.02849). Written from the papers, without code from REBOUND |
 | Color of black bodies, in `web/src/render/blackbody.ts` | Fit of the CIE 1931 functions by Wyman, Sloan and Shirley (2013) |
 | Random numbers | SplitMix64 (Vigna), PCG (O'Neill) and mulberry32 (Ettinger) algorithms |
 

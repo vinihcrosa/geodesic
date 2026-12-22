@@ -88,3 +88,16 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Code that will be replaced:** `core/src/belt.c` and its interface, by the core of Phase 1; random belt and stars, by real catalogs; asteroid shapes calculated in the browser, by Blender models; the scene pages, by the main interface. Both prototypes stay available until their replacement exists.
 
 **Cost:** the GPU timer depends on the clock of the graphics card, so budgets must be checked both with and without a frame limit.
+
+## 8. Step size of IAS15
+
+**Decision:** choose the step from the second, third and fourth derivatives of the motion, as published by the authors of IAS15 in 2024, instead of the seventh term of the series used in the original paper. The formula is changed in two points:
+
+1. The acceleration of a body is replaced by the sum of the sizes of the attractions on it. The total can be zero between two bodies, and the original formula then asks for an infinitely short step.
+2. No step is longer than what the fastest pair of bodies needs by itself.
+
+**Why:** the authors show that the original criterion fails for orbits around planets, because rounding hides the seventh term. They also describe the remaining problem that the second change solves: the Sun attracts the Moon twice as strongly as the Earth does, which doubled the step of a system with the Sun, the Earth and the Moon. Users of a sandbox create such hierarchies all the time.
+
+**Alternative:** a smaller precision parameter, which makes every system slower.
+
+**Cost:** one extra pass over the pairs of bodies at the end of each step, about 4% of its cost.

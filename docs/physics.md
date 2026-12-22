@@ -33,6 +33,12 @@ Ignoring gravity between small bodies keeps the cost proportional to *massive ×
 
 **Massive bodies use IAS15**, a 15th-order integrator with an adaptive step ([Rein and Spiegel, 2015](https://arxiv.org/abs/1409.4779)). It handles close encounters and velocity-dependent forces, which the relativistic model needs. It also supports any hierarchy the user creates, without assuming one dominant star.
 
+- `core/src/ias15.c` was written from the paper. Its constants are calculated by `tools/reference/radau.py`.
+- Each step describes the motion as a series, so positions and velocities can be read at any moment inside it. The core uses this to show any requested time without changing the steps: trajectories do not depend on how often the state is read.
+- The step follows the criterion of [Pham, Rein and Spiegel (2024)](https://arxiv.org/abs/2401.02849), with two changes explained in [decision 8](decisions.md#8-step-size-of-ias15). A circular orbit takes 36 steps.
+- When two massive bodies fall into each other, the step shrinks without end. Below 1e-9 days, about 0.1 ms, the simulation stops with an error and keeps the last valid state.
+- Coordinates far from the origin leave fewer digits for small distances. Scenes should keep their center of mass at rest near the origin.
+
 **Small bodies use leapfrog** in its kick-drift-kick form, with steps divided by powers of two during close encounters. Positions of massive bodies inside a step come from the IAS15 polynomial, so both groups see the same trajectory.
 
 **Small bodies near a black hole** switch to an adaptive integrator that supports velocity-dependent forces.
