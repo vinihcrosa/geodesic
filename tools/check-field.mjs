@@ -2,6 +2,8 @@
 //
 //   - the field that the graphics card calculates is the one of the C core, around every body, in the
 //     whole system and after bodies change;
+//   - the grid has its points where the page calculates them. The tests of the page check that this
+//     calculation never turns the grid inside out;
 //   - the lines end at the body where they start, and never go through another one;
 //   - the simulation has the same bits with the views and without them.
 //
@@ -11,8 +13,10 @@ import { describeGpu, openPage, serveBuild } from './browser.mjs';
 
 /** Largest relative difference with the core, outside of the bodies. */
 const LIMIT = 0.01;
+/** Largest error of a point of the grid, compared with its distance to the body: less than a pixel. */
+const GRID_LIMIT = 0.001;
 /** Every view, for the page address. */
-const ALL = 'lines,map';
+const ALL = 'grid,sheet,lines,map';
 
 const server = await serveBuild();
 const failures = [];
@@ -40,6 +44,14 @@ async function checkValues(backend) {
       if (exact) expect(`${backend}: ${name}`, Math.max(attraction, potential) < LIMIT, detail);
       else console.log(`scale  ${backend}: ${name} (${detail})`);
     }
+    const grid = Number(
+      await page.evaluate(() => document.querySelector('[data-grid]')?.dataset.grid),
+    );
+    expect(
+      `${backend}: the grid contracts as the page calculates`,
+      grid > 0 && grid < GRID_LIMIT,
+      `${(100 * grid).toFixed(4)}% of the distance`,
+    );
     const lines = JSON.parse(
       await page.evaluate(() => document.querySelector('[data-lines]')?.dataset.lines ?? '{}'),
     );

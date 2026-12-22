@@ -337,3 +337,15 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Consequence:** in real mode, the image is the field of the core, within 0.003%. In cinematic mode the scales of two bodies meet between them. There the color can differ from the real value by a factor of about two, on a scale of 100 million. The number at the pointer does not have this difference.
 
 **Cost:** two logarithms and two powers more for each body and place.
+
+## 26. Each mass contracts the grid with a function that can be reversed
+
+**Decision:** the grid of Phase 5 is a volume, not only a sheet. Each body contracts it with a function of its potential that always grows with the distance, and the bodies do it one after the other. The width of each well follows the real potential of the surface of its body with a power of 0.2. The formulas are in [rendering.md](rendering.md#grid-and-sheet).
+
+**Why:** the grid must never turn inside out, and the Earth, Jupiter and the Sun have to be compared in one image although their potentials differ 3,000 times. A composition of reversible movements is always reversible, for any number of bodies at any distance, also in an impact.
+
+**Alternatives:** a movement along the total attraction needs a limit that depends on every other body, and folds the grid between two close masses. Moving the points by the real potential would show nothing at the planets, as it is 7e-10 of the speed of light squared at the surface of the Earth.
+
+**Consequence:** the order of the wells is the real one and their proportions are not. The page has to say that the grid shows the gravitational potential, and that it is not an image of spacetime.
+
+**Cost:** the vertex shader goes through every body for each point. On WebGL 2 this is less than the difference between two measurements.

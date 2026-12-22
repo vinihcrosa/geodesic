@@ -1471,6 +1471,11 @@ button[aria-pressed='true'] {
     top: var(--edge);
   }
 
+  /* The lists end above the bar. */
+  .explorer:has(.gravity-bar) > :is(header, .details) {
+    max-height: calc(100% - 10rem);
+  }
+
   .gravity-settings {
     top: auto;
     bottom: calc(100% + 0.5rem);

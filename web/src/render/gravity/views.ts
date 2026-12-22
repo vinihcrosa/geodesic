@@ -1,11 +1,13 @@
 import type { WebGPURenderer } from 'three/webgpu';
 import type { Triple } from '../../sim/messages';
 import { smooth } from '../../smooth';
+import { Deformation } from '../../universe/deformation';
 import { GravityField, SOURCE_VALUES } from '../../universe/gravity';
 import type { GravityControls } from '../../universe/gravity-controls';
 import type { World } from '../../universe/world';
 import type { Stage } from '../stage';
 import { FieldNodes } from './field';
+import { DeformationNodes, FieldGrid } from './grid';
 import { FieldLines, type LineSource } from './lines';
 import { FieldPlane } from './plane';
 
@@ -39,6 +41,10 @@ export class GravityViews {
   private readonly nodes: FieldNodes;
   private readonly lines: FieldLines;
   private readonly plane: FieldPlane;
+  private readonly deformation = new Deformation();
+  private readonly wells: DeformationNodes;
+  private readonly grid: FieldGrid;
+  private readonly sheet: FieldGrid;
   private ready = false;
 
   constructor(
@@ -57,11 +63,19 @@ export class GravityViews {
     this.nodes = new FieldNodes(this.field.room);
     this.lines = new FieldLines(room, this.nodes, stage.screen);
     this.plane = new FieldPlane(this.nodes, stage.screen);
+    // For a moment, a body that disappeared still has its well.
+    this.wells = new DeformationNodes(this.field.room + 8);
+    this.grid = new FieldGrid('volume', this.nodes, this.wells, stage.screen);
+    this.sheet = new FieldGrid('sheet', this.nodes, this.wells, stage.screen);
+  }
+
+  private get meshes() {
+    return [this.plane.mesh, this.sheet.mesh, this.grid.mesh, this.lines.mesh];
   }
 
   /** Creates the shaders while the page continues. */
   async prepare(): Promise<void> {
-    const meshes = [this.plane.mesh, this.lines.mesh];
+    const { meshes } = this;
     for (const mesh of meshes) mesh.visible = false;
     this.stage.scene.add(...meshes);
     await this.stage.warm(...meshes);
@@ -90,6 +104,9 @@ export class GravityViews {
     const visible = this.ready && world.state !== null;
     lines.mesh.visible = visible && controls.has('lines');
     plane.mesh.visible = visible && controls.has('map');
+    this.grid.mesh.visible = visible && controls.has('grid');
+    this.sheet.mesh.visible = visible && controls.has('sheet');
+    if (!this.grid.mesh.visible && !this.sheet.mesh.visible) this.deformation.clear();
     if (!visible || !controls.active) return;
     field.update(camera, stage.pixelAngle);
     nodes.update(field, camera);
@@ -101,9 +118,35 @@ export class GravityViews {
       plane.opacity.value = opacity;
       plane.place(relative, 1.9 * world.navigator.viewpoint.distance, right, up);
     }
+    this.updateGrids(frame);
     if (lines.mesh.visible) {
       lines.opacity.value = opacity;
       lines.update(this.renderer, this.listSources(frame), frame.seconds, frame.still ? 0 : FLOW);
+    }
+  }
+
+  /** Moves the grid and the sheet to where the bodies are now. */
+  private updateGrids({ seconds, focus }: GravityFrame): void {
+    const { controls, deformation, field, world, stage, wells } = this;
+    const grids = [this.grid, this.sheet].filter(({ mesh }) => mesh.visible);
+    if (grids.length === 0) return;
+    const idOf = (slot: number) => world.roster.ids[slot] ?? 0;
+    const { center, viewpoint } = world.navigator;
+    const view = viewpoint.distance;
+    deformation.update(field, idOf, { depth: controls.get('depth'), view, seconds });
+    wells.update(deformation, stage.camera);
+    const place = {
+      center,
+      origin: deformation.undo(center),
+      view,
+      body: world.radii[focus] ?? 0,
+      level: deformation.sinkOutside(center, view),
+      // Twice as many lines would be too many, so the density changes the grid less.
+      density: controls.get('density') ** 0.7,
+    };
+    for (const grid of grids) {
+      grid.opacity.value = controls.get('opacity');
+      grid.place(stage.camera, place);
     }
   }
 
@@ -140,7 +183,9 @@ export class GravityViews {
   }
 
   dispose(): void {
-    this.stage.scene.remove(this.lines.mesh, this.plane.mesh);
+    this.stage.scene.remove(...this.meshes);
+    this.grid.dispose();
+    this.sheet.dispose();
     this.lines.dispose();
     this.plane.dispose();
   }

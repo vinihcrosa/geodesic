@@ -9,17 +9,20 @@ import {
 import { RAMP_GRADIENT } from '../universe/gravity-ramp';
 
 const VIEWS: Record<GravityView, { title: string; explanation: string }> = {
+  grid: { title: 'Grid', explanation: 'A grid in space that contracts toward the masses' },
+  sheet: { title: 'Sheet', explanation: 'The same as a flat sheet that sinks under the masses' },
   lines: { title: 'Lines', explanation: 'Lines that show where gravity pulls' },
   map: { title: 'Map', explanation: 'A plane with the strength of gravity' },
 };
 
-/** The names of the settings, and the view that each one needs. */
-const SETTINGS: Record<GravitySetting, { title: string; view?: GravityView }> = {
-  density: { title: 'Number of lines', view: 'lines' },
+/** The names of the settings, and the views that use each one. */
+const SETTINGS: Record<GravitySetting, { title: string; views?: readonly GravityView[] }> = {
+  depth: { title: 'Depth of the wells', views: ['grid', 'sheet'] },
+  density: { title: 'Number of lines', views: ['grid', 'sheet', 'lines'] },
   opacity: { title: 'Opacity' },
   range: { title: 'Color scale' },
-  height: { title: 'Height of the map', view: 'map' },
-  tilt: { title: 'Tilt of the map', view: 'map' },
+  height: { title: 'Height of the map', views: ['map'] },
+  tilt: { title: 'Tilt of the map', views: ['map'] },
 };
 
 /** Powers of ten in m/s² that have a unit of their own. */
@@ -112,8 +115,8 @@ export function GravityBar({
       {adjusting && (
         <div className="panel popover gravity-settings">
           {(Object.keys(SETTINGS) as GravitySetting[]).map((name) => {
-            const { title, view } = SETTINGS[name];
-            if (view && !controls.has(view)) return null;
+            const { title, views } = SETTINGS[name];
+            if (views && !views.some((view) => controls.has(view))) return null;
             const { from, to } = GRAVITY_SETTINGS[name];
             return (
               <label key={name}>

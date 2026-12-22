@@ -272,6 +272,28 @@ In cinematic scale the potential of these lines is the one whose slope is the at
 
 Between two bodies whose masses differ less than 20 times, a mark shows the place where their pulls cancel out.
 
+### Grid and sheet
+
+`render/gravity/grid.ts`, with the calculation and its explanation in `universe/deformation.ts`. The grid is a drawing of the gravitational potential. **It is not an image of spacetime**, and distances along its lines have no meaning.
+
+**The function.** Each body moves the points around it toward its center. A point at a distance `r`, where the potential of the body is `P = -GM / r`, goes to
+
+`r' = r / sqrt(1 + (P / Pw)²)`
+
+`Pw` is the potential at the distance `w`, the width of the well, so this is also `r² / sqrt(r² + w²)`. Far away nothing moves, and at the distance `w` a point loses 29% of its distance. `r'` always grows with `r`, so no point passes another one.
+
+**The width** is `4 × (surface potential / the one of the Earth)^0.2`, in radii of the body. The real potentials of the surfaces of the Moon, the Earth, Jupiter and the Sun go from 1 to 68,000, and the widths from 2.2 to 20 radii, so all of them fit in the same kind of image, in the correct order. From far away, each body has the well of one with a radius of at least 1.8% of the distance of the camera. Without this, the well of the Sun would be a point in the view of the whole system. The user can change the depth of all wells.
+
+**Several bodies.** They move the grid one after the other, from the heaviest one. Each movement can be reversed, so all of them together also can, and the grid never turns inside out. With a sum of movements, two close bodies could pull a point past each other. As the later movements also move the centers of the first ones, the page calculates where each center has to be at the start, with the inverse functions. The bottom of each well is then exactly at its body. `web/tests/deformation.test.ts` checks both.
+
+**The cells** follow the distance of the camera in steps of two. When it moves away, one of every two lines disappears gradually. The grid is centered on the body in the center and goes with it. A well needs 0.35 s to appear or to follow a new mass, so an impact does not make the grid jump.
+
+**The image.** The part of the grid at the distance of the center stands out: lines close to the camera, far behind and in front of the body are weaker. Each corner of a cell has a small light, which shows the depth. The colors are the ones of the strength of gravity, brighter where it is weak.
+
+**The sheet** is the usual drawing with a flat grid, for comparison: under each body it sinks by `w² / sqrt(d² + w²)`, where `d` is the distance. Bodies stay in their place over it. What is far out of the view does not move the sheet down, it only tilts it: around the Earth it falls toward the Sun.
+
+`check:field` compares the points of the grid on the graphics card with the ones of the page. The largest difference is 0.018% of the distance to the body.
+
 ### Colors
 
 `universe/gravity-ramp.ts` has seven colors from dark blue to pale yellow. Their lightness always grows. `web/tests/gravity-ramp.test.ts` checks it, and that neighbors stay apart, for normal vision and for complete protanopia, deuteranopia and tritanopia.
