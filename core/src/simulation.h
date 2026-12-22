@@ -32,6 +32,9 @@ struct geo_simulation {
     int32_t *slots;
     int32_t slot_capacity;
     body_set sets[GEO_KIND_COUNT];
+    /* One for each massive body, in the same order. The radius is zero for a sphere. */
+    geo_shape *shapes;
+    int32_t shape_capacity;
     ias15 massive;
     leapfrog small;
 };

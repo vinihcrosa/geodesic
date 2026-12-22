@@ -7,6 +7,8 @@ Sources:
   - positions and velocities: JPL Horizons, https://ssd-api.jpl.nasa.gov/doc/horizons.html
   - masses (as GM) and radii: NAIF text kernels gm_de440.tpc and pck00011.tpc, except the masses
     of Pluto and Charon
+  - flattening of the planets: the constants that JPL used to calculate the positions of their
+    moons, published with each ephemeris
 
 Files written:
   - web/src/data/solar-system.json: initial state used by the application
@@ -18,6 +20,7 @@ The application never contacts these services. Only the standard library is need
 
 import argparse
 import json
+import math
 import re
 import sys
 import time
@@ -32,7 +35,7 @@ MASSES = "gm_de440.tpc"
 RADII = "pck00011.tpc"
 
 EPOCH = 2461041.5  # 2026-01-01 00:00 TDB
-CHECK_DAYS = (365.0, 3652.0)  # moments used to check the physics
+CHECK_DAYS = (30.0, 365.0, 3652.0)  # moments used to check the physics
 
 KM_PER_AU = 149597870.7
 SECONDS_PER_DAY = 86400.0
@@ -75,6 +78,19 @@ BODIES = [
 # (ephemeris plu060; Brozovic and Jacobson 2024). With them, the pair moves 5 cm/s too fast, which
 # adds up to 1.1e-5 AU in one year. These are the values that Horizons publishes for both.
 NEWER_GM = {999: 869.326, 901: 106.10}
+
+# Flattening of each planet: log of the ephemeris that Horizons uses for its moons, which lists
+# the constants. Those of the Earth are in the header of the planetary ephemeris.
+SATELLITES = "https://ssd.jpl.nasa.gov/ftp/eph/satellites/bsp/"
+PLANETS = "https://ssd.jpl.nasa.gov/ftp/eph/planets/ascii/de440/header.440"
+SHAPES = {
+    499: "mar099.spk.log",
+    599: "jup365.log",
+    699: "sat441l.log",
+    799: "ura184.log",
+    899: "nep098.spk.log",
+}
+OBLIQUITY = math.radians(84381.448 / 3600)  # between the ecliptic and the equator of J2000
 
 QUERY = {
     "format": "json",
@@ -134,9 +150,65 @@ def query_vectors(command, times):
     return [[float(value) for value in row[2:8]] for row in rows], source
 
 
+def pole_vector(right_ascension, declination):
+    """Unit vector of a pole given in degrees in the equator of J2000, in the ecliptic frame."""
+    ra, dec = math.radians(right_ascension), math.radians(declination)
+    x, y, z = math.cos(dec) * math.cos(ra), math.cos(dec) * math.sin(ra), math.sin(dec)
+    c, s = math.cos(OBLIQUITY), math.sin(OBLIQUITY)
+    return [x, c * y + s * z, c * z - s * y]
+
+
+def read_shape(code, text):
+    """J2, J4, their radius (km) and the pole at the epoch, from the log of an ephemeris."""
+    planet = code // 100
+    # A log can describe several files. The first one with a gravity field has every constant.
+    sections = text.split("Additional Constants on the File:")[1:]
+    section = next(part for part in sections if f"J{planet}02" in part)
+    values = {}
+    for name, value in re.findall(r"(\w+)\s+(-?\d\.\d{15}E[-+]\d\d)", section):
+        values.setdefault(name, float(value))
+    # Direction of the pole: a constant, a rate per century and a sum of periodic terms.
+    centuries = (EPOCH - values["POLTIM"]) / 36525
+    angles = []
+    for axis, wave in (("RA", math.sin), ("DE", math.cos)):
+        angle = values[f"Z{'AC' if axis == 'RA' else 'DE'}PL{planet}"]
+        angle += values[f"D{'AC' if axis == 'RA' else 'DE'}PL{planet}"] * centuries
+        for term in range(1, 10):
+            if f"{axis}_AMPL{term}" in values:
+                phase = values[f"{axis}_FAZE{term}"] + values[f"{axis}_FREQ{term}"] * centuries
+                angle += values[f"{axis}_AMPL{term}"] * wave(math.radians(phase))
+        angles.append(angle)
+    return {
+        "radius": values["RADIUS"] / KM_PER_AU,
+        "j2": values[f"J{planet}02"],
+        "j4": values[f"J{planet}04"],
+        "pole": pole_vector(*angles),
+    }
+
+
+def read_earth_shape(header, kernel):
+    """The same for the Earth, from the header of DE440 and the pole of the NAIF kernel."""
+    names, values = re.search(r"GROUP\s+1040(.*?)GROUP\s+1041(.*?)GROUP", header, re.S).groups()
+    numbers = [float(value.replace("D", "E")) for value in values.split()[1:]]
+    constants = dict(zip(names.split()[1:], numbers))
+    centuries = (EPOCH - 2451545.0) / 36525
+    pole = [
+        kernel[f"BODY399_POLE_{axis}"][0] + kernel[f"BODY399_POLE_{axis}"][1] * centuries
+        for axis in ("RA", "DEC")
+    ]
+    return {
+        "radius": constants["RE"] / KM_PER_AU,
+        "j2": constants["J2E"],
+        "j4": constants["J4E"],
+        "pole": pole_vector(*pole),
+    }
+
+
 def import_data():
     gm = read_kernel(download(KERNELS + MASSES))
     radii = read_kernel(download(KERNELS + RADII))
+    shapes = {code: read_shape(code, download(SATELLITES + f)) for code, f in SHAPES.items()}
+    shapes[399] = read_earth_shape(download(PLANETS), radii)
     times = (EPOCH, *(EPOCH + days for days in CHECK_DAYS))
     bodies, later = [], {}
     for identifier, name, code, kind, parent in BODIES:
@@ -154,6 +226,7 @@ def import_data():
                 "gm": gm_km,
                 "mass": gm_km * SECONDS_PER_DAY**2 / KM_PER_AU**3 / G,
                 "radius": (a * b * c) ** (1 / 3) / KM_PER_AU,
+                "shape": shapes.get(code),
                 "position": states[0][:3],
                 "velocity": states[0][3:],
             }
@@ -179,6 +252,8 @@ def import_data():
         "massSource": KERNELS + MASSES + ". Pluto and Charon: Brozovic and Jacobson (2024), "
         "as published by Horizons",
         "radiusSource": KERNELS + RADII + ", radius of the sphere with the same volume",
+        "shapeSource": SATELLITES + " and " + PLANETS + ". Flattening of the gravity field: J2, "
+        "J4, their radius and the direction of the north pole at the date of the data",
         "units": {
             "gm": "km^3/s^2",
             "mass": "solar masses, with G of the physics core",
@@ -207,9 +282,12 @@ def files(data, reference):
         "# Initial state of the solar system. Generated by tools/data/solar_system.py.",
         f"# Source: JPL Horizons and {MASSES}, {RADII} from NAIF. Epoch: JD {EPOCH} TDB.",
         "# name parent mass (solar masses) radius (AU) x y z (AU) vx vy vz (AU/day)",
+        "# and the flattening: radius (AU) J2 J4 pole x y z, or zeros",
     ]
     for body in data["bodies"]:
         numbers = [body["mass"], body["radius"], *body["position"], *body["velocity"]]
+        shape = body["shape"] or {"radius": 0, "j2": 0, "j4": 0, "pole": [0, 0, 0]}
+        numbers += [shape["radius"], shape["j2"], shape["j4"], *shape["pole"]]
         state.append(" ".join([body["id"], body["parent"] or "-", *(f"{n:.17g}" for n in numbers)]))
     later = [
         "# Positions published by JPL Horizons, to check the physics core.",

@@ -51,6 +51,19 @@ function check(status: number): number {
   return status;
 }
 
+/** Gives its flattening to a massive body, if it has one. */
+function setShape(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+  id: number,
+  { shape }: BodyValues,
+): void {
+  if (!shape) return;
+  memory.write(memory.scratch, [shape.radius, shape.j2, shape.j4, ...shape.pole]);
+  check(core.geo_set_shape(simulation, id, memory.scratch));
+}
+
 /** Adds the described bodies to a new simulation of the core and returns its address. */
 export function buildSystem(
   core: CoreExports,
@@ -64,7 +77,9 @@ export function buildSystem(
     if (system.massive.length > 0) {
       memory.withBodies(system.massive.length, (address) => {
         memory.write(address, system.massive.flatMap(toArray));
-        check(core.geo_add_many(simulation, MASSIVE, system.massive.length, address));
+        const first = core.geo_add_many(simulation, MASSIVE, system.massive.length, address);
+        check(first);
+        system.massive.forEach((body, i) => setShape(core, memory, simulation, first + i, body));
       });
     }
     const orbits = system.smallOrbits;
@@ -304,7 +319,9 @@ export class SimulationRunner {
         check(core.geo_set(simulation, change.id, memory.scratch));
       } else {
         const kind = change.kind === 'massive' ? MASSIVE : SMALL;
-        added.push(check(core.geo_add_many(simulation, kind, 1, memory.scratch)));
+        const id = check(core.geo_add_many(simulation, kind, 1, memory.scratch));
+        if (kind === MASSIVE) setShape(core, memory, simulation, id, change.body);
+        added.push(id);
       }
     }
     return added;

@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 5
+#define GEO_INTERFACE_VERSION 6
 
 /* ---------------------------------------------------- units and constants */
 
@@ -91,6 +91,18 @@ typedef struct {
     double mass;       /* solar masses */
     double radius;     /* AU */
 } geo_body;
+
+/*
+ * Flattening of a massive body that rotates. It changes the attraction between that body and the
+ * other massive ones: the terms J2 and J4 of its gravity field, with the usual sign, so J2 is
+ * positive for a flattened body. The pole keeps its direction for ever. Its length is ignored.
+ */
+typedef struct {
+    double radius; /* AU, the one that the values of j2 and j4 refer to */
+    double j2;
+    double j4;
+    double pole[3];
+} geo_shape;
 
 typedef struct {
     double mass;
@@ -189,6 +201,15 @@ GEO_API geo_status geo_set(geo_simulation *simulation, int32_t id, const geo_bod
 GEO_API geo_status geo_get(geo_simulation *simulation, int32_t id, geo_body *body);
 GEO_API geo_status geo_remove(geo_simulation *simulation, int32_t id);
 
+/*
+ * Gives a flattened shape to a massive body, or makes it a sphere again when the shape is NULL.
+ * New bodies are spheres. The shape stays when geo_set changes the other values.
+ */
+GEO_API geo_status geo_set_shape(geo_simulation *simulation, int32_t id, const geo_shape *shape);
+
+/* The shape of a massive body. Every value is zero for a sphere. */
+GEO_API geo_status geo_get_shape(const geo_simulation *simulation, int32_t id, geo_shape *shape);
+
 /* Number of bodies of one kind, or an error. */
 GEO_API int32_t geo_count(const geo_simulation *simulation, geo_kind kind);
 
@@ -209,7 +230,8 @@ GEO_API uint32_t geo_revision(const geo_simulation *simulation);
 /*
  * Totals of the bodies of one kind. The potential energy of the massive bodies is that of each
  * pair, counted once. That of small bodies is their energy in the field of the massive ones.
- * Without external forces, every total of the massive bodies is constant.
+ * Without external forces, every total of the massive bodies is constant, with one exception: a
+ * flattened body exchanges angular momentum with its own rotation, which is not included.
  */
 GEO_API geo_status geo_calculate_totals(geo_simulation *simulation, geo_kind kind,
                                         geo_totals *totals);

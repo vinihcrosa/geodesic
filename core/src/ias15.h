@@ -29,6 +29,14 @@ typedef struct {
     double duration;
 } ias15_segment;
 
+/* A body that is not a sphere, with the constants of its gravity field already multiplied. */
+typedef struct {
+    int32_t index;
+    double second; /* G * mass * J2 * radius^2 */
+    double fourth; /* G * mass * J4 * radius^4 */
+    double pole[3];
+} flattened_body;
+
 typedef struct {
     int32_t count;
     int32_t capacity;
@@ -39,6 +47,8 @@ typedef struct {
     /* State at the end of the last completed step. */
     split_time time;
     double *mass;
+    flattened_body *flattened;
+    int32_t flattened_count;
     double *x, *x_low; /* the low parts hold what does not fit in the high ones */
     double *v, *v_low;
     double *a;
@@ -56,6 +66,7 @@ typedef struct {
     double *trial_predicted[IAS15_TERMS];
     double *g[IAS15_TERMS];
     double *trial_x, *trial_v, *trial_a, *trial_strength;
+    double *pull; /* of one flattened body on the others */
 
     /* Circular list of the last steps. */
     ias15_segment segments[IAS15_HISTORY];
@@ -74,8 +85,18 @@ void ias15_free(ias15 *s);
 /* Copies the state and the remembered steps. The target must have enough room. */
 void ias15_copy(ias15 *target, const ias15 *source);
 
-/* Starts again from the given state, which must fit in the reserved room. */
-void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT]);
+/*
+ * Starts again from the given state, which must fit in the reserved room. There is one shape for
+ * each body, with radius zero for spheres.
+ */
+void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT],
+                 const geo_shape *shapes);
+
+/* The constants of a shape for a body of the given mass. The length of its pole must be one. */
+flattened_body describe_flattening(const geo_shape *shape, double mass, int32_t index);
+
+/* Extra potential around a flattened body, at the given position relative to it. */
+double flattening_potential(const flattened_body *body, double dx, double dy, double dz);
 
 /* Advances one step of any size. Never allocates memory. After an error the state is the same. */
 geo_status ias15_step(ias15 *s);

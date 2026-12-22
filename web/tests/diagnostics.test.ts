@@ -64,8 +64,11 @@ test('measures the conserved quantities from the last change of the bodies', asy
   const later = tracker.measure(run(100));
   for (const value of Object.values(later)) {
     expect(Math.abs(value as number)).toBeGreaterThan(0);
-    expect(Math.abs(value as number)).toBeLessThan(1e-13);
   }
+  expect(Math.abs(later.energy)).toBeLessThan(1e-13);
+  expect(later.momentum).toBeLessThan(1e-13);
+  // Flattened planets exchange a very small part of it with their rotation, see docs/physics.md.
+  expect(later.angularMomentum).toBeLessThan(1e-10);
   const first = defined(client.timeline.latest);
   expect(tracker.measure({ ...first, energy: first.energy * 1.01 }).energy).toBeCloseTo(-0.01);
 

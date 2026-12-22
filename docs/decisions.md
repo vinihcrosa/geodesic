@@ -125,7 +125,7 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 
 | Finding | Consequence |
 |---|---|
-| Moons of giant planets drift along their orbits, because planets are points | Phase 2 needs the flattening of planets to place moons on a given date, see issue #77 |
+| Moons of giant planets drift along their orbits, because planets are points | Solved in Phase 2 with the flattening of planets, see [decision 11](#11-flattened-planets) |
 | Moons limit the speed: the solar system reaches about 300 days per second, and 6.5 years per second without them | Accepted. The page shows the achieved speed |
 | Above about 100 days per second, the fastest moons turn several times between frames | Their path is not visible. The view hides their trails |
 | Two massive bodies that fall into each other stop the simulation with a message | Phase 4 adds collisions. Until then, bodies cannot be created in the interface |
@@ -133,3 +133,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Code that stays:** the core, its tests and reference data; everything in `web/src/sim`; the time bar; the technical view, as a diagnostic tool.
 
 **Code that will be replaced:** the random belt in `web/src/sim/systems.ts`, by real orbits; the scenes as separate pages, by the main interface.
+
+## 11. Flattened planets
+
+**Decision:** add the terms J2 and J4 of the gravity field to the massive bodies, with the constants of the ephemerides from which the moons are taken.
+
+**Why:** moons are then where they really are on the date on screen. After 30 days, the largest difference is 0.019% of an orbit, instead of a turn of 8 degrees for Io.
+
+**Alternative:** correct the masses so that the periods are right. It hides the drift, but the planes of the orbits do not turn and energy loses its meaning.
+
+**Cost:** the solar system needs about 40% more time, and reaches about 200 days per second instead of 300. Systems without flattened bodies keep their speed.

@@ -1,5 +1,5 @@
 /** Interface version this application was written for. Must match geodesic.h. */
-const INTERFACE_VERSION = 5;
+const INTERFACE_VERSION = 6;
 
 /** Gravitational constant in AU, days and solar masses. Must match GEO_G. */
 export const GRAVITY = 2.9591220828559115e-4;
@@ -47,6 +47,7 @@ export interface CoreExports {
   readonly geo_set: (simulation: number, id: number, body: number) => number;
   readonly geo_get: (simulation: number, id: number, body: number) => number;
   readonly geo_remove: (simulation: number, id: number) => number;
+  readonly geo_set_shape: (simulation: number, id: number, shape: number) => number;
   readonly geo_count: (simulation: number, kind: Kind) => number;
   readonly geo_field: (simulation: number, kind: Kind, field: number) => number;
   readonly geo_ids: (simulation: number, kind: Kind) => number;

@@ -20,20 +20,26 @@ static void remove_moons(solar_system *system) {
 
 /* ------------------------------------------------------- JPL Horizons */
 
-/* Planets must be within 1e-5 AU after one year. Moons are only shown, see docs/physics.md. */
+/*
+ * Planets must be within 1e-5 AU after one year. After 30 days, each moon must be closer to its
+ * published place than 1% of the size of its orbit.
+ */
 static void compare_with_horizons(double last_day) {
     solar_system system;
-    load_solar_system(&system);
+    load_solar_system(&system, true);
+    double published[MAX_BODIES][3] = {{0}}; /* on the last day that was read */
+    double difference[MAX_BODIES][3] = {{0}};
     FILE *file = open_reference("horizons.txt");
     char line[512];
     double largest = 0.0;
+    double largest_moon = 0.0;
     int planets = 0;
+    int moons = 0;
     printf("largest differences with JPL Horizons, in AU:\n");
     while (read_line(file, line, sizeof line)) {
         double day;
         double expected[3];
         double found[3];
-        double planet[3];
         char name[NAME_LENGTH];
         CHECK(sscanf(line, "%lf %31s %lf %lf %lf", &day, name, &expected[0], &expected[1],
                      &expected[2]) == 5);
@@ -44,28 +50,46 @@ static void compare_with_horizons(double last_day) {
         const int32_t id = find_body(&system, name);
         CHECK(id > 0);
         relative_position(&system, id, 1, found);
+        const int32_t parent = system.parents[id - 1];
+        double moved[3];
+        double distance[3];
         for (int c = 0; c < 3; ++c) {
-            planet[c] = found[c] - expected[c];
+            published[id - 1][c] = expected[c];
+            difference[id - 1][c] = found[c] - expected[c];
+            /* Relative to the planet that a moon orbits. The Sun is always at zero. */
+            moved[c] = difference[id - 1][c] - difference[parent - 1][c];
+            distance[c] = expected[c] - published[parent - 1][c];
         }
-        const double error = length(planet);
-        printf("  day %4.0f %-10s %.1e\n", day, name, error);
-        if (system.parents[id - 1] == 1 && day <= 365.0) {
+        const double error = length(difference[id - 1]);
+        const double relative = length(moved) / length(distance);
+        printf("  day %4.0f %-10s %.1e AU, %.4f%% of its orbit\n", day, name, error,
+               100.0 * relative);
+        if (parent != 1 && day == 30.0) {
+            largest_moon = fmax(largest_moon, relative);
+            ++moons;
+        }
+        if (parent == 1 && day == 365.0) {
             largest = fmax(largest, error);
             ++planets;
         }
     }
     CHECK(fclose(file) == 0);
     printf("Horizons, planets after one year: largest difference %.1e AU\n", largest);
+    printf("Horizons, moons after 30 days: largest difference %.3f%% of the orbit\n",
+           100.0 * largest_moon);
     CHECK(planets == 9);
+    CHECK(moons == 19);
+    CHECK(largest_moon < 0.01);
     CHECK(largest < 1e-5);
     geo_destroy(system.simulation);
 }
 
 /* ------------------------------------------------------------ REBOUND */
 
+/* REBOUND treats every body as a point, so planets are not flattened in these comparisons. */
 static void compare_with_rebound(const char *wanted_case, double last_day, const double limits[2]) {
     solar_system system;
-    load_solar_system(&system);
+    load_solar_system(&system, false);
     if (strcmp(wanted_case, "planets") == 0) {
         remove_moons(&system);
     }
@@ -115,7 +139,7 @@ static void compare_with_rebound(const char *wanted_case, double last_day, const
 /* Small bodies use leapfrog here and IAS15 in REBOUND, so the comparison measures leapfrog. */
 static void compare_asteroids(void) {
     solar_system system;
-    load_solar_system(&system);
+    load_solar_system(&system, false);
     remove_moons(&system);
     FILE *file = open_reference("rebound-asteroids.txt");
     char line[512];
@@ -167,18 +191,22 @@ static void compare_asteroids(void) {
 
 static void conserve_energy(void) {
     solar_system system;
-    load_solar_system(&system);
+    load_solar_system(&system, true);
     geo_totals t;
     CHECK(geo_calculate_totals(system.simulation, GEO_MASSIVE, &t) == GEO_OK);
     const double start = t.kinetic_energy + t.potential_energy;
+    const double turning = length(t.angular_momentum);
     double largest = 0.0;
     for (int i = 1; i <= 100; ++i) {
         CHECK(geo_advance(system.simulation, 0.01 * i * CENTURY, 0) == GEO_OK);
         CHECK(geo_calculate_totals(system.simulation, GEO_MASSIVE, &t) == GEO_OK);
         largest = fmax(largest, fabs((t.kinetic_energy + t.potential_energy) / start - 1.0));
     }
-    printf("Sun, planets, Pluto and 19 moons, 100 years: energy error %.1e, %.0f steps\n", largest,
-           geo_massive_steps(system.simulation));
+    printf("Sun, flattened planets, Pluto and 19 moons, 100 years: energy error %.1e, %.0f steps\n",
+           largest, geo_massive_steps(system.simulation));
+    /* Planets have a fixed axis, so they do not return what they take from the orbits. */
+    printf("angular momentum of the orbits: changed by %.1e\n",
+           fabs(length(t.angular_momentum) / turning - 1.0));
     CHECK(largest < 1e-10);
     CHECK(length(t.momentum) < 1e-15);
     geo_destroy(system.simulation);

@@ -37,8 +37,8 @@ static const double TO_POSITION[TERMS] = {1.0 / 6,  1.0 / 12, 1.0 / 20, 1.0 / 30
 
 /* Gives each vector a part of one block of memory. Returns the number of values used. */
 static size_t assign(ias15 *s, double *storage, size_t capacity) {
-    double **const vectors[] = {&s->x, &s->x_low,   &s->v,       &s->v_low,
-                                &s->a, &s->trial_x, &s->trial_v, &s->trial_a};
+    double **const vectors[] = {&s->x,       &s->x_low,   &s->v,       &s->v_low, &s->a,
+                                &s->trial_x, &s->trial_v, &s->trial_a, &s->pull};
     double **const scalars[] = {&s->mass, &s->strength, &s->trial_strength};
     double **const series[] = {s->b, s->predicted, s->trial_b, s->trial_predicted, s->g};
     size_t used = 0;
@@ -68,6 +68,10 @@ bool ias15_reserve(ias15 *s, int32_t bodies) {
     if (!storage) {
         return false;
     }
+    if (!resize_array((void **)&s->flattened, (size_t)capacity, sizeof(flattened_body))) {
+        free(storage);
+        return false;
+    }
     free(s->storage);
     s->storage = storage;
     s->capacity = capacity;
@@ -75,7 +79,10 @@ bool ias15_reserve(ias15 *s, int32_t bodies) {
     return true;
 }
 
-void ias15_free(ias15 *s) { free(s->storage); }
+void ias15_free(ias15 *s) {
+    free(s->storage);
+    free(s->flattened);
+}
 
 static double *segment_values(const ias15 *s, int32_t slot) {
     return s->history + (size_t)slot * SEGMENT_VALUES * 3 * (size_t)s->capacity;
@@ -87,6 +94,7 @@ void ias15_copy(ias15 *target, const ias15 *source) {
     double *const sources[] = {source->x, source->x_low, source->v, source->v_low, source->a};
 
     target->count = source->count;
+    target->flattened_count = source->flattened_count;
     target->minimum_step = source->minimum_step;
     target->force = source->force;
     target->force_context = source->force_context;
@@ -101,6 +109,8 @@ void ias15_copy(ias15 *target, const ias15 *source) {
         return;
     }
     memcpy(target->mass, source->mass, n * sizeof(double));
+    memcpy(target->flattened, source->flattened,
+           (size_t)source->flattened_count * sizeof(flattened_body));
     memcpy(target->strength, source->strength, n * sizeof(double));
     for (size_t i = 0; i < sizeof targets / sizeof *targets; ++i) {
         memcpy(targets[i], sources[i], 3 * n * sizeof(double));
@@ -159,9 +169,84 @@ static void attract(int32_t n, const double *restrict mass, const double *restri
     }
 }
 
+flattened_body describe_flattening(const geo_shape *shape, double mass, int32_t index) {
+    const double r2 = shape->radius * shape->radius;
+    const double gm = GEO_G * mass;
+    return (flattened_body){index,
+                            gm * shape->j2 * r2,
+                            gm * shape->j4 * r2 * r2,
+                            {shape->pole[0], shape->pole[1], shape->pole[2]}};
+}
+
+/*
+ * The field of a body with symmetry around its pole is a series of Legendre polynomials P:
+ *
+ *   U = -G M / r * (1 - J2 (R / r)^2 P2(s) - J4 (R / r)^4 P4(s))
+ *
+ * where s is the sine of the latitude. Only the part added by J2 and J4 is calculated here.
+ */
+double flattening_potential(const flattened_body *body, double dx, double dy, double dz) {
+    const double r2 = dx * dx + dy * dy + dz * dz;
+    const double r = sqrt(r2);
+    const double s = (body->pole[0] * dx + body->pole[1] * dy + body->pole[2] * dz) / r;
+    const double s2 = s * s;
+    const double p2 = 0.5 * (3.0 * s2 - 1.0);
+    const double p4 = 0.125 * ((35.0 * s2 - 30.0) * s2 + 3.0);
+    return (body->second * p2 + body->fourth * p4 / r2) / (r2 * r);
+}
+
+/*
+ * Adds what the flattening changes in the attraction between a body and all the others: the
+ * gradient of the potential above. The reaction acts on the flattened body, so the total momentum
+ * does not change.
+ */
+static void attract_flattened(const flattened_body *body, int32_t n, const double *restrict mass,
+                              const double *restrict position, double *restrict pull,
+                              double *restrict acceleration) {
+    const double *restrict x = position;
+    const double *restrict y = position + n;
+    const double *restrict z = position + 2 * n;
+    const int32_t i = body->index;
+    const double px = body->pole[0];
+    const double py = body->pole[1];
+    const double pz = body->pole[2];
+    /* Without branches or sums, so that the compiler can use vectors. */
+    for (int32_t j = 0; j < n; ++j) {
+        const double dx = x[j] - x[i];
+        const double dy = y[j] - y[i];
+        const double dz = z[j] - z[i];
+        const double inverse2 = 1.0 / (dx * dx + dy * dy + dz * dz);
+        const double inverse = sqrt(inverse2);
+        const double s = (px * dx + py * dy + pz * dz) * inverse;
+        const double s2 = s * s;
+        const double second = body->second * inverse2 * inverse2;
+        const double fourth = body->fourth * inverse2 * inverse2 * inverse2;
+        /* Derivatives of P2 and P4 along the pole, and of P3 and P5 away from the body. */
+        const double along = (second * 3.0 + fourth * (17.5 * s2 - 7.5)) * s;
+        const double away =
+            (second * (7.5 * s2 - 1.5) + fourth * ((39.375 * s2 - 26.25) * s2 + 1.875)) * inverse;
+        pull[j] = away * dx - along * px;
+        pull[n + j] = away * dy - along * py;
+        pull[2 * n + j] = away * dz - along * pz;
+    }
+    for (int32_t c = 0; c < 3; ++c) {
+        double *restrict axis = pull + c * n;
+        double reaction = 0.0;
+        axis[i] = 0.0; /* the distance from the body to itself is zero */
+        for (int32_t j = 0; j < n; ++j) {
+            acceleration[c * n + j] += axis[j];
+            reaction += mass[j] * axis[j];
+        }
+        acceleration[c * n + i] -= reaction / mass[i];
+    }
+}
+
 /* Acceleration at a moment inside a step. */
 static void accelerate(const ias15 *s, double time, const double *x, const double *v, double *a) {
     attract(s->count, s->mass, x, a);
+    for (int32_t k = 0; k < s->flattened_count; ++k) {
+        attract_flattened(&s->flattened[k], s->count, s->mass, x, s->pull, a);
+    }
     if (s->force) {
         s->force(s->force_context, time, s->count, s->mass, x, v, a);
     }
@@ -458,8 +543,10 @@ geo_status ias15_step(ias15 *s) {
     return GEO_OK;
 }
 
-void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT]) {
+void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_FIELD_COUNT],
+                 const geo_shape *shapes) {
     s->count = count;
+    s->flattened_count = 0;
     s->time = (split_time){time, 0.0};
     s->segment_count = 0;
     s->last_step = 0.0;
@@ -473,6 +560,11 @@ void ias15_start(ias15 *s, double time, int32_t count, double *const fields[GEO_
         memcpy(s->v + c * count, fields[GEO_VX + c], bytes);
     }
     memcpy(s->mass, fields[GEO_MASS], bytes);
+    for (int32_t i = 0; i < count; ++i) {
+        if (shapes[i].radius > 0.0 && s->mass[i] > 0.0) {
+            s->flattened[s->flattened_count++] = describe_flattening(&shapes[i], s->mass[i], i);
+        }
+    }
     memset(s->x_low, 0, 3 * bytes);
     memset(s->v_low, 0, 3 * bytes);
     memset(s->trial_v, 0, 3 * bytes);

@@ -48,7 +48,7 @@ else()
       test_${name} PRIVATE REFERENCE_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference")
   endfunction()
 
-  foreach(test orbit simulation ias15 leapfrog solar_system)
+  foreach(test orbit simulation ias15 leapfrog shape solar_system)
     add_core_test(${test})
     add_test(NAME ${test} COMMAND test_${test})
   endforeach()

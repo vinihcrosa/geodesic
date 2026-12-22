@@ -4,7 +4,7 @@
 
 static void test_imported_state(void) {
     solar_system system;
-    load_solar_system(&system);
+    load_solar_system(&system, true);
     CHECK(system.count == 29);
     for (int32_t i = 1; i < system.count; ++i) {
         CHECK(system.parents[i] > 0);
@@ -35,7 +35,7 @@ static void test_imported_state(void) {
  */
 static void test_known_positions(void) {
     solar_system system;
-    load_solar_system(&system);
+    load_solar_system(&system, true);
     const int32_t earth = find_body(&system, "earth");
     double p[3];
 
