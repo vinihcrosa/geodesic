@@ -234,7 +234,13 @@ export class Roster {
   }
 
   /** The bodies that attract others and that nobody added receive a place in the list. */
-  private findFormed({ count, ids, center, mass, radius }: BodyList['massive']): readonly [number, Member][] {
+  private findFormed({
+    count,
+    ids,
+    center,
+    mass,
+    radius,
+  }: BodyList['massive']): readonly [number, Member][] {
     const found: [number, Member][] = [];
     const taken = new Set(
       [...this.registry].flatMap(([id, m]) => (this.indexOf(id) < 0 ? [] : m.slot)),
