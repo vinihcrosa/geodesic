@@ -19,9 +19,15 @@ export class Labels {
 
   /**
    * Writes a text to the right of a point, unless another one is already there. The most important
-   * texts must therefore come first.
+   * texts must therefore come first. Returns whether the text was written.
    */
-  add(text: string, x: number, y: number, kind: 'body' | 'selected' | 'grid', opacity = 1): void {
+  add(
+    text: string,
+    x: number,
+    y: number,
+    kind: 'body' | 'selected' | 'grid',
+    opacity = 1,
+  ): boolean {
     const left = x;
     const top = y - 9;
     const right = left + 7 * text.length + 8;
@@ -31,7 +37,7 @@ export class Labels {
       right < 0 ||
       bottom < 0
     ) {
-      return;
+      return false;
     }
     this.occupied.push([left, top, right, bottom, text]);
     let element = this.elements[this.count];
@@ -46,6 +52,7 @@ export class Labels {
     if (element.kind !== kind) element.node.className = element.kind = kind;
     element.node.style.opacity = opacity.toFixed(2);
     element.node.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+    return true;
   }
 
   finish(): void {

@@ -12,7 +12,20 @@ The three rules are in `web/src/render/stage.ts` and `engine.ts`. On WebGL 2, re
 
 `npm run check:scales` opens the scene `scales` in Chrome on both graphics interfaces. It has bodies from 50 to 16 million km and a surface 100 km from the camera. The image at 30 AU from the Sun is the same as at the center, pixel by pixel, also in movement. Bodies whose distances differ by 0.005% keep their order.
 
-The visual scale belongs to the renderer. In cinematic mode it enlarges bodies and spreads moons on screen without changing masses or orbits. The visible radius is sent to the core as the collision radius. Changing mode restarts the scene.
+## Cinematic and real scale
+
+The visual scale belongs to the renderer, in `web/src/universe/scale.ts`. Masses, orbits and time never change: a test runs both modes and compares every bit of the positions and velocities.
+
+| | Cinematic | Real |
+|---|---|---|
+| Planets | 0.018 AU × (radius / radius of the Earth)^0.67: the Earth is 422 times larger, and Jupiter 192 | Published radius |
+| Sun | 24 times larger | Published radius |
+| Moons | Radius of the planet × (real ratio)^0.85 | Published radius |
+| Distance from a moon to its planet, in radii of the planet | The same up to 3, then 3 × (distance / 3)^0.4 | Real |
+
+The exponents keep the order of the sizes and make small bodies visible. The rings of Saturn end at 2.3 radii, inside the part that is not compressed. A moon keeps its direction from the planet, so it passes in front of the planet at the right moment, but for longer. The compression also changes the visible shape of eccentric orbits a little.
+
+The visible radius is sent to the core as the collision radius, so changing mode restarts the scene. A moon stays at its real position in the core, inside the enlarged radius of its planet: collisions between a planet and its own moons need the real radius of the planet, or the visible distance.
 
 ## Image
 

@@ -1,6 +1,7 @@
 import type { WebGPURenderer } from 'three/webgpu';
 import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
+import type { ScaleMode } from '../universe/scale';
 import type { RunOptions } from './options';
 
 export interface SceneContext {
@@ -28,6 +29,12 @@ export interface SceneToggle {
   set(on: boolean): void;
 }
 
+/** Choice between enlarged and real sizes. */
+export interface ScaleControl {
+  readonly mode: ScaleMode;
+  set(mode: ScaleMode): Promise<void>;
+}
+
 /** A running scene. The engine calls it once per frame. */
 export interface SceneInstance {
   readonly bodyCount: number;
@@ -36,6 +43,8 @@ export interface SceneInstance {
   readonly clock?: SimulationClock;
   /** Present in scenes that show the data of their bodies. */
   readonly inspector?: Inspector;
+  /** Present in scenes that can enlarge their bodies. */
+  readonly scale?: ScaleControl;
   /** Page element placed over the image, for example for labels. */
   readonly overlay?: HTMLElement;
   resize(width: number, height: number): void;

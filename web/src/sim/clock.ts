@@ -40,7 +40,7 @@ export interface ClockState {
 export class SimulationClock {
   /** Simulated and real time since the start, without pauses. For reports. */
   readonly total = { days: 0, wantedDays: 0 };
-  private readonly client: SimulationClient;
+  private client: SimulationClient;
   /** Julian day of the start of the simulation. */
   private readonly epoch: number;
   /**
@@ -54,6 +54,13 @@ export class SimulationClock {
   constructor(client: SimulationClient, epoch: number) {
     this.client = client;
     this.epoch = epoch;
+  }
+
+  /** Continues with another simulation, which starts from its own beginning. */
+  attach(client: SimulationClient): void {
+    this.client = client;
+    this.end = this.paused ? -Infinity : Infinity;
+    this.forgetMeasurement();
   }
 
   get state(): ClockState {

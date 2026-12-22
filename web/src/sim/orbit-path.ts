@@ -55,21 +55,35 @@ export function describeGroup(
 
 const point = new Float64Array(3);
 
+const turns: number[] = [];
+
 /**
  * Visits the points of an orbit, relative to the parent, from the opposite side of the body and
- * around to the same place. They are closer together near the body, so that the line meets it.
- * `turn` goes from minus half a turn to half a turn, in radians, with the body at zero.
+ * around to the same place. They are closer together near the body, so that the line meets it, and
+ * near `eye`, the place of the camera, where straight segments would be noticed. `turn` goes from
+ * minus half a turn to half a turn, in radians, with the body at zero.
  */
 export function traceOrbit(
   { position, velocity, mu, shown }: OrbitState,
   segments: number,
   visit: (x: number, y: number, z: number, turn: number) => void,
+  eye: Triple | null = null,
 ): void {
   const ellipse = findEllipse(position, velocity, mu);
   if (!ellipse) return;
   const anomaly = findAnomaly(ellipse, shown);
+  const near = eye ? findAnomaly(ellipse, eye) - anomaly : 0;
+  turns.length = 0;
   for (let i = -segments; i <= segments; i += 1) {
     const turn = Math.PI * Math.sign(i) * Math.abs(i / segments) ** 2.2;
+    turns.push(turn);
+    if (eye && i > -segments) {
+      const other = near + turn;
+      turns.push(other - 2 * Math.PI * Math.round(other / (2 * Math.PI)));
+    }
+  }
+  if (eye) turns.sort((a, b) => a - b);
+  for (const turn of turns) {
     pointOnEllipse(ellipse, anomaly + turn, point);
     visit(point[0] ?? 0, point[1] ?? 0, point[2] ?? 0, turn);
   }

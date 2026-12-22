@@ -14,10 +14,11 @@ import { World } from '../universe/world';
 
 const DEGREE = Math.PI / 180;
 const HOUR = 1 / 24;
-const ORBIT_SEGMENTS = 96;
+/** Segments on each side of a body along its orbit, and as many around the closest point. */
+const ORBIT_SEGMENTS = 64;
 const STAR_BRIGHTNESS = 30;
 /** Smallest radius of a body on the page, in pixels. */
-const SMALLEST_RADIUS = 1.6;
+const SMALLEST_RADIUS = 2;
 /** An orbit appears when its radius on the page is between these values, in pixels. */
 const HIDDEN_ORBIT = 14;
 const VISIBLE_ORBIT = 40;
@@ -50,6 +51,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       ? previous
       : await World.start({
           speed: numberParameter(parameters, 'speed', HOUR, 1e-6, 1e5),
+          mode: parameters.get('mode') === 'real' ? 'real' : 'cinematic',
           onProblem: showProblem,
         });
   const { bodies, navigator, places, radii } = world;
@@ -71,7 +73,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     return galaxy.mul(0.3).add(stars(sky, galaxy.g).mul(0.5));
   })();
   const spheres = new Spheres(bodies.length, sun);
-  const orbits = new Ribbons(bodies.length * 2 * ORBIT_SEGMENTS, 1, screen);
+  const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
   stage.scene.add(spheres.mesh, orbits.mesh);
   await stage.prepare();
 
@@ -211,20 +213,30 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const opacity = 0.4 * mark.visibility * (1 - smooth(40, 200, mark.size));
       if (opacity === 0) return;
       let last: readonly [number, number, number, number] | null = null;
-      traceOrbit(describeGroup(state, parents, places, i), ORBIT_SEGMENTS, (dx, dy, dz, turn) => {
-        // Brighter behind the body, which shows the direction of the motion.
-        const trail = turn > 0 ? 0.25 : 0.25 + 0.75 * (1 + turn / Math.PI) ** 2;
-        const next = [x + dx, y + dy, z + dz, opacity * trail] as const;
-        if (last) orbits.add(...last, ...next, color);
-        last = next;
-      });
+      const orbit = describeGroup(state, parents, world.positions, i);
+      traceOrbit(
+        orbit,
+        ORBIT_SEGMENTS,
+        (rx, ry, rz, turn) => {
+          const factor = world.scale.spread(i, Math.hypot(rx, ry, rz));
+          const [dx, dy, dz] = [rx * factor, ry * factor, rz * factor];
+          // Brighter behind the body, which shows the direction of the motion.
+          const trail = turn > 0 ? 0.25 : 0.25 + 0.75 * (1 + turn / Math.PI) ** 2;
+          const next = [x + dx, y + dy, z + dz, opacity * trail] as const;
+          if (last) orbits.add(...last, ...next, color);
+          last = next;
+        },
+        [-x, -y, -z],
+      );
     });
     orbits.finish();
   };
 
-  const byMass = bodies
-    .map((_, i) => i)
-    .sort((a, b) => (bodies[b]?.mass ?? 0) - (bodies[a]?.mass ?? 0));
+  /** Order of importance of the names: planets, from the largest one, and then moons. */
+  const byImportance = bodies
+    .map(({ kind, mass }, i) => ({ i, value: mass + (kind === 'moon' ? 0 : 1) }))
+    .sort((a, b) => b.value - a.value)
+    .map(({ i }) => i);
   const drawLabels = () => {
     labels.begin();
     const { focus } = navigator;
@@ -232,16 +244,21 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const mark = marks[i];
       if (!mark?.inFront || (i !== focus && mark.visibility < 0.5)) return;
       const opacity = i === focus ? 1 : mark.visibility * 0.8;
-      labels.add(
-        bodies[i]?.name ?? '',
-        mark.x + mark.size + 8,
-        mark.y,
-        i === focus ? 'selected' : 'body',
-        opacity,
-      );
+      const text = bodies[i]?.name ?? '';
+      const kind = i === focus ? 'selected' : 'body';
+      const { x, y, size } = mark;
+      const width = 7 * text.length + 8;
+      // To the right, or to another side when there is already a name.
+      const sides = [
+        [x + size + 8, y],
+        [x - size - width, y],
+        [x - width / 2, y + size + 14],
+        [x - width / 2, y - size - 14],
+      ] as const;
+      for (const [left, middle] of sides) if (labels.add(text, left, middle, kind, opacity)) return;
     };
     add(focus);
-    for (const i of byMass) if (i !== focus) add(i);
+    for (const i of byImportance) if (i !== focus) add(i);
     labels.finish();
   };
 
@@ -263,10 +280,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     }
   };
 
+  let started = previous !== null;
   if (previous === null) {
     // The first view can be written in the page address, with the distance in radii of the body.
     const start = bodies.findIndex(({ id }) => id === parameters.get('focus'));
     if (start >= 0) {
+      started = true;
       navigator.jump(
         start,
         world.viewOf(
@@ -294,9 +313,19 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     bodyCount: bodies.length,
     clock: world.clock,
     overlay: layer,
+    scale: {
+      get mode() {
+        return world.scale.mode;
+      },
+      set: (mode) => world.setMode(mode),
+    },
     resize(width, height) {
       stage.resize(width, height);
       input.pixelAngle = stage.pixelAngle;
+      const high = Math.tan((stage.eye.fov * DEGREE) / 2);
+      world.spread = [(high * width) / height, high];
+      if (!started) navigator.jump(0, world.overview());
+      started = true;
     },
     render(frame) {
       input.update(frame.delta);

@@ -3,6 +3,7 @@
 //   - the journey from Neptune to the Earth has no jump, no tremor and no slow frame;
 //   - the Earth stays in the same place of the screen at any speed of the simulation;
 //   - the mouse, the trackpad and the keyboard interrupt a journey at any moment;
+//   - every planet is in the first view, in both scales;
 //   - the camera does not enter a planet, and obeys the preference for less movement.
 //
 //   npm run check:camera [-- --images=<directory>]
@@ -201,9 +202,40 @@ async function checkSurface() {
   }
 }
 
+/** The first view shows the eight planets, and changing the scale starts the simulation again. */
+async function checkModes() {
+  const { browser, page } = await open('speed=30');
+  const planets = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
+  const missing = () =>
+    page.evaluate(
+      (names) =>
+        names.filter((name) => {
+          const label = [...document.querySelectorAll('.labels span')].find(
+            (node) => node.textContent === name && node.style.opacity !== '0',
+          );
+          const box = label?.getBoundingClientRect();
+          return !box || box.left < 0 || box.top < 0 || box.right > innerWidth;
+        }),
+      planets,
+    );
+  try {
+    const first = await missing();
+    expect('every planet is in the first view', first.length === 0, first.join(', '));
+    await page.waitForTimeout(1500);
+    await page.getByRole('radio', { name: 'Real' }).click();
+    await page.waitForTimeout(700);
+    const date = await page.locator('.date strong').textContent();
+    expect('changing the scale restarts the simulation', /^\d+ Jan 2026$/.test(date), date);
+    const second = await missing();
+    expect('and also in the real scale', second.length === 0, second.join(', '));
+  } finally {
+    await browser.close();
+  }
+}
+
 try {
   await checkJourney(); // Alone, because it measures the time of each frame.
-  await Promise.all([checkSpeeds(), checkInterruption(), checkSurface()]);
+  await Promise.all([checkSpeeds(), checkInterruption(), checkSurface(), checkModes()]);
 } finally {
   await server.close();
 }
