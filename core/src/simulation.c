@@ -107,6 +107,8 @@ static void mark_edited(geo_simulation *s, geo_kind kind) {
     ++s->revision;
 }
 
+static int32_t larger(int32_t a, int32_t b) { return a > b ? a : b; }
+
 /* Makes room in every part for this many bodies of a kind. */
 static bool reserve(geo_simulation *s, geo_kind kind, int32_t bodies) {
     if (!reserve_bodies(&s->sets[kind], bodies)) {
@@ -166,9 +168,11 @@ geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
         /* In case there is no memory and the target has to start again from its fields. */
         target->sets[k].edited = true;
     }
-    if (!reserve_slots(target, source->next_id) ||
-        !reserve(target, GEO_SMALL, source->sets[GEO_SMALL].count) ||
-        !reserve(target, GEO_MASSIVE, source->sets[GEO_MASSIVE].count)) {
+    /* After a removal, an integrator still has the previous bodies until the next step. */
+    const int32_t small = larger(source->sets[GEO_SMALL].count, source->small.count);
+    const int32_t massive = larger(source->sets[GEO_MASSIVE].count, source->massive.count);
+    if (!reserve_slots(target, source->next_id) || !reserve(target, GEO_SMALL, small) ||
+        !reserve(target, GEO_MASSIVE, massive)) {
         return GEO_ERROR_OUT_OF_MEMORY;
     }
     target->time = source->time;
@@ -314,15 +318,8 @@ geo_status geo_get(geo_simulation *s, int32_t id, geo_body *body) {
     return GEO_OK;
 }
 
-geo_status geo_remove(geo_simulation *s, int32_t id) {
-    if (!s) {
-        return GEO_ERROR_INVALID_ARGUMENT;
-    }
-    geo_kind kind;
-    int32_t index;
-    if (!locate_body(s, id, &kind, &index)) {
-        return GEO_ERROR_NOT_FOUND;
-    }
+/* Takes a body out of its arrays, where the last one fills its place. */
+static void take_out(geo_simulation *s, int32_t id, geo_kind kind, int32_t index) {
     update_all_fields(s);
     mark_edited(s, kind);
     body_set *set = &s->sets[kind];
@@ -340,34 +337,71 @@ geo_status geo_remove(geo_simulation *s, int32_t id) {
     }
     s->slots[id] = REMOVED;
     set->count = last;
+}
+
+/* The moons and fragments of a body that disappeared are free. */
+static void release_family(geo_simulation *s, int32_t id) {
+    for (int32_t k = 0; k < GEO_KIND_COUNT; ++k) {
+        for (int32_t i = 0; i < s->sets[k].count; ++i) {
+            if (s->sets[k].traits[i].center == id) {
+                s->sets[k].traits[i].center = 0;
+            }
+        }
+    }
+}
+
+geo_status geo_remove(geo_simulation *s, int32_t id) {
+    if (!s) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_kind kind;
+    int32_t index;
+    if (!locate_body(s, id, &kind, &index)) {
+        return GEO_ERROR_NOT_FOUND;
+    }
+    take_out(s, id, kind, index);
+    release_family(s, id);
     return GEO_OK;
 }
 
-bool make_massive(geo_simulation *s, int32_t id) {
-    geo_kind kind;
+geo_status geo_set_kind(geo_simulation *s, int32_t id, geo_kind kind) {
+    if (!s || !is_kind(kind)) {
+        return GEO_ERROR_INVALID_ARGUMENT;
+    }
+    geo_kind old;
     int32_t index;
-    body_set *small = &s->sets[GEO_SMALL];
-    body_set *massive = &s->sets[GEO_MASSIVE];
-    if (!locate_body(s, id, &kind, &index) || kind == GEO_MASSIVE ||
-        massive->count == GEO_MAX_MASSIVE) {
-        return false;
+    if (!locate_body(s, id, &old, &index)) {
+        return GEO_ERROR_NOT_FOUND;
+    }
+    if (old == kind) {
+        return GEO_OK;
+    }
+    const body_set *from = &s->sets[old];
+    body_set *to = &s->sets[kind];
+    if (to->count == MAX_COUNT[kind]) {
+        return GEO_ERROR_TOO_MANY_BODIES;
     }
     update_all_fields(s);
-    const geo_body body = read_body(small, index);
-    if (is_occupied(massive, &body, -1) || !reserve(s, GEO_MASSIVE, massive->count + 1)) {
-        return false;
+    const geo_body body = read_body(from, index);
+    if (kind == GEO_MASSIVE && is_occupied(to, &body, -1)) {
+        return GEO_ERROR_INVALID_ARGUMENT;
     }
-    const int32_t place = massive->count;
-    massive->traits[place] = small->traits[index];
-    massive->matter[place] = small->matter[index];
-    write_body(massive, place, &body);
-    s->shapes[place] = (geo_shape){0};
-    (void)geo_remove(s, id);
-    massive->ids[place] = id;
-    ++massive->count;
-    s->slots[id] = 2 * place + (int32_t)GEO_MASSIVE;
-    mark_edited(s, GEO_MASSIVE);
-    return true;
+    if (!reserve(s, kind, to->count + 1)) {
+        return GEO_ERROR_OUT_OF_MEMORY;
+    }
+    const int32_t place = to->count;
+    to->traits[place] = from->traits[index];
+    to->matter[place] = from->matter[index];
+    write_body(to, place, &body);
+    if (kind == GEO_MASSIVE) {
+        s->shapes[place] = (geo_shape){0};
+    }
+    take_out(s, id, old, index);
+    to->ids[place] = id;
+    ++to->count;
+    s->slots[id] = 2 * place + (int32_t)kind;
+    mark_edited(s, kind);
+    return GEO_OK;
 }
 
 geo_status geo_set_shape(geo_simulation *s, int32_t id, const geo_shape *shape) {

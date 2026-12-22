@@ -11,6 +11,7 @@ import {
 import type { ScaleMode } from '../universe/scale';
 import { BODY_NOTES } from './body-notes';
 import { formatDistance, formatDuration, formatLightTime, formatMass, formatSpeed } from './format';
+import { EARTH } from './units';
 
 /** Time between updates of the numbers, in milliseconds. */
 const REFRESH = 250;
@@ -36,8 +37,10 @@ const round = (value: number, digits: number) =>
   value.toLocaleString('en', { maximumSignificantDigits: digits });
 
 function describeKind(body: KnownBody, bodies: readonly KnownBody[]): string {
+  if (body.added) return `${KINDS[body.kind]}, added by you`;
   if (body.kind === 'moon') {
-    return `Moon of ${bodies.find(({ id }) => id === body.parent)?.name ?? ''}`;
+    const planet = bodies.find(({ id }) => id === body.parent);
+    return planet ? `Moon of ${planet.name}` : 'Moon without a planet';
   }
   if (body.kind === 'asteroid') {
     if (!body.id.startsWith('asteroid-')) return `Asteroid ${body.number ?? ''}, near the Earth`;
@@ -65,11 +68,15 @@ export function DetailsPanel({
   focus,
   mode,
   onTour,
+  onEdit,
+  onRemove,
 }: {
   explorer: Explorer;
   focus: number;
   mode: ScaleMode;
   onTour: () => void;
+  onEdit: () => void;
+  onRemove: () => void;
 }) {
   const { bodies } = explorer;
   const body = bodies[focus];
@@ -92,16 +99,35 @@ export function DetailsPanel({
       ) : (
         <>
           <h1>The solar system</h1>
-          <p>
-            The Sun, eight planets, Pluto and {bodies.filter(({ kind }) => kind === 'moon').length}{' '}
-            moons attract each other, from their real positions on 1 January 2026.
-            {explorer.asteroidCount > 0 &&
-              ` ${explorer.asteroidCount.toLocaleString('en')} asteroids move between Mars and Jupiter.`}
-          </p>
+          {explorer.altered ? (
+            <p>
+              No longer the one of 1 January 2026.{' '}
+              {bodies.filter(({ id }) => id !== '').length.toLocaleString('en')} worlds
+              {explorer.asteroidCount > 0 && ' and the asteroid belt'} now move with your changes.
+            </p>
+          ) : (
+            <p>
+              The Sun, eight planets, Pluto and{' '}
+              {bodies.filter(({ kind }) => kind === 'moon').length} moons attract each other, from
+              their real positions on 1 January 2026.
+              {explorer.asteroidCount > 0 &&
+                ` ${explorer.asteroidCount.toLocaleString('en')} asteroids move between Mars and Jupiter.`}
+            </p>
+          )}
           <p className="muted">
             Choose a world in the list or click on it. Drag to look around and scroll to approach.
           </p>
         </>
+      )}
+      {body && explorer.workshop.canEdit(focus) && (
+        <p className="actions pair">
+          <button type="button" className="primary" title="Edit (E)" onClick={onEdit}>
+            Edit
+          </button>
+          <button type="button" className="primary" title="Remove (Delete)" onClick={onRemove}>
+            Remove
+          </button>
+        </p>
       )}
     </aside>
   );
@@ -282,7 +308,7 @@ function BodyDetails({
   mode: ScaleMode;
 }) {
   const motion = useMotion(explorer, index);
-  const earth = explorer.bodies.find(({ id }) => id === 'earth') ?? body;
+  const center = explorer.bodies[explorer.heart];
   const radius = body.radius * KILOMETERS_PER_AU;
   const mass = formatMass(body.mass);
   const day = (2 * Math.PI) / Math.abs(body.rotation.speed);
@@ -293,36 +319,41 @@ function BodyDetails({
     <>
       <p className="kind">{describeKind(body, explorer.bodies)}</p>
       <h1>{body.name}</h1>
-      <p>{BODY_NOTES[body.id]}</p>
+      {BODY_NOTES[body.id] && <p>{BODY_NOTES[body.id]}</p>}
       <dl>
         <Row
           label="Radius"
           value={`${round(radius, radius < 1000 ? 3 : 5)} km`}
-          extra={!isEarth && `${round(body.radius / earth.radius, 3)} × Earth`}
+          extra={!isEarth && `${round(body.radius / EARTH.radius, 3)} × Earth`}
         />
         <Row label="Mass" value={mass.kilograms} extra={!isEarth && mass.earths} />
-        <Row label="Surface gravity" value={`${round(surfaceGravity(body, earth), 3)} g`} />
+        <Row label="Surface gravity" value={`${round(surfaceGravity(body, EARTH), 3)} g`} />
         <Row
           label="One turn"
           value={formatDuration(day)}
           extra={body.rotation.speed < 0 && 'backwards'}
         />
-        {motion && <Row label="One orbit" value={formatDuration(motion.period)} />}
+        {motion && (
+          <Row
+            label="One orbit"
+            value={motion.period === Infinity ? 'It escapes' : formatDuration(motion.period)}
+          />
+        )}
       </dl>
       {motion && (
         <dl>
-          {body.kind === 'moon' && (
-            <Row label={`From ${parent?.name ?? ''}`} value={formatDistance(motion.distance)} />
+          {body.kind === 'moon' && parent && (
+            <Row label={`From ${parent.name}`} value={formatDistance(motion.distance)} />
           )}
           <Row
-            label="From the Sun"
+            label={`From ${center?.id === 'sun' ? 'the Sun' : (center?.name ?? '')}`}
             value={formatDistance(motion.fromSun)}
             extra={formatLightTime(motion.fromSun)}
           />
           <Row
             label="Orbital speed"
             value={formatSpeed(motion.speed)}
-            extra={body.kind === 'moon' && `around ${parent?.name ?? ''}`}
+            extra={body.kind === 'moon' && parent && `around ${parent.name}`}
           />
         </dl>
       )}

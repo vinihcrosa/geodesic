@@ -67,6 +67,8 @@ What nobody has measured is estimated. Each value carries a mark with its origin
 
 Ignoring gravity between small bodies keeps the cost proportional to *massive × small*. Their total mass is too low to visibly change the motion in the planned scenes. A small body that grows above a scene-defined mass becomes a massive body.
 
+In the solar system of the page the limit is 1e-9 solar masses, about two times the mass of Ceres. The user can cross it in both directions: `geo_set_kind` changes the kind of a body and keeps its identifier. A body that the user adds or changes is always a sphere: the measured shape of a planet is only kept while its mass and radius stay within 1%.
+
 ## Flattened planets
 
 A planet that rotates is wider at its equator, and attracts a little more there. For Io, this adds 0.06% to the attraction of Jupiter, enough to move it 8 degrees along its orbit in one month.

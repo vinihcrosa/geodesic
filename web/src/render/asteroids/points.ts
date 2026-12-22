@@ -19,6 +19,7 @@ import {
   exp,
   positionGeometry,
   smoothstep,
+  step,
   uniform,
   varying,
   vec4,
@@ -66,6 +67,8 @@ export class AsteroidPoints {
   /** 1 when the meshes are ready to take the place of large points. */
   readonly handover = uniform(0);
   private readonly buffer: InstancedBufferAttribute;
+  /** Albedo of each asteroid. */
+  private readonly tints: InstancedBufferAttribute;
 
   /** `colors` has the albedo of each asteroid. */
   constructor({ capacity, star, starColor, screen }: PointOptions, colors: Float32Array) {
@@ -77,7 +80,8 @@ export class AsteroidPoints {
     this.buffer = new InstancedBufferAttribute(this.places, 4);
     this.buffer.setUsage(DynamicDrawUsage);
     geometry.setAttribute('place', this.buffer);
-    geometry.setAttribute('tint', new InstancedBufferAttribute(colors, 3));
+    this.tints = new InstancedBufferAttribute(colors, 3);
+    geometry.setAttribute('tint', this.tints);
     geometry.instanceCount = capacity;
 
     const material = new MeshBasicNodeMaterial();
@@ -96,7 +100,8 @@ export class AsteroidPoints {
       .mul(0.5)
       .add(1 / SHARPNESS)
       .toVar();
-    const reach = width.sqrt().mul(2.4).toVar();
+    // An asteroid without radius does not exist.
+    const reach = width.sqrt().mul(2.4).mul(step(1e-20, place.w)).toVar();
     material.vertexNode = Fn(() => {
       const clip = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(place.xyz, 1))).toVar();
       const offset = positionGeometry.xy.mul(reach).mul(2).div(screen.size).mul(clip.w);
@@ -124,6 +129,12 @@ export class AsteroidPoints {
     material.colorNode = color.mul(exp(dot(from, from).negate()));
     this.mesh = new Mesh(geometry, material);
     this.mesh.frustumCulled = false;
+  }
+
+  /** Changes the albedo of an asteroid. */
+  setColor(index: number, color: readonly [number, number, number]): void {
+    this.tints.setXYZ(index, ...color);
+    this.tints.needsUpdate = true;
   }
 
   finish(): void {

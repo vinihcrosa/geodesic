@@ -25,6 +25,8 @@ export class TextureStore {
   private readonly quality: TextureQuality;
   private readonly loader = new KTX2Loader();
   private readonly loaded = new Map<string, Promise<Texture>>();
+  /** How many times each texture was requested and not released. */
+  private readonly uses = new Map<string, number>();
   private readonly waiting: { name: string; resolve: () => void }[] = [];
   /** Decoded textures that the graphics card does not have yet. */
   private readonly ready: { texture: Texture; resolve: (texture: Texture) => void }[] = [];
@@ -39,11 +41,16 @@ export class TextureStore {
 
   /** A texture by its path, without the end `.ktx2`. `urgent` ones come before the others. */
   load(name: string, urgent = false): Promise<Texture> {
+    this.uses.set(name, (this.uses.get(name) ?? 0) + 1);
     let texture = this.loaded.get(name);
     if (!texture) {
       texture = this.start(name, urgent);
       this.loaded.set(name, texture);
-      texture.catch(() => this.loaded.delete(name)); // It can be requested again.
+      texture.catch(() => {
+        // It can be requested again.
+        this.loaded.delete(name);
+        this.uses.delete(name);
+      });
     }
     return texture;
   }
@@ -66,8 +73,12 @@ export class TextureStore {
     next.resolve(next.texture);
   }
 
-  /** Releases a texture that is no longer visible. */
+  /** Releases a texture that is no longer visible, when no other body uses it. */
   release(name: string): void {
+    const left = (this.uses.get(name) ?? 1) - 1;
+    this.uses.set(name, left);
+    if (left > 0 && !this.disposed) return;
+    this.uses.delete(name);
     const texture = this.loaded.get(name);
     this.loaded.delete(name);
     texture?.then((value) => value.dispose()).catch(() => undefined);

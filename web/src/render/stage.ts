@@ -102,6 +102,23 @@ export class Stage {
     await this.image.compileAsync(this.renderer);
   }
 
+  /**
+   * Creates the shaders of objects that join the scene while it runs. The frames continue, and the
+   * objects stay hidden until their owner shows them.
+   */
+  async warm(...objects: readonly Object3D[]): Promise<void> {
+    const others = this.scene.children.filter(
+      (object) => object.visible && !objects.includes(object),
+    );
+    for (const object of others) object.visible = false;
+    for (const object of objects) object.visible = true;
+    // The list of what has to be compiled is complete when this function returns.
+    const done = this.image.compileAsync(this.renderer);
+    for (const object of others) object.visible = true;
+    for (const object of objects) object.visible = false;
+    await done;
+  }
+
   resize(width: number, height: number): void {
     this.width = width;
     this.height = height;

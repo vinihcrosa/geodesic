@@ -54,12 +54,6 @@ struct geo_simulation {
 /* Finds the place of a body from its identifier. */
 bool locate_body(const geo_simulation *s, int32_t id, geo_kind *kind, int32_t *index);
 
-/*
- * Turns a small body into a massive one, with the same identifier. Returns false without any change
- * if there is no room for it.
- */
-bool make_massive(geo_simulation *s, int32_t id);
-
 /* Makes the fields of a kind valid at the current time. */
 void update_fields(geo_simulation *simulation, geo_kind kind);
 

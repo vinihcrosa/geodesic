@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { bodyColor } from '../render/palette';
-import type { KnownBody } from '../sim/systems';
+import { solarSystem, type KnownBody } from '../sim/systems';
 import { BELT, SYSTEM, type AsteroidEntry, type Explorer } from '../universe/explorer';
 import { NOTABLE_ASTEROIDS } from './body-notes';
+import { swatch } from './swatch';
 
 interface Entry {
   readonly index: number;
   readonly body: KnownBody;
 }
 
-function swatch(id: string): string {
-  // The palette is linear, and the page expects the values of the screen.
-  const [r, g, b] = bodyColor(id).map((v) => Math.round(255 * Math.min(v, 1) ** (1 / 2.2)));
-  return `rgb(${r} ${g} ${b})`;
-}
+/** The color of the asteroids of the belt. */
+const ROCK = swatch({ kind: 'asteroid', mass: 0, radius: 0 });
+
+/** The first body after the belt, in the order of the list. */
+const BELT_PLACE = solarSystem.findIndex(({ id }) => id === 'jupiter');
 
 const inBelt = (body: KnownBody | undefined) => body?.id.startsWith('asteroid-') ?? false;
+
+/** Bodies of the user, and the asteroids of the belt that the user changed. */
+const isNew = (body: KnownBody) => body.added === true || inBelt(body);
 
 /** The answer to a search in the asteroid belt, or null while the names are downloaded. */
 function useAsteroids(explorer: Explorer, text: string): readonly AsteroidEntry[] | null {
@@ -66,19 +69,21 @@ export function BodyList({
   focus,
   onVisit,
   onAsteroid,
+  onAdd,
 }: {
   explorer: Explorer;
   /** Index of the chosen body, or `SYSTEM` or `BELT`. */
   focus: number;
   onVisit: (index: number) => void;
   onAsteroid: (entry: AsteroidEntry) => void;
+  onAdd: () => void;
 }) {
   const { bodies } = explorer;
   const [query, setQuery] = useState('');
   const panel = useRef<HTMLElement>(null);
-  // Asteroids of the belt have their own rows, and some places have no body. See World.
+  // The asteroid in the center has its own row in the belt, and some places have no body.
   const all: Entry[] = bodies.flatMap((body, index) =>
-    body.id && !inBelt(body) ? [{ body, index }] : [],
+    body.id && explorer.listed(index) ? [{ body, index }] : [],
   );
   const nameOf = (id: string | null) => bodies.find((body) => body.id === id)?.name ?? '';
 
@@ -101,13 +106,13 @@ export function BodyList({
   const chosen = bodies[focus];
   const open = chosen?.kind === 'moon' ? chosen.parent : (chosen?.id ?? null);
   const shown =
-    found ?? all.filter(({ body }) => body.kind !== 'moon' || (body.parent === open && open));
+    found ?? all.filter(({ body }) => body.kind !== 'moon' || !body.parent || body.parent === open);
 
-  const beltOpen = focus === BELT || inBelt(chosen);
+  const guest = inBelt(chosen) && !explorer.listed(focus);
+  const beltOpen = focus === BELT || guest;
   const notable = useNotable(explorer, beltOpen);
   // An asteroid that is not in the list has a row while it is chosen.
-  const other =
-    inBelt(chosen) && !notable.some(({ number }) => `asteroid-${number}` === chosen?.id);
+  const other = guest && !notable.some(({ number }) => `asteroid-${number}` === chosen?.id);
 
   const visit = (index: number) => {
     onVisit(index);
@@ -168,13 +173,13 @@ export function BodyList({
     </li>
   );
   const bodyRow = ({ body, index }: Entry) => {
-    const moon = body.kind === 'moon';
+    const moon = body.kind === 'moon' && body.parent !== null;
     return row({
       key: body.id,
       name: body.name,
       go: () => visit(index),
       current: index === focus,
-      color: swatch(body.id),
+      color: swatch(body),
       extra: found && moon ? nameOf(body.parent) : undefined,
       nested: moon && !found,
     });
@@ -185,7 +190,7 @@ export function BodyList({
       name: entry.name,
       go: () => visitAsteroid(entry),
       current: chosen?.id === `asteroid-${entry.number}`,
-      color: swatch('asteroid'),
+      color: ROCK,
       extra: found ? `asteroid ${entry.number}` : undefined,
       nested: !found,
     });
@@ -205,10 +210,12 @@ export function BodyList({
         name: chosen.name,
         go: () => visit(focus),
         current: true,
-        color: swatch('asteroid'),
+        color: ROCK,
         nested: true,
       }),
   ];
+  // Between Mars and Jupiter, or before what is left behind them.
+  const beltPlace = shown.find(({ index }) => index >= BELT_PLACE)?.index;
   const foundBelt = found !== null && 'asteroid belt'.split(' ').some((w) => w.startsWith(words));
 
   return (
@@ -252,10 +259,14 @@ export function BodyList({
             go: () => visit(SYSTEM),
             current: focus === SYSTEM,
           })}
-        {shown.map((entry) => [
-          !found && entry.body.id === 'jupiter' && explorer.asteroidCount > 0 && beltRows(),
-          bodyRow(entry),
-        ])}
+        {shown
+          .filter(({ body }) => !isNew(body))
+          .map((entry) => [
+            !found && explorer.asteroidCount > 0 && entry.index === beltPlace && beltRows(),
+            bodyRow(entry),
+          ])}
+        {shown.some(({ body }) => isNew(body)) && !found && <li className="group">Yours</li>}
+        {shown.filter(({ body }) => isNew(body)).map(bodyRow)}
         {foundBelt &&
           explorer.asteroidCount > 0 &&
           row({ key: 'belt', name: 'Asteroid belt', go: () => visit(BELT) })}
@@ -268,6 +279,12 @@ export function BodyList({
           !foundBelt &&
           'No world with that name here.'}
       </p>
+      <button type="button" className="add" title="Add a body (N)" onClick={onAdd}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z" />
+        </svg>
+        Add a body
+      </button>
     </nav>
   );
 }

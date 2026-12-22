@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { build } from './browser.mjs';
 
 const TOGETHER = ['black-hole', 'scales', 'site'];
-const ALONE = ['belt', 'camera', 'simulation', 'quality', 'interface'];
+const ALONE = ['belt', 'camera', 'simulation', 'quality', 'interface', 'editing'];
 
 const chosen = process.argv.slice(2);
 const wanted = (name) => chosen.length === 0 || chosen.includes(name);

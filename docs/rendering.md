@@ -112,6 +112,9 @@ Approximations:
 - **Corona**: light and streamers around the star, calculated from the distance between each line of sight and its center.
 - **Brightness**: 26 times white from far away, where the star is a glare, and about 1 when it covers the page, as an eye that adapts. This keeps the other bodies visible.
 
+- **Hot stars**: over about 8,000 K the surface is smoother, brighter and has no spots, because their heat leaves as light and not in moving gas.
+- **Stars of the user**: the light of a star grows with its mass to the power of 3.5, and its temperature comes from that light and its radius. Each planet and asteroid is drawn with one light, so with several stars it takes the direction of the one that gives more light there, and a mix of their colors. The change from one to another is gradual. Shadows from the other stars are not drawn.
+
 Approximations: the cells are about 30 times larger than the real ones, which would be invisible. A white balance of 10,500 K and stronger colors make the difference between temperatures clear; with the one of the eye, the Sun is white. Spots are invented and do not follow the solar cycle.
 
 ## Asteroids

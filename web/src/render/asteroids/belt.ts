@@ -1,8 +1,7 @@
 import { Group, Frustum, Matrix4, type Camera, type CoordinateSystem } from 'three/webgpu';
 import library from '../../data/asteroid-shapes.json';
-import type { Belt } from '../../sim/belt';
 import { smooth } from '../../smooth';
-import { describeAppearance, type Appearance } from './appearance';
+import type { Appearance } from './appearance';
 import { AsteroidMeshes, type MeshOptions } from './meshes';
 import { AsteroidPoints, MESH_ONLY, POINT_ONLY, type PointOptions } from './points';
 
@@ -33,12 +32,12 @@ export interface BeltView {
 }
 
 /**
- * Every asteroid of the belt. The ones that are smaller than a few pixels are points, and the others
+ * Every asteroid of the belt, and others that appear later. The ones that are smaller than a few pixels are points, and the others
  * are meshes with a level of detail. Nothing is created after the constructor.
  */
 export class BeltScene {
   readonly group = new Group();
-  readonly looks: readonly Appearance[];
+  private readonly looks: (Appearance | null)[];
   /** Distance from the camera to the closest asteroid, in AU, after `update`. */
   nearest = Infinity;
   /** Asteroids drawn as meshes in the last frame. */
@@ -56,14 +55,15 @@ export class BeltScene {
   private readonly turn = new Float64Array(4);
   private readonly color: [number, number, number] = [0, 0, 0];
 
-  constructor(belt: Belt, options: BeltOptions) {
-    const count = (this.count = belt.count);
-    this.looks = Array.from({ length: count }, (_, i) => describeAppearance(belt.data(i), i));
-    this.turns = Float64Array.from(this.looks.flatMap(({ turn }) => turn));
-    this.speeds = Float64Array.from(this.looks, ({ speed }) => speed);
+  /** `looks` has the first asteroids. There is room for `count` of them, see `setLook`. */
+  constructor(looks: readonly Appearance[], count: number, options: BeltOptions) {
+    this.count = count;
+    this.looks = Array.from({ length: count }, () => null);
+    this.turns = new Float64Array(4 * count);
+    this.speeds = new Float64Array(count);
     this.angles = new Float64Array(count);
-    const colors = Float32Array.from(this.looks.flatMap(({ color }) => color));
-    this.points = new AsteroidPoints({ ...options, capacity: count }, colors);
+    this.points = new AsteroidPoints({ ...options, capacity: count }, new Float32Array(3 * count));
+    looks.forEach((look, i) => this.setLook(i, look));
     this.meshes = new AsteroidMeshes({
       ...options,
       name: 'shapes',
@@ -72,6 +72,15 @@ export class BeltScene {
       capacity: count,
     });
     this.group.add(this.points.mesh, this.meshes.group);
+  }
+
+  /** Changes how an asteroid looks. */
+  setLook(index: number, look: Appearance): void {
+    if (this.looks[index] === look) return;
+    this.looks[index] = look;
+    this.turns.set(look.turn, 4 * index);
+    this.speeds[index] = look.speed;
+    this.points.setColor(index, look.color);
   }
 
   /** Reads the planes at the sides of the view. */
@@ -99,6 +108,10 @@ export class BeltScene {
       const y = (positions[3 * i + 1] ?? 0) - cy;
       const z = (positions[3 * i + 2] ?? 0) - cz;
       const radius = radii[i] ?? 0;
+      if (radius === 0) {
+        places[4 * i + 3] = 0;
+        continue;
+      }
       places[4 * i] = x;
       places[4 * i + 1] = y;
       places[4 * i + 2] = z;

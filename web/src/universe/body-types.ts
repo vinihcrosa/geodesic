@@ -1,0 +1,188 @@
+import { GRAVITY } from '../sim/core';
+import type { KnownBody } from '../sim/systems';
+
+const KILOGRAM = 1 / 1.988_41e30;
+const KILOMETER = 1 / 149_597_870.7;
+const EARTH = { mass: 5.9722e24 * KILOGRAM, radius: 6371 * KILOMETER };
+const SUN_RADIUS = 695_700 * KILOMETER;
+const HOUR = 1 / 24;
+
+/** A kind of body that the user can add, with values that can be changed later. */
+export interface BodyType {
+  readonly id: string;
+  readonly name: string;
+  readonly group: 'Asteroids' | 'Planets' | 'Stars';
+  /** What the user has to know to choose it. */
+  readonly summary: string;
+  readonly kind: 'asteroid' | 'planet' | 'star';
+  /** The body whose surface it has. */
+  readonly look?: string;
+  /** In solar masses and AU. */
+  readonly mass: number;
+  readonly radius: number;
+  /** Duration of a turn, in days. */
+  readonly day: number;
+  /** Names for the first ones, from bodies that people imagined or looked for. */
+  readonly names: readonly string[];
+}
+
+export const BODY_TYPES: readonly BodyType[] = [
+  {
+    id: 'small-asteroid',
+    name: 'Small asteroid',
+    group: 'Asteroids',
+    summary: '10 km, enough to end the dinosaurs',
+    kind: 'asteroid',
+    mass: 1.4e15 * KILOGRAM,
+    radius: 5 * KILOMETER,
+    day: 6 * HOUR,
+    names: ['Chicxulub', 'Baptistina', 'Apophis'],
+  },
+  {
+    id: 'large-asteroid',
+    name: 'Large asteroid',
+    group: 'Asteroids',
+    summary: '500 km, one of the largest',
+    kind: 'asteroid',
+    mass: 2.2e20 * KILOGRAM,
+    radius: 250 * KILOMETER,
+    day: 7 * HOUR,
+    names: ['Hygea', 'Damocles', 'Icarus'],
+  },
+  {
+    id: 'moon',
+    name: 'Moon',
+    group: 'Planets',
+    summary: 'Gray rock, like ours',
+    kind: 'planet',
+    look: 'moon',
+    mass: 7.346e22 * KILOGRAM,
+    radius: 1737.4 * KILOMETER,
+    day: 20,
+    names: ['Selene', 'Neith', 'Lilith'],
+  },
+  {
+    id: 'mars',
+    name: 'Small planet',
+    group: 'Planets',
+    summary: 'Like Mars, a tenth of the Earth',
+    kind: 'planet',
+    look: 'mars',
+    mass: 6.417e23 * KILOGRAM,
+    radius: 3389.5 * KILOMETER,
+    day: 1.03,
+    names: ['Theia', 'Vulcan', 'Phaeton'],
+  },
+  {
+    id: 'earth',
+    name: 'Earth',
+    group: 'Planets',
+    summary: 'A twin of our world',
+    kind: 'planet',
+    look: 'earth',
+    ...EARTH,
+    day: 1,
+    names: ['Antichthon', 'Gaia', 'Terra'],
+  },
+  {
+    id: 'super-earth',
+    name: 'Super-Earth',
+    group: 'Planets',
+    summary: 'Rock under thick clouds, 6 Earths',
+    kind: 'planet',
+    look: 'venus',
+    mass: 6 * EARTH.mass,
+    radius: 1.65 * EARTH.radius,
+    day: 1.6,
+    names: ['Janssen', 'Tasman', 'Quijote'],
+  },
+  {
+    id: 'ice-giant',
+    name: 'Ice giant',
+    group: 'Planets',
+    summary: 'Like Neptune, 17 Earths',
+    kind: 'planet',
+    look: 'neptune',
+    mass: 1.0241e26 * KILOGRAM,
+    radius: 24_622 * KILOMETER,
+    day: 0.67,
+    names: ['Oceanus', 'Planet Nine', 'Proteus'],
+  },
+  {
+    id: 'gas-giant',
+    name: 'Gas giant',
+    group: 'Planets',
+    summary: 'Like Jupiter, 318 Earths',
+    kind: 'planet',
+    look: 'jupiter',
+    mass: 1.898_12e27 * KILOGRAM,
+    radius: 69_911 * KILOMETER,
+    day: 0.41,
+    names: ['Tyche', 'Dimidium', 'Osiris'],
+  },
+  {
+    id: 'red-dwarf',
+    name: 'Red dwarf',
+    group: 'Stars',
+    summary: 'The most common, 0.2 Suns',
+    kind: 'star',
+    mass: 0.2,
+    radius: 0.22 * SUN_RADIUS,
+    day: 30,
+    names: ['Nemesis', 'Barnard', 'Scholz'],
+  },
+  {
+    id: 'sun',
+    name: 'Yellow star',
+    group: 'Stars',
+    summary: 'A twin of the Sun',
+    kind: 'star',
+    mass: 1,
+    radius: SUN_RADIUS,
+    day: 25,
+    names: ['Sol', 'Helios', 'Rigil'],
+  },
+  {
+    id: 'blue-giant',
+    name: 'Blue star',
+    group: 'Stars',
+    summary: 'Hot and short-lived, 10 Suns',
+    kind: 'star',
+    mass: 10,
+    radius: 4.6 * SUN_RADIUS,
+    day: 4,
+    names: ['Achernar', 'Spica', 'Mintaka'],
+  },
+];
+
+/** A body of some type without a place yet. `taken` has the names that already exist. */
+export function createBody(type: BodyType, id: string, taken: ReadonlySet<string>): KnownBody {
+  const free = type.names.find((name) => !taken.has(name));
+  let number = 2;
+  while (taken.has(`${type.name} ${number}`)) number += 1;
+  const { kind, look, mass, radius, day } = type;
+  // Its axis is a little inclined, as the ones of most planets.
+  const tilt = 0.35;
+  return {
+    id,
+    name: free ?? `${type.name} ${number}`,
+    kind,
+    parent: null,
+    added: true,
+    look,
+    mass,
+    radius,
+    axes: [radius, radius, radius],
+    position: [0, 0, 0],
+    velocity: [0, 0, 0],
+    rotation: {
+      pole: [Math.sin(tilt), 0, Math.cos(tilt)],
+      meridian: [Math.cos(tilt), 0, -Math.sin(tilt)],
+      speed: (2 * Math.PI) / day,
+    },
+  };
+}
+
+/** Speed of a circular orbit, in AU per day. */
+export const circularSpeed = (distance: number, mass: number): number =>
+  Math.sqrt((GRAVITY * mass) / distance);

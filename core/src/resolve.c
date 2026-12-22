@@ -68,17 +68,6 @@ static void describe_collision(const geo_simulation *s, const int32_t ids[2],
     report_collision((geo_simulation *)s, &c);
 }
 
-/* The moons and fragments of a body that disappeared are free. */
-static void release_family(geo_simulation *s, int32_t id) {
-    for (int32_t k = 0; k < GEO_KIND_COUNT; ++k) {
-        for (int32_t i = 0; i < s->sets[k].count; ++i) {
-            if (s->sets[k].traits[i].center == id) {
-                s->sets[k].traits[i].center = 0;
-            }
-        }
-    }
-}
-
 /* A body that received a large mass is another one, and does not have the shape that it had. */
 static void lose_identity(geo_simulation *s, int32_t id) {
     geo_kind kind;
@@ -113,7 +102,6 @@ void resolve_contact(geo_simulation *s, const int32_t ids[2]) {
         (void)locate_body(s, order[1], &kind, &index);
         const bool massive = kind == GEO_MASSIVE;
         (void)geo_remove(s, order[1]);
-        release_family(s, order[1]);
         if (before[1].mass > 0.0 || before[0].mass == 0.0) {
             write_impact_body(s, order[0], &result.bodies[0]);
         }
@@ -121,7 +109,8 @@ void resolve_contact(geo_simulation *s, const int32_t ids[2]) {
             lose_identity(s, order[0]);
         }
         if (massive || (s->mass_limit > 0.0 && result.bodies[0].mass > s->mass_limit)) {
-            (void)make_massive(s, order[0]);
+            /* Without room for it, it stays as it was. */
+            (void)geo_set_kind(s, order[0], GEO_MASSIVE);
         }
     } else {
         for (int32_t i = 0; i < 2; ++i) {

@@ -33,6 +33,7 @@
     "check:interface": "node tools/check-interface.mjs",
     "check:quality": "node tools/check-quality.mjs",
     "check:belt": "node tools/check-belt.mjs",
+    "check:editing": "node tools/check-editing.mjs",
     "check:site": "node tools/check-site.mjs"
   },
   "devDependencies": {

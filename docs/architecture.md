@@ -119,11 +119,25 @@ The page opens the solar system on Saturn, with the title over it, until the fir
 - The asteroid belt is a place of the list, between Mars and Jupiter. The search also looks in the names and numbers of its asteroids, which are downloaded when they are first needed. The camera can follow any of them: `World.follow` gives it one of two places in the list of bodies, one for the asteroid in the center and one for the asteroid before it, so nothing else depends on the 10,000.
 - The panel of an asteroid says for each value if it was measured or if this project estimates it, and where the data comes from. In real mode, the panel of the belt explains why it looks empty, with the mean distance to the closest neighbor, calculated from the simulation.
 - **Guided path**: `web/src/universe/belt-tour.ts` chooses six asteroids, each one a close neighbor of the one before and with different surfaces, from their places at that moment. Any movement of the user stops it.
+- **Adding and editing**: `BodyGallery.tsx` shows the types of `web/src/universe/body-types.ts`, and `BodyEditor.tsx` changes any body. Both take the place of the details. See [Changes of the user](#changes-of-the-user).
 - `web/src/universe/explorer.ts` is the only thing that the interface knows about the world. It reads the camera and the simulation some times per second with timers, so React never works in the frame loop.
 - Distances, speeds and the length of an orbit come from the current state of the simulation, not from a table.
 - The address of the page follows the chosen world, so it can be shared.
 - Panels have no blur, because it would cost GPU time in every frame. Their text has a contrast of 5.6 at least, also over a white planet.
 - The typeface is Geist, included in the application. Nothing is loaded from other servers.
+
+## Changes of the user
+
+Bodies appear and disappear, because the user wants it or after an impact. In the core they are always packed together, so their index changes. On the page, `web/src/universe/roster.ts` gives each one a fixed place from its first moment to its last one, and every array of positions, sizes and graphics uses that place.
+
+1. `Workshop` (`web/src/universe/workshop.ts`) reads the values of a body relative to the one that it orbits, checks the new ones with `validation.ts`, and calls `World`.
+2. `World` sends the change to the worker, with the size on screen and the material of the body. The worker applies it between two steps, to the state that is on screen, and discards the ones calculated after it.
+3. **Undo**: before each change, the worker keeps an exact copy of the whole simulation, up to 12 of them. Undo and redo exchange the simulation for a copy and pause, so the state is the same bit by bit. Copies share nothing.
+4. `World` remembers which bodies its list had before and after each change, because the names and the appearance do not exist in the core.
+
+An asteroid of the belt that the user changes gets its own place, and the other asteroids stay as they are. The camera follows a body that absorbs the one in the center, and goes to the planet or to the whole system when the body disappears.
+
+A body with a mass over 1e-9 Suns, about two times Ceres, is massive and attracts the others. Its editor says on which side it is. 48 bodies can be added.
 
 ## Technical view
 

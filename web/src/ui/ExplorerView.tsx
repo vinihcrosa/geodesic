@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScaleControl } from '../render/scene';
 import { scenes } from '../scenes';
 import type { SimulationClock } from '../sim/clock';
+import type { BodyType } from '../universe/body-types';
 import { BELT, type AsteroidEntry, type Explorer, type TourState } from '../universe/explorer';
+import { BodyEditor } from './BodyEditor';
+import { BodyGallery } from './BodyGallery';
 import { BodyList } from './BodyList';
 import { DetailsPanel } from './DetailsPanel';
 import { QualitySwitch, type QualityControl } from './QualitySwitch';
@@ -20,6 +23,9 @@ const SHORTCUTS = [
   ['H', 'Whole system'],
   ['B', 'Asteroid belt'],
   ['/', 'Search'],
+  ['N', 'Add a body'],
+  ['E, Delete', 'Edit or remove it'],
+  ['⌘ Z, ⇧ ⌘ Z', 'Undo and redo'],
   ['Space', 'Pause and continue'],
   ['↑ ↓', 'Speed of time'],
   ['→', 'One step of time'],
@@ -56,6 +62,12 @@ export function ExplorerView({
   const [tour, setTour] = useState<TourState | null>(null);
   // Two asteroids can have the same index, one after the other.
   const [id, setId] = useState(explorer.bodies[focus]?.id);
+  /** What replaces the details: the types that can be added, or the editor of a body. */
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [history, setHistory] = useState(explorer.workshop.history);
+  const [, setVersion] = useState(explorer.version);
   const root = useRef<HTMLDivElement>(null);
   const focusAtStart = useRef(new URLSearchParams(window.location.search).get('focus'));
 
@@ -69,6 +81,9 @@ export function ExplorerView({
     const now = explorer.focus;
     setFocus(now);
     setId(now === BELT ? 'belt' : explorer.bodies[now]?.id);
+    setVersion(explorer.version);
+    const { undo, redo } = explorer.workshop.history;
+    setHistory((last) => (last.undo === undo && last.redo === redo ? last : { undo, redo }));
   }, [explorer]);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -90,7 +105,8 @@ export function ExplorerView({
     if (title) return;
     const parameters = new URLSearchParams(window.location.search);
     parameters.set('scene', 'system');
-    if (id) parameters.set('focus', id);
+    // A body of the user does not exist after the page is loaded again.
+    if (id && !id.startsWith('added-')) parameters.set('focus', id);
     else parameters.delete('focus');
     if (parameters.get('focus') !== focusAtStart.current) {
       for (const name of ['distance', 'phase', 'elevation']) parameters.delete(name);
@@ -113,6 +129,67 @@ export function ExplorerView({
     }
     return () => stop.abort();
   }, [title]);
+
+  // Time waits while a body is edited, and continues if it was moving.
+  const editor = editing !== null && editing === id;
+  useEffect(() => {
+    if (!editor) return;
+    const { paused } = clock;
+    if (paused) return;
+    clock.pause();
+    return () => clock.resume();
+  }, [editor, clock]);
+
+  /** Waits for a change of the bodies, and explains why it was not possible. */
+  const change = useCallback(
+    (action: Promise<unknown>) => {
+      setMessage(null);
+      action
+        .catch((error: unknown) => {
+          setMessage(error instanceof Error ? error.message : String(error));
+        })
+        .finally(refresh);
+    },
+    [refresh],
+  );
+  const travel = useCallback(
+    (direction: 'undo' | 'redo') => change(explorer.workshop[direction]()),
+    [change, explorer],
+  );
+  const openGallery = useCallback(() => {
+    setEditing(null);
+    setAdding(true);
+  }, []);
+  const edit = useCallback(() => {
+    if (!explorer.workshop.canEdit(explorer.focus)) return;
+    setAdding(false);
+    setEditing(explorer.bodies[explorer.focus]?.id ?? null);
+  }, [explorer]);
+  const remove = useCallback(() => {
+    if (!explorer.workshop.canEdit(explorer.focus)) return;
+    setEditing(null);
+    change(explorer.workshop.remove(explorer.focus));
+  }, [change, explorer]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isTyping(event.target) || title) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        travel(event.shiftKey ? 'redo' : 'undo');
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.code === 'KeyN' || event.code === 'KeyE') {
+        event.preventDefault(); // The letter would appear in the field that receives the focus.
+        setHidden(false);
+        if (event.code === 'KeyN') openGallery();
+        else edit();
+      }
+      if (event.key === 'Delete' || event.key === 'Backspace') remove();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [title, travel, openGallery, edit, remove]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -143,6 +220,11 @@ export function ExplorerView({
     },
     [explorer, refresh],
   );
+  const add = async (type: BodyType) => {
+    const index = await explorer.workshop.create(type.id);
+    setAdding(false);
+    visit(index);
+  };
   const startTour = () => {
     explorer.startTour().catch((error: unknown) => console.error(error));
   };
@@ -173,9 +255,42 @@ export function ExplorerView({
     <div className="explorer" ref={root}>
       <header>
         <SceneMenu quality={quality} overlay={overlay} onOverlay={onOverlay} />
-        <BodyList explorer={explorer} focus={focus} onVisit={visit} onAsteroid={visitAsteroid} />
+        <BodyList
+          explorer={explorer}
+          focus={focus}
+          onVisit={visit}
+          onAsteroid={visitAsteroid}
+          onAdd={openGallery}
+        />
       </header>
-      <DetailsPanel explorer={explorer} focus={focus} mode={mode} onTour={startTour} />
+      {adding ? (
+        <BodyGallery onChoose={add} onClose={() => setAdding(false)} />
+      ) : editor ? (
+        <BodyEditor
+          key={id}
+          explorer={explorer}
+          index={focus}
+          onApplied={refresh}
+          onClose={() => setEditing(null)}
+        />
+      ) : (
+        <DetailsPanel
+          explorer={explorer}
+          focus={focus}
+          mode={mode}
+          onTour={startTour}
+          onEdit={edit}
+          onRemove={remove}
+        />
+      )}
+      {message && (
+        <p className="message panel" role="alert">
+          {message}.
+          <button type="button" onClick={() => setMessage(null)}>
+            Close
+          </button>
+        </p>
+      )}
       {tour && (
         <p className="tour panel" role="status">
           Through the belt, {tour.step} of {tour.steps}
@@ -186,6 +301,7 @@ export function ExplorerView({
       )}
       <TimeBar clock={clock} quiet />
       <footer>
+        <History history={history} onTravel={travel} />
         <ScaleSwitch scale={scale} />
         <Shortcuts />
         <button
@@ -200,6 +316,45 @@ export function ExplorerView({
           </svg>
         </button>
       </footer>
+    </div>
+  );
+}
+
+/** Undo and redo, only when there is something to undo. */
+function History({
+  history: { undo, redo },
+  onTravel,
+}: {
+  history: { readonly undo: string | null; readonly redo: string | null };
+  onTravel: (direction: 'undo' | 'redo') => void;
+}) {
+  if (!undo && !redo) return null;
+  return (
+    <div className="history panel" role="group" aria-label="Changes">
+      <button
+        type="button"
+        className="round"
+        aria-label="Undo"
+        disabled={!undo}
+        title={undo ? `Undo: ${undo}` : undefined}
+        onClick={() => onTravel('undo')}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.4 5.2 4.6 10l4.8 4.8 1.2-1.2L7.9 11H14a4 4 0 0 1 0 8h-4v1.7h4A5.7 5.7 0 0 0 14 9.3H7.9l2.7-2.9z" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="round"
+        aria-label="Redo"
+        disabled={!redo}
+        title={redo ? `Redo: ${redo}` : undefined}
+        onClick={() => onTravel('redo')}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="mirrored">
+          <path d="M9.4 5.2 4.6 10l4.8 4.8 1.2-1.2L7.9 11H14a4 4 0 0 1 0 8h-4v1.7h4A5.7 5.7 0 0 0 14 9.3H7.9l2.7-2.9z" />
+        </svg>
+      </button>
     </div>
   );
 }
