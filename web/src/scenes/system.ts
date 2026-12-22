@@ -37,6 +37,9 @@ const VISIBLE_ORBIT = 40;
 /** A click also finds a body this far from it, in pixels. */
 const CLICK_DISTANCE = 14;
 
+/** A disk with at least this radius hides the names of what is behind it, in pixels. */
+const LARGE_DISK = 8;
+
 /** Place of a body on the page. */
 interface Mark {
   x: number;
@@ -314,6 +317,15 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     .map(({ kind, mass }, i) => ({ i, value: mass + (kind === 'moon' ? 0 : 1) }))
     .sort((a, b) => b.value - a.value)
     .map(({ i }) => i);
+  /** True if a rectangle of the page touches the disk of a body that is in front of this one. */
+  const covered = (i: number, left: number, top: number, right: number, bottom: number) =>
+    marks.some((disk, j) => {
+      if (j === i || !disk.inFront || disk.size < LARGE_DISK) return false;
+      if (disk.distance >= (marks[i]?.distance ?? 0)) return false;
+      const x = Math.min(Math.max(disk.x, left), right) - disk.x;
+      const y = Math.min(Math.max(disk.y, top), bottom) - disk.y;
+      return Math.hypot(x, y) < disk.size;
+    });
   const drawLabels = () => {
     labels.begin();
     if (explorer.clean) {
@@ -324,6 +336,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     const add = (i: number) => {
       const mark = marks[i];
       if (!mark?.inFront || (i !== focus && mark.visibility < 0.5)) return;
+      if (covered(i, mark.x, mark.y, mark.x, mark.y)) return;
       // From far away, only the names of the planets.
       if (bodies[i]?.kind === 'moon' && planetOf(i) !== planetOf(focus)) return;
       const opacity = i === focus ? 1 : mark.visibility * 0.8;
@@ -345,7 +358,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         [x - width / 2, y + size + 30],
         [x - width / 2, y - size - 30],
       ] as const;
-      for (const [left, middle] of sides) if (labels.add(text, left, middle, kind, opacity)) return;
+      for (const [left, middle] of sides) {
+        if (covered(i, left, middle - 9, left + width, middle + 9)) continue;
+        if (labels.add(text, left, middle, kind, opacity)) return;
+      }
     };
     add(focus);
     for (const i of byImportance) if (i !== focus) add(i);

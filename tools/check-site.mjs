@@ -135,7 +135,7 @@ try {
     ['the icon', links.icon],
     ['the list of licenses', new URL('licenses.txt', url).href],
   ]) {
-    const { status } = await fetch(address);
+    const { status } = await fetch(address, { method: 'HEAD' });
     expect(`${name} exists`, status === 200, address);
   }
   expect('no file is missing and there are no errors', problems.length === 0, problems.join('; '));
