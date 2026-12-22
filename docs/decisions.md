@@ -101,3 +101,13 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternative:** a smaller precision parameter, which makes every system slower.
 
 **Cost:** one extra pass over the pairs of bodies at the end of each step, about 4% of its cost.
+
+## 9. Synchronization of both integrators
+
+**Decision:** the massive bodies advance first, with their own steps. The small bodies follow on a regular grid and read the positions of the massive ones from the last 64 steps of IAS15. The time on screen is read between steps.
+
+**Why:** each group uses the step it needs. Results do not depend on the frame rate, on the speed chosen by the user or on how the work is divided, which makes them reproducible. Slow speeds are almost free, because most frames only read a state.
+
+**Alternative:** end a step exactly at each frame. It is simpler, but the trajectory changes with the frame rate, leapfrog loses its stability and IAS15 loses its longer steps.
+
+**Cost:** the core remembers the last steps and calculates up to one grid step ahead of the time on screen.

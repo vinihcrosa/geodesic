@@ -72,6 +72,17 @@ Apple M3 Pro with 14 GPU cores, Chrome 159, 3024×1964 rendered, "High" quality.
 | Calibration, WebGPU | Capped | 16.7, 16.7, 16.7 | 5.5, 3.9, 5.6 | 0.6 | Frame 0% |
 | Calibration, WebGPU | Uncapped | 1.6, 1.6, 1.6 | 2.1, 2.1, 2.1 | 1.0–1.1 | Frame 0%, GPU 0% |
 
+### Physics core
+
+`node tools/measure-core.mjs`, in Node.js, without a browser. The Sun, eight planets and Ceres, which attract every small body. One step is one day.
+
+| Small bodies | With SIMD | Without SIMD | Days that fit in 8 ms, with SIMD |
+|---|---|---|---|
+| 10,000 | 0.183 ms | 0.319 ms | 43 |
+| 20,000 | 0.376 ms | 0.635 ms | 21 |
+
+A step costs 1.8 times more than in the prototype of Phase 0, because it also measures how fast the situation of each body changes, to detect close encounters.
+
 ### Asteroid prototype
 
 Four physics steps for each frame.

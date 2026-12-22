@@ -39,7 +39,15 @@ Ignoring gravity between small bodies keeps the cost proportional to *massive ×
 - When two massive bodies fall into each other, the step shrinks without end. Below 1e-9 days, about 0.1 ms, the simulation stops with an error and keeps the last valid state.
 - Coordinates far from the origin leave fewer digits for small distances. Scenes should keep their center of mass at rest near the origin.
 
-**Small bodies use leapfrog** in its kick-drift-kick form, with steps divided by powers of two during close encounters. Positions of massive bodies inside a step come from the IAS15 polynomial, so both groups see the same trajectory.
+**Small bodies use leapfrog** in its kick-drift-kick form (`core/src/leapfrog.c`).
+
+- All of them share a regular grid with steps of one day, or another length chosen by the scene.
+- During close encounters, a body divides its own step by two as many times as it needs. The test compares the step with the time in which its situation changes, `r / v` and `sqrt(r³ / GM)`, and gives more importance to what attracts it more. It looks at both ends of the step, which keeps the energy of eccentric orbits from growing steadily.
+- Positions of massive bodies inside a step come from the IAS15 series, so both groups see the same trajectory. If the massive bodies need such short steps that the last 64 do not cover a grid step, the grid step is divided too.
+- Inside the radius of a massive body, its attraction falls linearly to zero, as in a sphere of uniform density. There is no softening outside.
+- Adding, changing or removing small bodies does not change the trajectory of the massive ones, not even in the last digit.
+
+**Time on screen is independent of the steps.** Both integrators calculate slightly ahead and the state at the requested time is read between steps. Advancing in one call or in thousands of small intervals gives exactly the same state, bit by bit. A position read between two steps can differ from the trajectory of the integrator by up to 1e-6 AU (150 km); measured differences are below 1e-7 AU. Only a change made by the user turns the state between steps into a new start.
 
 **Small bodies near a black hole** switch to an adaptive integrator that supports velocity-dependent forces.
 
@@ -82,6 +90,18 @@ Each collision creates a limited number of fragments. Smaller pieces become visu
 | Mass and momentum in a collision | Relative error below 1e-12 |
 | Pericenter advance around a black hole | Within 0.1% of theory |
 | Innermost stable orbit | Within 0.1% of `3 rs` |
+
+Results of the integrators in the native tests (`core/tests`):
+
+| Case | Result |
+|---|---|
+| Sun and planets, 1,000 years | Energy error 2e-15 |
+| Eccentricity 0.99, 100 revolutions, IAS15 | Energy error below 1e-12 |
+| 100 asteroids with eccentricities up to 0.3 around the Sun, 1,000 years | Energy error 4.8e-5 in the first century and 4.4e-5 in the last one |
+| Comets around the Sun, 1,000 years, eccentricity 0.6, 0.9 and 0.98 | Energy error 1.9e-5, 1.4e-4 and 9.0e-4 |
+| Passage at 0.009 AU from Jupiter, 200 days, compared with IAS15 | 3.2e-6 AU, and 16 times less when steps are 4 times shorter |
+
+Orbits with eccentricities of 0.9 or more are therefore outside the 1e-4 limit, which applies to asteroids.
 
 ## Phase 0 prototype
 
