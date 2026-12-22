@@ -23,7 +23,15 @@ let ok = run(join(root, 'node_modules', '.bin', 'clang-format'), [
 if (!fix) {
   for (const file of files.filter((name) => name.endsWith('.c'))) {
     const args = ['--analyze', '--analyzer-output', 'text', '-Xclang', '-analyzer-werror'];
-    ok = run('clang', [...args, '-std=c11', '-Icore/include', '-Icore/src', file]) && ok;
+    ok =
+      run('clang', [
+        ...args,
+        '-std=c11',
+        '-Icore/include',
+        '-Icore/src',
+        '-DREFERENCE_DIRECTORY=""',
+        file,
+      ]) && ok;
   }
 }
 process.exit(ok ? 0 : 1);

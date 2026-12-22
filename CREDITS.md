@@ -9,6 +9,8 @@ Every third-party asset, dataset or piece of code that enters the repository is 
 | `web/public/textures/milky-way.webp` | [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), file `milkyway_2020_4k.exr`. NASA/Goddard Space Flight Center Scientific Visualization Studio, visualization by Ernie Wright. Gaia DR2: ESA/Gaia/DPAC | [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) | Values limited to 0.5, stored as square roots in 8 bits and compressed as WebP by `tools/assets/milky_way.py` |
 | `tables.ts` and `shader.ts` in `web/src/render/black-hole/` | [Black hole shader](https://github.com/ebruneton/black_hole_shader), copyright 2020 Eric Bruneton | BSD-3-Clause, reproduced in both files and in `web/public/licenses.txt` | Ported from C++ and GLSL to TypeScript and TSL; camera without movement; tables calculated when the scene opens; different disk, time variable and antialiasing |
 
+| `web/src/data/solar-system.json`, `core/tests/reference/solar-system.txt` and `core/tests/reference/horizons.txt` | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), NASA/JPL-Caltech, with the ephemerides DE441, mar099, jup365, sat441l, ura184, nep098 and plu060. Masses and radii: NAIF kernels [gm_de440.tpc and pck00011.tpc](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/) | Public scientific data, see the [NAIF rules](https://naif.jpl.nasa.gov/naif/rules.html) | Converted to project units and moved to the center of mass by `tools/data/solar_system.py` |
+
 Data and formulas, without copied code or files:
 
 | Item | Source |
@@ -25,7 +27,6 @@ Libraries installed by npm, such as Three.js and React, keep their licenses in t
 | Source | Planned use | License or terms |
 |---|---|---|
 | [Solar System Scope textures](https://www.solarsystemscope.com/textures/) | Planet and moon textures | CC BY 4.0 |
-| [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) | Initial positions and velocities | Source to be credited |
 | [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html) | Asteroid orbits | Source to be credited |
 | [USGS small bodies](https://fdp.astrogeology.usgs.gov/fdp/smallbodies/) | Shapes of real asteroids | Confirmed per model before inclusion |
 

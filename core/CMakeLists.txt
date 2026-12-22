@@ -40,10 +40,12 @@ else()
   target_link_libraries(geodesic PUBLIC m)
 
   enable_testing()
-  foreach(test orbit simulation ias15 belt)
+  foreach(test orbit simulation ias15 solar_system belt)
     add_executable(test_${test} tests/test_${test}.c)
     target_link_libraries(test_${test} PRIVATE geodesic)
     target_include_directories(test_${test} PRIVATE src)
+    target_compile_definitions(
+      test_${test} PRIVATE REFERENCE_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference")
     add_test(NAME ${test} COMMAND test_${test})
   endforeach()
 endif()

@@ -4,3 +4,4 @@ package-lock.json
 generated
 *.md
 .github
+web/src/data

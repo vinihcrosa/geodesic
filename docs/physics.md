@@ -18,6 +18,21 @@ The core uses double precision. `core/include/geodesic/geodesic.h` defines the c
 
 Only the product of `G` and a mass affects motion. Masses of real bodies are therefore published `GM` values divided by this `G`.
 
+Axes follow the ecliptic and equinox of J2000: x points to the March equinox, and z to the north of the Earth's orbit. The origin is the center of mass of the scene. Time is counted in days from the date of the scene, in Barycentric Dynamical Time (TDB), which is 69 seconds ahead of UTC.
+
+## Solar system
+
+`web/src/data/solar-system.json` holds the Sun, eight planets, Pluto and 19 moons on 2026-01-01 00:00 TDB. `tools/data/solar_system.py` creates it, with its sources, query, units and frame inside. The application never contacts those services.
+
+- Positions and velocities come from [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/). They are geometric: where each body is, not where it is seen.
+- Masses and radii come from the constants published by JPL's NAIF.
+- The velocity and position of the center of mass are removed, so the system does not drift.
+- `python3 tools/data/solar_system.py --check` downloads everything again and compares it with the saved files.
+
+Two events that do not come from Horizons check units, axes and time: the core places the Earth at the longitude of the March equinox of 2026 within 0.002 degrees, and its perihelion at 0.983302 AU.
+
+Phobos and Deimos are not included. Phobos orbits Mars in 7.7 hours, three times faster than any other moon in the list, and would make the whole system three times slower to calculate.
+
 ## Two kinds of bodies
 
 | | Massive bodies | Small bodies |
