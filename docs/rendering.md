@@ -33,6 +33,16 @@ The scene is rendered in high dynamic range, followed by bloom, exposure and ton
 
 Bennu and Eros use simplified versions of their measured shapes.
 
+The Phase 0 prototype already uses instancing, four levels of detail and shapes calculated from a seed, without Blender. Its approximations:
+
+- Rocks smaller than 0.8 pixels keep that radius and become darker in proportion, so that they do not flicker.
+- Rocks reflect light with the Lommel-Seeliger law, which suits dusty surfaces without atmosphere. They do not cast shadows on each other.
+- Sizes are cinematic: visible radii between 0.003 and 0.034 AU, thousands of times larger than in reality.
+
+## Sky
+
+`web/src/render/sky.ts` draws the sky in both prototypes. The Milky Way is a NASA map with the correct orientation. Stars are points whose size on screen does not depend on resolution or light bending. In Phase 0 their positions are random and only their density follows the Milky Way; a real catalog replaces them in Phase 2.
+
 ## Black hole
 
 The base is the method by [Eric Bruneton (2020)](https://arxiv.org/abs/2010.08735). Precomputed tables provide the deflection of light and its intersection with the disk at constant cost per pixel.

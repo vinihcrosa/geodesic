@@ -40,7 +40,9 @@ if (command === 'wasm') {
   run('cmake', ['--build', build]);
   const output = join(root, 'web', 'src', 'sim', 'generated');
   mkdirSync(output, { recursive: true });
-  copyFileSync(join(build, 'geodesic.wasm'), join(output, 'geodesic.wasm'));
+  for (const name of ['geodesic.wasm', 'geodesic-scalar.wasm']) {
+    copyFileSync(join(build, name), join(output, name));
+  }
 } else if (command === 'test' && (preset === 'native' || preset === 'sanitize')) {
   run('cmake', ['--preset', preset]);
   run('cmake', ['--build', '--preset', preset]);

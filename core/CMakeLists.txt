@@ -12,6 +12,8 @@ add_compile_options(
   -Wdouble-promotion -Wstrict-prototypes -Wmissing-prototypes -Wvla -Wundef
   # Fused multiply-add would make results differ between processors.
   -ffp-contract=off
+  # Lets the compiler use vector square roots. Nothing here reads errno.
+  -fno-math-errno
 )
 
 if(GEO_SANITIZE)
@@ -19,21 +21,26 @@ if(GEO_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-set(GEO_SOURCES src/orbit.c)
+set(GEO_SOURCES src/orbit.c src/belt.c)
 
 if(EMSCRIPTEN)
-  # A module without generated JavaScript: the worker instantiates it directly.
-  add_executable(geodesic ${GEO_SOURCES})
-  target_include_directories(geodesic PUBLIC include)
-  target_link_options(geodesic PRIVATE --no-entry -sSTANDALONE_WASM=1 -sALLOW_MEMORY_GROWTH=1)
-  set_target_properties(geodesic PROPERTIES SUFFIX .wasm)
+  # Modules without generated JavaScript: the worker instantiates them directly.
+  # The same source is built with and without SIMD, to compare them.
+  foreach(target geodesic geodesic-scalar)
+    add_executable(${target} ${GEO_SOURCES})
+    target_include_directories(${target} PUBLIC include)
+    target_compile_options(${target} PRIVATE -O3)
+    target_link_options(${target} PRIVATE --no-entry -sSTANDALONE_WASM=1 -sALLOW_MEMORY_GROWTH=1)
+    set_target_properties(${target} PROPERTIES SUFFIX .wasm)
+  endforeach()
+  target_compile_options(geodesic PRIVATE -msimd128)
 else()
   add_library(geodesic STATIC ${GEO_SOURCES})
   target_include_directories(geodesic PUBLIC include)
   target_link_libraries(geodesic PUBLIC m)
 
   enable_testing()
-  foreach(test orbit)
+  foreach(test orbit belt)
     add_executable(test_${test} tests/test_${test}.c)
     target_link_libraries(test_${test} PRIVATE geodesic)
     add_test(NAME ${test} COMMAND test_${test})

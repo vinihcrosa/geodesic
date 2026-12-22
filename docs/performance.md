@@ -71,3 +71,24 @@ Apple M3 Pro with 14 GPU cores, Chrome 159, 3024×1964 rendered, "High" quality.
 |---|---|---|---|---|---|
 | Calibration, WebGPU | Capped | 16.7, 16.7, 16.7 | 5.5, 3.9, 5.6 | 0.6 | Frame 0% |
 | Calibration, WebGPU | Uncapped | 1.6, 1.6, 1.6 | 2.1, 2.1, 2.1 | 1.0–1.1 | Frame 0%, GPU 0% |
+
+### Asteroid prototype
+
+Four physics steps for each frame.
+
+| Bodies | Mode | FPS | Frame p99 | GPU median | Main thread | Physics median / p99 |
+|---|---|---|---|---|---|---|
+| 10,000 | Capped, 3 runs | 60.0 | 16.8 | 7.5–9.6 | 1.8–2.0 | 1.2–1.5 / 3.5 |
+| 20,000 | Capped, 2 runs | 59.9–60.0 | 16.8 | 6.7–8.2 | 2.3–2.4 | 2.3–3.2 / 5.6 |
+| 10,000 | Uncapped, 2 runs | 291–292 | 9.5 | 3.9 | 3.1 | 0.4 / 0.6 |
+| 20,000 | Uncapped, 1 run | 241 | 13.0 | 4.4 | 3.6 | 0.9 / 1.0 |
+| 10,000, WebGL 2 | Capped, 2 runs | 60.0 | 16.8 | 13.4–16.2 | 2.3 | 1.6 / 3.6 |
+
+Time of one physics step, measured alone in the worker:
+
+| Bodies | Without SIMD | With SIMD | Gain |
+|---|---|---|---|
+| 10,000 | 0.195 ms | 0.101 ms | 1.9 times |
+| 20,000 | 0.395 ms | 0.205 ms | 1.9 times |
+
+With the same 8 ms budget and 40 steps for each frame, 10,000 bodies take 5.8 ms (p99 8.0 ms).
