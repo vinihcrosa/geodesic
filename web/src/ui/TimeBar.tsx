@@ -6,6 +6,7 @@ import { formatDate, formatDuration } from './format';
 const REFRESH = 100;
 /** Below this fraction of the requested speed, the bar says that the computer cannot keep up. */
 const ENOUGH = 0.97;
+const ENOUGH_QUIET = 0.9;
 
 const SHORTCUTS: Record<string, (clock: SimulationClock) => void> = {
   ' ': (clock) => clock.toggle(),
@@ -29,15 +30,16 @@ function handleKey(clock: SimulationClock, event: KeyboardEvent): boolean {
   return true;
 }
 
-function describeAchieved({ paused, achieved }: ClockState, slow: boolean): string {
+function describeAchieved({ paused, achieved }: ClockState, slow: boolean, quiet: boolean): string {
   if (paused) return 'Paused';
+  if (quiet && !slow) return 'Speed of time';
   if (achieved === null) return 'Measuring…';
   if (achieved <= 0) return 'Stopped';
   return `${slow ? 'Only' : 'Achieved'} ${formatDuration(achieved)} / s`;
 }
 
-/** Date and speed of the simulation, with their controls. */
-export function TimeBar({ clock }: { clock: SimulationClock }) {
+/** Date and speed of the simulation, with their controls. `quiet` shows only problems of speed. */
+export function TimeBar({ clock, quiet = false }: { clock: SimulationClock; quiet?: boolean }) {
   const [state, setState] = useState(clock.state);
 
   useEffect(() => {
@@ -59,10 +61,10 @@ export function TimeBar({ clock }: { clock: SimulationClock }) {
   };
   const { paused, speed, achieved } = state;
   const { date, time } = formatDate(state.date);
-  const slow = achieved !== null && achieved < speed * ENOUGH;
+  const slow = achieved !== null && achieved < speed * (quiet ? ENOUGH_QUIET : ENOUGH);
 
   return (
-    <section className="time-bar" aria-label="Time">
+    <section className="time-bar panel" aria-label="Time">
       <button
         type="button"
         className="round primary"
@@ -102,7 +104,7 @@ export function TimeBar({ clock }: { clock: SimulationClock }) {
       </button>
       <div className="time-value speed">
         <strong>{formatDuration(speed)} / s</strong>
-        <span className={slow ? 'warning' : 'muted'}>{describeAchieved(state, slow)}</span>
+        <span className={slow ? 'warning' : 'muted'}>{describeAchieved(state, slow, quiet)}</span>
       </div>
       <button
         type="button"

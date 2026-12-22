@@ -5,6 +5,8 @@ export interface SceneEntry {
   readonly id: string;
   readonly title: string;
   readonly summary: string;
+  /** For measurements and checks, not for exploring. */
+  readonly technical?: boolean;
   load(): Promise<SceneDefinition>;
 }
 
@@ -17,12 +19,14 @@ export const scenes: readonly SceneEntry[] = [
   },
   {
     id: 'solar-system',
+    technical: true,
     title: 'Technical view',
     summary: 'Technical view of the Sun, planets, Pluto and 19 moons, from the data of 2026',
     load: async () => (await import('./technical')).solarSystemScene,
   },
   {
     id: 'stress',
+    technical: true,
     title: 'Stress test',
     summary: 'Technical view of the planets and 10,000 small bodies',
     load: async () => (await import('./technical')).stressScene,
@@ -47,12 +51,14 @@ export const scenes: readonly SceneEntry[] = [
   },
   {
     id: 'scales',
+    technical: true,
     title: 'Scales',
     summary: 'Bodies from 50 to 70,000 km, seen from 100 km, to check the precision of the image',
     load: async () => (await import('./scales')).scales,
   },
   {
     id: 'calibration',
+    technical: true,
     title: 'Calibration',
     summary: 'A constant load that checks the performance measurements',
     load: async () => (await import('./calibration')).calibration,

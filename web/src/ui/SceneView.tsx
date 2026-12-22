@@ -6,6 +6,8 @@ import type { ScaleControl, SceneToggle } from '../render/scene';
 import type { SceneEntry } from '../scenes';
 import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
+import type { Explorer } from '../universe/explorer';
+import { ExplorerView } from './ExplorerView';
 import { InspectorPanel } from './InspectorPanel';
 import { ScaleSwitch } from './ScaleSwitch';
 import { TimeBar } from './TimeBar';
@@ -19,14 +21,32 @@ declare global {
   }
 }
 
-export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters: string }) {
+/** Checks before the start, because the renderer would fail with a message that does not help. */
+function canDraw(): boolean {
+  if ('gpu' in navigator) return true;
+  return document.createElement('canvas').getContext('webgl2') !== null;
+}
+
+export function SceneView({
+  scene,
+  parameters,
+  opening = false,
+}: {
+  scene: SceneEntry;
+  parameters: string;
+  /** Shows the title of the application over the scene. */
+  opening?: boolean;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine>(null);
-  const [status, setStatus] = useState<'loading' | 'running' | { error: string }>('loading');
+  const [status, setStatus] = useState<'loading' | 'running' | 'unsupported' | { error: string }>(
+    () => (canDraw() ? 'loading' : 'unsupported'),
+  );
   const [toggles, setToggles] = useState<readonly SceneToggle[]>([]);
   const [clock, setClock] = useState<SimulationClock | null>(null);
   const [inspector, setInspector] = useState<Inspector | null>(null);
   const [scale, setScale] = useState<ScaleControl | null>(null);
+  const [explorer, setExplorer] = useState<Explorer | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [options] = useState(() => parseRunOptions(new URLSearchParams(parameters)));
@@ -34,7 +54,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
 
   useEffect(() => {
     const element = container.current;
-    if (!element) return;
+    if (!element || !canDraw()) return;
     const abort = new AbortController();
     void (async () => {
       try {
@@ -44,6 +64,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
           setClock(started.clock);
           setInspector(started.inspector);
           setScale(started.scale);
+          setExplorer(started.explorer);
         };
         const started = await startEngine(element, definition, options, {
           onRestart() {
@@ -81,22 +102,59 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
     setOverlay(!overlay);
   };
 
+  const interactive = status === 'running' && !options.benchmark;
+  const technical = status === 'running' && !options.benchmark && !explorer;
   return (
-    <div className="scene">
-      <div ref={container} className="viewport" />
-      {status === 'loading' && <p className="notice">Loading…</p>}
+    <main className="scene">
+      <div ref={container} className={status === 'running' ? 'viewport ready' : 'viewport'} />
+      {status === 'loading' && (
+        <div className="notice" role="status">
+          <strong className="wordmark">Geodesic</strong>
+          <span className="progress" />
+          <span className="muted">Preparing the scene…</span>
+        </div>
+      )}
+      {status === 'unsupported' && (
+        <div className="notice" role="alert">
+          <strong className="wordmark">Geodesic</strong>
+          <p>
+            This browser cannot draw the scene, because it has neither WebGPU nor WebGL 2.
+            <br />
+            Use a recent version of Chrome, Edge, Firefox or Safari, with hardware acceleration on.
+          </p>
+        </div>
+      )}
       {typeof status === 'object' && (
-        <p className="notice" role="alert">
-          This scene could not start: {status.error}
-        </p>
+        <div className="notice" role="alert">
+          <strong className="wordmark">Geodesic</strong>
+          <p>
+            The scene could not start. Reload the page, or try another browser.
+            <br />
+            <span className="muted">{status.error}</span>
+          </p>
+          <p className="actions">
+            <a href={window.location.href}>Try again</a>
+            <a href="./">Go to the solar system</a>
+          </p>
+        </div>
       )}
       {problem && (
         <p className="problem" role="alert">
           {problem}
         </p>
       )}
-      {!options.benchmark && (
-        <nav className="scene-bar">
+      {interactive && explorer && clock && scale && (
+        <ExplorerView
+          explorer={explorer}
+          clock={clock}
+          scale={scale}
+          opening={opening}
+          overlay={overlay}
+          onOverlay={toggleOverlay}
+        />
+      )}
+      {technical && (
+        <nav className="scene-bar panel">
           <a href="./">← Geodesic</a>
           <span>{scene.title}</span>
           {toggles.map((toggle) => (
@@ -107,11 +165,11 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
           </button>
         </nav>
       )}
-      {scale && !options.benchmark && <ScaleSwitch scale={scale} />}
-      {inspector && !options.benchmark && <InspectorPanel inspector={inspector} />}
-      {clock && !options.benchmark && <TimeBar clock={clock} />}
+      {technical && scale && <ScaleSwitch scale={scale} />}
+      {technical && inspector && <InspectorPanel inspector={inspector} />}
+      {technical && clock && <TimeBar clock={clock} />}
       {report && <ReportDialog report={report} />}
-    </div>
+    </main>
   );
 }
 

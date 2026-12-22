@@ -25,7 +25,7 @@ export class Labels {
     text: string,
     x: number,
     y: number,
-    kind: 'body' | 'selected' | 'grid',
+    kind: 'body' | 'selected' | 'evident' | 'grid',
     opacity = 1,
   ): boolean {
     const left = x;

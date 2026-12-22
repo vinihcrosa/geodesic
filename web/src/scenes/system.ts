@@ -15,6 +15,7 @@ import { Labels } from '../render/technical/labels';
 import { Spheres } from '../render/technical/markers';
 import { Ribbons } from '../render/technical/ribbons';
 import { describeGroup, traceOrbit } from '../sim/orbit-path';
+import { Explorer } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
 import { World } from '../universe/world';
 
@@ -60,6 +61,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
           onProblem: showProblem,
         });
   const { bodies, navigator, places, radii } = world;
+  const explorer = new Explorer(world);
   const store = new TextureStore(renderer);
   const [milkyWayMap, starCatalog, noise] = await Promise.all([
     loadMilkyWay(),
@@ -132,11 +134,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const input = new CameraInput(canvas, navigator, {
     onClick(x, y) {
       const index = pick(x, y);
-      if (index >= 0 && index !== navigator.focus) world.visit(index);
+      if (index >= 0 && index !== navigator.focus) explorer.visit(index);
     },
     onDoubleClick(x, y) {
       const index = pick(x, y);
-      if (index >= 0) world.visit(index);
+      if (index >= 0) explorer.visit(index);
     },
     onMove(x, y) {
       canvas.style.cursor = pick(x, y) >= 0 ? 'pointer' : '';
@@ -149,8 +151,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       return;
     }
     const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1];
-    if (digit !== undefined) world.visit(planets[Number(digit)] ?? 0);
-    if (event.code === 'KeyH') world.visitSystem();
+    if (digit !== undefined) explorer.visit(planets[Number(digit)] ?? 0);
+    if (event.code === 'KeyH') explorer.visitSystem();
   };
   window.addEventListener('keydown', onKeyDown);
 
@@ -172,6 +174,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   ];
 
   const pointCamera = () => {
+    stage.setFraming(...explorer.shift);
     const { camera, forward } = navigator;
     camera.forEach((v, k) => {
       stage.camera[k] = v;
@@ -206,6 +209,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       mark.visibility = smooth(HIDDEN_ORBIT, VISIBLE_ORBIT, size);
     });
   };
+
+  /** The planet of a moon, or the body itself. */
+  const planetOf = (i: number) => (bodies[i]?.kind === 'moon' ? (world.parents[i] ?? i) : i);
 
   /** Bodies that can cast a shadow on each one: its planet and the moons of the same planet. */
   const neighbors = bodies.map(({ kind }, i) => {
@@ -265,6 +271,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
 
   const drawOrbits = () => {
     orbits.begin();
+    orbits.mesh.visible = !explorer.clean;
+    if (explorer.clean) return;
     // Next to a body, the lines would only cross the view.
     const close = 1 - smooth(70, 190, marks[navigator.focus]?.size ?? 0);
     const { state, parents } = world;
@@ -303,13 +311,20 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     .map(({ i }) => i);
   const drawLabels = () => {
     labels.begin();
+    if (explorer.clean) {
+      labels.finish();
+      return;
+    }
     const { focus } = navigator;
     const add = (i: number) => {
       const mark = marks[i];
       if (!mark?.inFront || (i !== focus && mark.visibility < 0.5)) return;
+      // From far away, only the names of the planets.
+      if (bodies[i]?.kind === 'moon' && planetOf(i) !== planetOf(focus)) return;
       const opacity = i === focus ? 1 : mark.visibility * 0.8;
       const text = bodies[i]?.name ?? '';
-      const kind = i === focus ? 'selected' : 'body';
+      // A large body in the center does not need its name on the image.
+      const kind = i !== focus ? 'body' : mark.size > 60 ? 'evident' : 'selected';
       const { x, y, size } = mark;
       const width = 7 * text.length + 8;
       // To the right, or to another side when there is already a name.
@@ -318,6 +333,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         [x - size - width, y],
         [x - width / 2, y + size + 14],
         [x - width / 2, y - size - 14],
+        [x + size + 4, y + size + 16],
+        [x + size + 4, y - size - 16],
+        [x - size - width, y + size + 16],
+        [x - size - width, y - size - 16],
+        [x - width / 2, y + size + 30],
+        [x - width / 2, y - size - 30],
       ] as const;
       for (const [left, middle] of sides) if (labels.add(text, left, middle, kind, opacity)) return;
     };
@@ -388,6 +409,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   return {
     bodyCount: bodies.length,
     clock: world.clock,
+    explorer,
     overlay: layer,
     scale: {
       get mode() {
@@ -406,6 +428,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     render(frame) {
       input.update(frame.delta);
       if (frame.pathProgress !== null) followTour(frame.pathProgress);
+      explorer.update(frame.delta);
       world.advance(frame.delta);
       pointCamera();
       measureBodies();

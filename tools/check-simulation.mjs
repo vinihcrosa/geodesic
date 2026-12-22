@@ -188,7 +188,7 @@ const cases = [
     title: 'The core cannot be downloaded',
     query: 'scene=asteroids',
     block: '**/*.wasm',
-    message: 'This scene could not start',
+    message: 'The scene could not start',
   },
 ];
 

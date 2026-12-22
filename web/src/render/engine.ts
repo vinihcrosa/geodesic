@@ -5,6 +5,7 @@ import { createOverlay } from '../perf/overlay';
 import { PerformanceRecorder } from '../perf/recorder';
 import type { SimulationClock } from '../sim/clock';
 import type { Inspector } from '../sim/inspector';
+import type { Explorer } from '../universe/explorer';
 import type { Backend, RunOptions } from './options';
 import type { ScaleControl, SceneDefinition, SceneInstance, SceneToggle } from './scene';
 
@@ -25,6 +26,7 @@ export interface Engine {
   readonly clock: SimulationClock | null;
   readonly inspector: Inspector | null;
   readonly scale: ScaleControl | null;
+  readonly explorer: Explorer | null;
   setOverlay(visible: boolean): void;
   dispose(): void;
 }
@@ -295,6 +297,9 @@ export async function startEngine(
     },
     get scale() {
       return session?.scene.scale ?? null;
+    },
+    get explorer() {
+      return session?.scene.explorer ?? null;
     },
     setOverlay(visible) {
       if (visible === overlayVisible || options.benchmark) return;

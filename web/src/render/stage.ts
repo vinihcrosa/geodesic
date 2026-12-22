@@ -117,6 +117,16 @@ export class Stage {
     this.eye.updateProjectionMatrix();
   }
 
+  /** Moves the image to the right and up, by a part of the size of the page. */
+  setFraming(right: number, up: number): void {
+    const { eye, width, height } = this;
+    if (right === 0 && up === 0) {
+      if (eye.view?.enabled) eye.clearViewOffset();
+      return;
+    }
+    eye.setViewOffset(width, height, -right * width, up * height, width, height);
+  }
+
   /** Places an object of the scene at a position of the simulation. */
   place(object: Object3D, x: number, y: number, z: number): void {
     object.position.set(x - this.camera[0], y - this.camera[1], z - this.camera[2]);
