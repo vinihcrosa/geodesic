@@ -93,15 +93,15 @@ The solar system uncapped, GPU median in milliseconds. "Low" has to use at most 
 
 | View | WebGPU, Low | WebGPU, High | Ratio | WebGL 2, Low | WebGL 2, High | Ratio |
 |---|---|---|---|---|---|---|
-| Camera path | 1.18 | 2.82 | 42% | 2.21 | 16.93 | 13% |
-| Close to the Earth | 2.36 | 8.06 | 29% | 3.53 | 30.62 | 12% |
-| Close to Saturn | 1.05 | 2.75 | 38% | 2.06 | 19.35 | 11% |
+| Camera path | 1.25 | 2.82 | 44% | 2.22 | 16.93 | 13% |
+| Close to the Earth | 2.36 | 8.06 | 29% | 3.99 | 30.62 | 13% |
+| Close to Saturn | 1.05 | 2.75 | 38% | 2.11 | 19.35 | 11% |
 
-On WebGL 2, uncapped GPU times count frames that overlap, so they are longer than the interval between frames (6.6, 11.3 and 7.8 ms in High). By interval, the ratios are 35%, 26% and 27%.
+On WebGL 2, uncapped GPU times count frames that overlap, so they are longer than the interval between frames (6.6, 11.3 and 7.8 ms in High). By interval, the ratios are 35%, 27% and 22%.
 
 Four samples per pixel are almost free on WebGPU, where the graphics card resolves them in its own memory (2.8 ms with or without them). On WebGL 2 they take almost half of the frame: 6.7 ms with them, 3.6 ms without them. This explains most of the difference between both interfaces.
 
-With the frame limit, "Ultra" keeps 60.0 FPS on the camera path and 59.4 close to the Earth. There the GPU needs 16 ms, and in normal use the resolution adapts.
+With the frame limit, "Ultra" gives 59.8 FPS on the camera path and 60.0 close to the Earth on WebGPU. There the GPU needs 13.4 ms.
 
 ### Technical view
 
