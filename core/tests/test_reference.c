@@ -42,6 +42,7 @@ static void compare_with_horizons(double last_day) {
         }
         CHECK(geo_advance(system.simulation, day, 0) == GEO_OK);
         const int32_t id = find_body(&system, name);
+        CHECK(id > 0);
         relative_position(&system, id, 1, found);
         for (int c = 0; c < 3; ++c) {
             planet[c] = found[c] - expected[c];
