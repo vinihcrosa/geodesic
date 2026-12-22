@@ -9,8 +9,6 @@ export interface QualitySettings {
   readonly resolution: number;
   /** Samples per pixel at the edges of bodies. */
   readonly samples: 0 | 4;
-  /** Points of each line of sight through the air of a planet. */
-  readonly airSteps: number;
   /** Segments around the largest spheres. */
   readonly segments: number;
   /** Samples of a texture seen from the side. */
@@ -23,7 +21,6 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
   low: {
     resolution: 0.55,
     samples: 0,
-    airSteps: 5,
     segments: 128,
     anisotropy: 2,
     fullTextures: false,
@@ -31,7 +28,6 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
   medium: {
     resolution: 0.8,
     samples: 4,
-    airSteps: 7,
     segments: 256,
     anisotropy: 4,
     fullTextures: true,
@@ -39,7 +35,6 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
   high: {
     resolution: 1,
     samples: 4,
-    airSteps: 9,
     segments: 384,
     anisotropy: 8,
     fullTextures: true,
@@ -47,7 +42,6 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
   ultra: {
     resolution: 1.4,
     samples: 4,
-    airSteps: 16,
     segments: 384,
     anisotropy: 16,
     fullTextures: true,

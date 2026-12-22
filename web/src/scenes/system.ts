@@ -103,7 +103,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     store,
     stage,
     noise,
-    quality,
+    quality.segments,
   );
   clearInterval(uploads);
   await stage.prepare();

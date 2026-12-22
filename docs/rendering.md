@@ -39,7 +39,6 @@ If the browser loses the graphics card, the engine creates the renderer again an
 |---|---|---|---|---|
 | Resolution on each axis, relative to the screen | 0.55 | 0.8 | 1 | 1.4 |
 | Samples per pixel at edges | 1 | 4 | 4 | 4 |
-| Points of a line of sight through the air | 5 | 7 | 9 | 16 |
 | Segments around a large body | 128 | 256 | 384 | 384 |
 | Samples of a texture seen from the side | 2 | 4 | 8 | 16 |
 | Size of the textures, on each axis | Half | Full | Full | Full |

@@ -27,7 +27,6 @@ import {
   vec4,
 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
-import type { QualitySettings } from '../quality';
 import type { Stage } from '../stage';
 import { airOf, type Air } from './air';
 import { appearanceOf, type Appearance } from './appearance';
@@ -50,8 +49,6 @@ const LIGHT = 1.95;
 const CITIES = 1.7;
 /** Part of the direct light that a thick cloud takes from the ground. */
 const CLOUD_SHADOW = 0.85;
-
-type GlobeQuality = Pick<QualitySettings, 'airSteps' | 'segments'>;
 
 /** Spheres with more triangles for larger bodies on screen, with the poles in z. */
 class Spheres {
@@ -142,7 +139,6 @@ export class Globe {
     spheres: Spheres,
     store: TextureStore,
     noise: Data3DTexture,
-    quality: GlobeQuality,
   ) {
     this.id = id;
     this.spheres = spheres;
@@ -166,8 +162,7 @@ export class Globe {
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
     const small = spheres.for(0);
-    this.atmosphere =
-      this.air && new Atmosphere(this.air, small, LIGHT, this.starColor, quality.airSteps);
+    this.atmosphere = this.air && new Atmosphere(this.air, small, LIGHT, this.starColor);
     this.clouds =
       this.air &&
       this.cover &&
@@ -383,7 +378,7 @@ export class Globes {
     store: TextureStore,
     stage: Stage,
     noise: Data3DTexture,
-    quality: GlobeQuality,
+    segments: number,
   ) {
     const textures = await Promise.all(
       ids.map(async (id): Promise<FarMaps | null> => {
@@ -403,7 +398,7 @@ export class Globes {
         return { color, clouds, lights };
       }),
     );
-    return new Globes(ids, textures, store, stage, noise, quality);
+    return new Globes(ids, textures, store, stage, noise, segments);
   }
 
   private constructor(
@@ -412,12 +407,12 @@ export class Globes {
     store: TextureStore,
     stage: Stage,
     noise: Data3DTexture,
-    quality: GlobeQuality,
+    segments: number,
   ) {
-    this.spheres = new Spheres(quality.segments);
+    this.spheres = new Spheres(segments);
     this.all = ids.map((id, i) => {
       const map = textures[i];
-      return id && map ? new Globe(id, map, this.spheres, store, noise, quality) : null;
+      return id && map ? new Globe(id, map, this.spheres, store, noise) : null;
     });
     for (const globe of this.all) if (globe) stage.scene.add(globe.mesh);
   }

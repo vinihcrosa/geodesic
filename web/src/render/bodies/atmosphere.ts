@@ -24,6 +24,9 @@ import {
 } from 'three/tsl';
 import { TOP, type Air } from './air';
 
+/** Points of each line of sight. With 7, a dark line appears at the edge of the Earth. */
+const STEPS = 9;
+
 /** Part of the light that arrives after more than one reflection in the air. */
 const REPEATED = 0.09;
 
@@ -76,24 +79,15 @@ export class Atmosphere {
   private readonly inverse = new Matrix4();
   private readonly outer = new Matrix4();
 
-  /**
-   * `light` is the brightness of a white surface under the star, and `color` the one of its light.
-   * `steps` is the number of points of each line of sight.
-   */
-  constructor(
-    air: Air,
-    geometry: SphereGeometry,
-    light: number,
-    color: Node<'vec3'>,
-    steps: number,
-  ) {
+  /** `light` is the brightness of a white surface under the star, and `color` the one of its light. */
+  constructor(air: Air, geometry: SphereGeometry, light: number, color: Node<'vec3'>) {
     this.radius = 1 + TOP * air.scale;
     this.material.transparent = true;
     this.material.depthWrite = false;
     this.material.blending = CustomBlending;
     this.material.blendSrc = OneFactor;
     this.material.blendDst = OneMinusSrcAlphaFactor;
-    const result = this.scatter(air, color.mul(light * Math.PI), steps).toVar();
+    const result = this.scatter(air, color.mul(light * Math.PI)).toVar();
     this.material.colorNode = result.rgb;
     this.material.opacityNode = result.a;
     this.mesh = new Mesh(geometry, this.material);
@@ -118,7 +112,7 @@ export class Atmosphere {
   }
 
   /** Light added in rgb, and part of the background that disappears in alpha. */
-  private scatter(air: Air, light: Node<'vec3'>, steps: number) {
+  private scatter(air: Air, light: Node<'vec3'>) {
     return Fn(() => {
       // In units of the body, where the ground is a sphere of radius 1 even for flattened bodies.
       const start = varying(positionGeometry).normalize().mul(this.radius).toVar();
@@ -137,8 +131,8 @@ export class Atmosphere {
       const single = vec3(0).toVar();
       const repeated = vec3(0).toVar();
       const last = float(0).toVar();
-      Loop({ start: int(1), end: int(steps), type: 'int', condition: '<=' }, ({ i }) => {
-        const x = float(i).div(steps).toVar();
+      Loop({ start: int(1), end: int(STEPS), type: 'int', condition: '<=' }, ({ i }) => {
+        const x = float(i).div(STEPS).toVar();
         // More points where the air is denser: next to the ground, or in the middle of the path.
         const u = x.mul(2).sub(1).toVar();
         const middle = u.mul(u.abs()).mul(0.7).add(u.mul(0.3)).mul(0.5).add(0.5);
