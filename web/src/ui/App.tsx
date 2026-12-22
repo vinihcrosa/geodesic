@@ -49,6 +49,9 @@ function Home() {
         ))}
       </ul>
       <CoreStatus />
+      <p className="muted">
+        <a href="licenses.txt">Third-party licenses</a>
+      </p>
     </main>
   );
 }

@@ -5,12 +5,10 @@
 //   npm run benchmark -- --scene=calibration [--runs=3] [--backend=webgpu|webgl]
 //       [--quality=high] [--size=3024x1964] [--duration=15] [--params="name=value&..."]
 //       [--uncapped] [--headed] [--out=bench-results]
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { preview } from 'vite';
-import { describeGpu, openPage } from './browser.mjs';
+import { describeGpu, openPage, root, serveBuild } from './browser.mjs';
 
 const { values } = parseArgs({
   options: {
@@ -29,13 +27,6 @@ const { values } = parseArgs({
   },
 });
 
-const root = join(import.meta.dirname, '..');
-const build = spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8' });
-if (build.status !== 0) {
-  console.error(build.stdout, build.stderr);
-  process.exit(1);
-}
-
 const parameters = new URLSearchParams({
   scene: values.scene,
   benchmark: '1',
@@ -47,7 +38,7 @@ const parameters = new URLSearchParams({
   ...Object.fromEntries(new URLSearchParams(values.params)),
 });
 const [width, height] = values.size.split('x').map(Number);
-const server = await preview({ root: join(root, 'web'), logLevel: 'silent', preview: { port: 0 } });
+const server = await serveBuild();
 const reports = [];
 
 try {
@@ -60,7 +51,7 @@ try {
     });
     try {
       await describeGpu(page);
-      await page.goto(`${server.resolvedUrls.local[0]}?${parameters}`);
+      await page.goto(`${server.url}?${parameters}`);
       const limit = (Number(values.duration) + Number(values.warmup) + 60) * 1000;
       const handle = await page.waitForFunction(
         () => window.geodesicReport ?? document.querySelector('[role=alert]')?.textContent,

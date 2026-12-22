@@ -4,7 +4,7 @@ import { activeBackend, describeEnvironment } from '../perf/environment';
 import { createOverlay } from '../perf/overlay';
 import { PerformanceRecorder } from '../perf/recorder';
 import type { Backend, RunOptions } from './options';
-import type { SceneDefinition } from './scene';
+import type { SceneDefinition, SceneToggle } from './scene';
 
 /** Frames kept for the live overlay: about two seconds. */
 const OVERLAY_FRAMES = 120;
@@ -15,6 +15,7 @@ const MAX_DELTA = 0.1;
 
 export interface Engine {
   readonly backend: Backend;
+  readonly toggles: readonly SceneToggle[];
   setOverlay(visible: boolean): void;
   dispose(): void;
 }
@@ -142,6 +143,7 @@ export async function startEngine(
 
   return {
     backend: activeBackend(renderer),
+    toggles: scene.toggles ?? [],
     setOverlay,
     dispose() {
       void renderer.setAnimationLoop(null);

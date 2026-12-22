@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { downloadReport, type BenchmarkReport } from '../perf/benchmark';
 import { startEngine, type Engine } from '../render/engine';
 import { parseRunOptions } from '../render/options';
+import type { SceneToggle } from '../render/scene';
 import type { SceneEntry } from '../scenes';
 
 declare global {
@@ -17,6 +18,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
   const container = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine>(null);
   const [status, setStatus] = useState<'loading' | 'running' | { error: string }>('loading');
+  const [toggles, setToggles] = useState<readonly SceneToggle[]>([]);
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [options] = useState(() => parseRunOptions(new URLSearchParams(parameters)));
   const [overlay, setOverlay] = useState(options.overlay);
@@ -40,6 +42,7 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
         }
         engine.current = started;
         window.geodesicReady = true;
+        setToggles(started.toggles);
         setStatus('running');
       } catch (error) {
         console.error(error);
@@ -72,6 +75,9 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
         <nav className="scene-bar">
           <a href="./">← Geodesic</a>
           <span>{scene.title}</span>
+          {toggles.map((toggle) => (
+            <ToggleButton key={toggle.label} toggle={toggle} />
+          ))}
           <button type="button" aria-pressed={overlay} onClick={toggleOverlay}>
             Performance
           </button>
@@ -79,6 +85,19 @@ export function SceneView({ scene, parameters }: { scene: SceneEntry; parameters
       )}
       {report && <ReportDialog report={report} />}
     </div>
+  );
+}
+
+function ToggleButton({ toggle }: { toggle: SceneToggle }) {
+  const [on, setOn] = useState(toggle.on);
+  const change = () => {
+    toggle.set(!on);
+    setOn(!on);
+  };
+  return (
+    <button type="button" aria-pressed={on} onClick={change}>
+      {toggle.label}
+    </button>
   );
 }
 

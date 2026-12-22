@@ -92,3 +92,16 @@ Time of one physics step, measured alone in the worker:
 | 20,000 | 0.395 ms | 0.205 ms | 1.9 times |
 
 With the same 8 ms budget and 40 steps for each frame, 10,000 bodies take 5.8 ms (p99 8.0 ms).
+
+### Black hole prototype
+
+Full resolution, 100% on each axis. The camera makes a full turn between 30 and 9 `rs`.
+
+| Mode | FPS | Frame median / p99 | GPU median | Main thread |
+|---|---|---|---|---|
+| WebGPU, capped, 3 runs | 59.9–60.0 | 16.7 / 16.8 | 6.8–7.7 | 1.1–1.2 |
+| WebGL 2, capped, 2 runs | 60.0 | 16.7 / 16.8 | 13.3–13.6 | 1.0–1.1 |
+| WebGPU, uncapped, 2 runs | 164–167 | 6.0–6.1 / 12.9–13.4 | 6.5–6.8 | 5.7–5.8 |
+| WebGL 2, uncapped, 2 runs | 134–138 | 7.3–7.4 / 8.8–10.0 | See below | 7.1–7.2 |
+
+In uncapped mode the main thread also waits for the graphics card, so its time is not the cost of the JavaScript. On WebGL 2 the GPU timer then reads 19 ms for frames that are delivered every 7.3 ms, because it includes the wait behind earlier frames. The frame interval is the useful value there.

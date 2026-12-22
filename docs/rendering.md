@@ -58,6 +58,32 @@ The disk includes relativistic beaming and gravitational color shift. One black 
 
 Bruneton's method covers the disk and the stars. Nearby bodies are an extension created by this project and the greatest graphical risk. If performance is insufficient, distant asteroids are simplified first.
 
+### Phase 0 prototype
+
+The code is in `web/src/render/black-hole/`. Lengths are in Schwarzschild radii (`rs`).
+
+1. `tables.ts` integrates light paths when the scene opens, in about 0.2 s, and stores two tables: total deflection (512×512) and inverse radius along the path (256×128).
+2. For each pixel, `shader.ts` reads where the light came from and where it crossed the disk, for up to two crossings.
+3. The size of each pixel on the sky and on the disk is calculated from neighboring paths, not from differences between screen pixels. Those differences are wrong where the image jumps from one crossing to another, and drew dashed lines there.
+4. Rings thinner than a pixel, next to the edge of the shadow, receive ten samples. Other pixels receive one.
+
+`npm run check:black-hole` reads the escape angle and disk radius of individual pixels and compares them with `geodesic.ts`, which integrates each path directly without tables:
+
+| Quantity | Largest error on WebGPU and WebGL 2, from 6, 8 and 20 `rs` |
+|---|---|
+| Shadow edge, against `3√3/2 rs` | 0.002% |
+| Direction of the sky, 99% of the samples | 0.0003 rad |
+| Radius where light crosses the disk, 99% of the samples | 0.015% |
+
+Approximations:
+
+- The camera is at rest at its position. Movement of the user does not cause aberration or color shift.
+- The disk has no thickness, so it disappears when seen exactly from the side. It goes from 3 to 13 `rs`, with matter in circular orbits, and its light does not illuminate anything.
+- The third and later crossings of the disk are not drawn. They would be a much thinner ring at the edge of the shadow.
+- The disk texture is invented. It turns at the orbital speed of each radius and is renewed periodically, before it is stretched too much.
+- The disk temperature is a choice for appearance. Real disks around black holes with the mass of a star are much hotter and shine mostly in X-rays.
+- Starlight changes brightness and color due to gravity as if all of it came from stars at 6500 K.
+
 ## Compatibility
 
 Materials are written in TSL, the Three.js shading language, for WebGPU and WebGL 2. Compute shaders may improve performance, but no essential feature may depend on them.

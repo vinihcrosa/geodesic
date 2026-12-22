@@ -15,9 +15,17 @@ export interface FrameInfo {
   readonly pathProgress: number | null;
 }
 
+/** An option that the user can change while the scene runs. */
+export interface SceneToggle {
+  readonly label: string;
+  readonly on: boolean;
+  set(on: boolean): void;
+}
+
 /** A running scene. The engine calls it once per frame. */
 export interface SceneInstance {
   readonly bodyCount: number;
+  readonly toggles?: readonly SceneToggle[];
   resize(width: number, height: number): void;
   render(frame: FrameInfo): void;
   /** Physics time of the newest state, in milliseconds. Returns null when there is none to report. */
