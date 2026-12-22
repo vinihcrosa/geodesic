@@ -1,10 +1,23 @@
-import { Vector4, type Node } from 'three/webgpu';
-import { Fn, If, Loop, exp2, float, int, log2, uniform, uniformArray, vec4 } from 'three/tsl';
+import { Vector2, Vector4, type Node } from 'three/webgpu';
+import {
+  Fn,
+  If,
+  Loop,
+  exp2,
+  select,
+  float,
+  int,
+  log2,
+  uniform,
+  uniformArray,
+  vec4,
+} from 'three/tsl';
 import type { Triple } from '../../sim/messages';
 import {
   ACCELERATION,
   SOURCE_VALUES,
   STRENGTH_RANGE,
+  attract,
   type GravityField,
 } from '../../universe/gravity';
 
@@ -18,14 +31,18 @@ const LOG_3 = Math.log2(3);
 export class FieldNodes {
   private readonly places: Vector4[];
   private readonly sizes: Vector4[];
+  private readonly drawn: Vector4[];
   private readonly placeNodes;
   private readonly sizeNodes;
+  private readonly drawnNodes;
   private readonly count = uniform(0, 'int');
 
   constructor(room: number) {
     const create = () => Array.from({ length: room }, () => new Vector4());
     this.places = create();
     this.sizes = create();
+    this.drawn = create();
+    this.drawnNodes = uniformArray<'vec4'>(this.drawn, 'vec4');
     this.placeNodes = uniformArray<'vec4'>(this.places, 'vec4');
     this.sizeNodes = uniformArray<'vec4'>(this.sizes, 'vec4');
   }
@@ -39,6 +56,9 @@ export class FieldNodes {
       this.places[i]?.set(x - camera[0], y - camera[1], z - camera[2], gm);
       const [seen = 0, real = 0, from = 0, to = 0] = field.sizes.subarray(k, k + SOURCE_VALUES);
       this.sizes[i]?.set(seen, real, from, to);
+      const [start = 0, end = 0, value = 0] = field.drawn.subarray(k, k + SOURCE_VALUES);
+      const slope = start > 0 ? attract(gm, field.realDistance(i, start), 0)[0] : 0;
+      this.drawn[i]?.set(start, end, value, slope);
     }
   }
 
@@ -65,16 +85,64 @@ export class FieldNodes {
     });
     return sum;
   });
-}
 
-/** Place of an attraction in AU per day squared on the scale of the views. See `strengthLevel`. */
-export function strengthLevel(attraction: Node<'float'>): Node<'float'> {
-  const [from, to] = STRENGTH_RANGE;
-  const power = log2(attraction.mul(ACCELERATION).max(1e-20)).mul(Math.LOG10E * Math.LN2);
-  return power
-    .sub(from)
-    .div(to - from)
-    .clamp(0, 1);
+  /** See `GravityField.drawnPotential`. */
+  readonly drawnPotential = Fn(([point]: [Node<'vec3'>]) => {
+    const sum = float(0).toVar();
+    this.each((place, sizes, index) => {
+      const drawn = vec4(this.drawnNodes.element(index)).toVar();
+      const radius = exp2(sizes.x).toVar();
+      const seen = place.xyz.sub(point).length().max(radius).toVar();
+      const [from, to] = [drawn.x, drawn.y];
+      If(seen.greaterThanEqual(to), () => {
+        sum.subAssign(place.w.div(seen));
+      })
+        .ElseIf(seen.greaterThanEqual(from), () => {
+          const width = to.sub(from).toVar();
+          const part = seen.sub(from).div(width).toVar();
+          const left = part.oneMinus().toVar();
+          const end = place.w.div(to).toVar();
+          const first = part.mul(2).add(1).mul(drawn.z).add(part.mul(width).mul(drawn.w));
+          const last = part.mul(-2).add(3).mul(end).add(left.mul(width).mul(end).div(to));
+          sum.addAssign(left.mul(left).mul(first).sub(part.mul(part).mul(last)));
+        })
+        .Else(() => {
+          const surface = place.w.mul(radius).mul(exp2(sizes.y.mul(-2)));
+          const inner = (radii: Node<'float'>) => {
+            const far = radii.div(3).toVar();
+            const square = far.mul(far);
+            return select(
+              radii.lessThanEqual(3),
+              float(1)
+                .div(radii)
+                .sub(1 / 3),
+              float(1).div(square.mul(square)).sub(1).div(12),
+            );
+          };
+          const apart = inner(seen.div(radius)).sub(inner(from.div(radius)));
+          sum.addAssign(drawn.z.sub(surface.mul(apart)));
+        });
+    });
+    return sum;
+  });
+
+  /** Distance to the center of the closest body. */
+  readonly closest = Fn(([point]: [Node<'vec3'>]) => {
+    const shortest = float(1e9).toVar();
+    this.each((place) => {
+      shortest.assign(shortest.min(place.xyz.sub(point).length()));
+    });
+    return shortest;
+  });
+
+  /** Ends of the scale of strengths, as powers of ten in m/s². See `strengthLevel`. */
+  readonly range = uniform(new Vector2(...STRENGTH_RANGE));
+
+  /** Place of an attraction in AU per day squared on that scale, from 0 to 1. */
+  readonly level = (attraction: Node<'float'>): Node<'float'> => {
+    const power = log2(attraction.mul(ACCELERATION).max(1e-20)).mul(Math.LOG10E * Math.LN2);
+    return power.sub(this.range.x).div(this.range.y.sub(this.range.x)).clamp(0, 1);
+  };
 }
 
 /** See `GravityField.realDistance`. */

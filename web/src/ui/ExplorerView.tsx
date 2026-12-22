@@ -7,6 +7,7 @@ import { BELT, type AsteroidEntry, type Explorer, type TourState } from '../univ
 import { BodyEditor } from './BodyEditor';
 import { BodyGallery } from './BodyGallery';
 import { BodyList } from './BodyList';
+import { GravityBar, GravityLegend } from './GravityBar';
 import { LaunchPanel } from './LaunchPanel';
 import { DetailsPanel } from './DetailsPanel';
 import { QualitySwitch, type QualityControl } from './QualitySwitch';
@@ -24,6 +25,7 @@ const SHORTCUTS = [
   ['0 – 9', 'Sun, planets and Pluto'],
   ['H', 'Whole system'],
   ['B', 'Asteroid belt'],
+  ['G', 'Show gravity'],
   ['/', 'Search'],
   ['N', 'Add a body: click or drag to place it'],
   ['E, Delete', 'Edit or remove it'],
@@ -42,7 +44,7 @@ const isTyping = (target: EventTarget | null) =>
 /** The address does not describe the scene anymore. */
 function forgetEncounter(): void {
   const parameters = new URLSearchParams(window.location.search);
-  for (const name of ['encounter', 'count', 'speed', 'mode', 'bodies', 'paused'])
+  for (const name of ['encounter', 'lesson', 'count', 'speed', 'mode', 'bodies', 'paused'])
     parameters.delete(name);
   window.history.replaceState(null, '', `?${parameters}`);
 }
@@ -82,6 +84,14 @@ export function ExplorerView({
   const [message, setMessage] = useState<string | null>(null);
   const [history, setHistory] = useState(explorer.workshop.history);
   const [, setVersion] = useState(explorer.version);
+  const { gravity } = explorer;
+  /** What the address says about the views of gravity. The interface is drawn again when it changes. */
+  const [views, setViews] = useState(gravity.text);
+  const [, setAdjustments] = useState(0);
+  const refreshGravity = useCallback(() => {
+    setViews(gravity.text);
+    setAdjustments((count) => count + 1);
+  }, [gravity]);
   const root = useRef<HTMLDivElement>(null);
   const focusAtStart = useRef(new URLSearchParams(window.location.search).get('focus'));
 
@@ -128,6 +138,15 @@ export function ExplorerView({
     }
     window.history.replaceState(null, '', `?${parameters}`);
   }, [id, title]);
+
+  useEffect(() => {
+    const parameters = new URLSearchParams(window.location.search);
+    if ((parameters.get('field') ?? '') === views) return;
+    if (views) parameters.set('field', views);
+    else parameters.delete('field');
+    const text = parameters.toString().replaceAll('%2C', ',');
+    window.history.replaceState(null, '', `?${text}`);
+  }, [views]);
 
   // The title ends with any action, which also has its usual effect.
   useEffect(() => {
@@ -233,6 +252,10 @@ export function ExplorerView({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
       if (event.code === 'KeyU') setHidden((value) => !value);
+      if (event.code === 'KeyG') {
+        gravity.toggle();
+        refreshGravity();
+      }
       if (event.key === '/') {
         event.preventDefault();
         setHidden(false);
@@ -241,7 +264,7 @@ export function ExplorerView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [gravity, refreshGravity]);
 
   const visit = useCallback(
     (index: number) => {
@@ -293,9 +316,16 @@ export function ExplorerView({
   }
   if (hidden) {
     return (
-      <button type="button" className="show-interface" onClick={() => setHidden(false)}>
-        Show the interface (U)
-      </button>
+      <>
+        {views && (
+          <div className="gravity-corner">
+            <GravityLegend controls={gravity} />
+          </div>
+        )}
+        <button type="button" className="show-interface" onClick={() => setHidden(false)}>
+          Show the interface (U)
+        </button>
+      </>
     );
   }
   return (
@@ -351,6 +381,7 @@ export function ExplorerView({
           onRemove={remove}
         />
       )}
+      {views && <GravityBar controls={gravity} onChange={refreshGravity} />}
       {message && (
         <p className="message panel" role="alert">
           {message}.
@@ -380,6 +411,21 @@ export function ExplorerView({
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6.5 3.5h11v17L12 16.6l-5.5 3.9zm1.8 1.8v11.7l3.7-2.6 3.7 2.6V5.3z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="round panel"
+          aria-label="Gravity"
+          title="Show gravity (G)"
+          aria-pressed={views !== ''}
+          onClick={() => {
+            gravity.toggle();
+            refreshGravity();
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 9.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6M11.2 2h1.6v5.4h-1.6zm0 14.6h1.6V22h-1.6zM2 11.2h5.4v1.6H2zm14.6 0H22v1.6h-5.4zM5.5 4.4l3.8 3.8-1.1 1.1-3.8-3.8zm10.3 10.3 3.8 3.8-1.1 1.1-3.8-3.8zM18.5 4.4l1.1 1.1-3.8 3.8-1.1-1.1zM8.2 14.7l1.1 1.1-3.8 3.8-1.1-1.1z" />
           </svg>
         </button>
         <ScaleSwitch scale={scale} />

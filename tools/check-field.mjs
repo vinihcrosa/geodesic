@@ -1,13 +1,18 @@
 // Checks the views of gravity in Chrome, on the real GPU, with both graphics interfaces:
 //
 //   - the field that the graphics card calculates is the one of the C core, around every body, in the
-//     whole system and after bodies change.
+//     whole system and after bodies change;
+//   - the lines end at the body where they start, and never go through another one;
+//   - the simulation has the same bits with the views and without them.
 //
 //   npm run check:field
+import { readFile } from 'node:fs/promises';
 import { describeGpu, openPage, serveBuild } from './browser.mjs';
 
 /** Largest relative difference with the core, outside of the bodies. */
 const LIMIT = 0.01;
+/** Every view, for the page address. */
+const ALL = 'lines,map';
 
 const server = await serveBuild();
 const failures = [];
@@ -35,14 +40,93 @@ async function checkValues(backend) {
       if (exact) expect(`${backend}: ${name}`, Math.max(attraction, potential) < LIMIT, detail);
       else console.log(`scale  ${backend}: ${name} (${detail})`);
     }
+    const lines = JSON.parse(
+      await page.evaluate(() => document.querySelector('[data-lines]')?.dataset.lines ?? '{}'),
+    );
+    const detail = `${lines.lines} lines, start ${(100 * lines.start).toFixed(1)}% over the surface`;
+    expect(
+      `${backend}: every line ends at its own body`,
+      lines.lines > 200 && lines.lost === 0,
+      detail,
+    );
+    expect(`${backend}: no line goes through a body`, lines.inside === 0, `${lines.inside}`);
   } finally {
     await browser.close();
   }
 }
 
+/** Opens the page and does something with it. */
+async function visit(parameters, action) {
+  const { browser, page } = await openPage({ width: 1000, height: 640 });
+  page.setDefaultTimeout(30_000);
+  try {
+    await page.goto(`${server.url}?scene=system&${parameters}`);
+    await page.waitForFunction(() => window.geodesicReady, null, { timeout: 60_000 });
+    await page.locator('.time-bar').waitFor();
+    return await action(page);
+  } finally {
+    await browser.close();
+  }
+}
+
+/** The text of the file with this moment of the scene. */
+async function save(page) {
+  await page.keyboard.press('Control+s');
+  const library = page.locator('.library');
+  await library.getByRole('textbox').fill('Bits');
+  await page.keyboard.press('Enter');
+  const download = page.waitForEvent('download');
+  await library.getByRole('button', { name: 'Save Bits as a file' }).click();
+  const text = await readFile(await (await download).path(), 'utf8');
+  await page.keyboard.press('Escape');
+  return text;
+}
+
+/**
+ * Continues the same moment, after a giant impact, with the views and without them. A step that
+ * crosses an impact ends at a time that depends on the page, so both start after it.
+ */
+async function checkSimulation(backend) {
+  const impact = await visit(`encounter=giant-impact&backend=${backend}`, async (page) => {
+    const hit = () => Number(document.querySelector('.technical-layer')?.dataset.impacts) > 0;
+    await page.waitForFunction(hit);
+    await page.waitForTimeout(3000);
+    await page.keyboard.press('Space');
+    return save(page);
+  });
+  const go = (views) =>
+    visit(`backend=${backend}&focus=earth&field=${views}`, async (page) => {
+      await page.keyboard.press('Control+s');
+      await page.locator('.library input[type=file]').setInputFiles({
+        name: 'a.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(impact),
+      });
+      await page.locator('.library').waitFor({ state: 'detached' });
+      await page.mouse.move(420, 380);
+      for (let i = 0; i < 3; i += 1) {
+        await page.locator('.time-bar').getByRole('button', { name: 'Single step' }).click();
+        await page.waitForTimeout(1600);
+      }
+      const visible = (await page.locator('.gravity-bar').count()) > 0;
+      return { visible, snapshot: JSON.parse(await save(page)).snapshot };
+    });
+  const [off, on] = await Promise.all([go(''), go(ALL)]);
+  const hours = 24 * (on.snapshot.time - JSON.parse(impact).snapshot.time);
+  expect(
+    `${backend}: the views do not change one bit of the simulation`,
+    JSON.stringify(on.snapshot) === JSON.stringify(off.snapshot) &&
+      hours > 0 &&
+      on.visible &&
+      !off.visible,
+    `${on.snapshot.small.count} small bodies, ${hours.toFixed(2)} hours after an impact`,
+  );
+}
+
 try {
   // They compare numbers, not times, so they can run together.
   await Promise.all(['webgpu', 'webgl'].map(checkValues));
+  await Promise.all(['webgpu', 'webgl'].map(checkSimulation));
 } finally {
   await server.close();
 }

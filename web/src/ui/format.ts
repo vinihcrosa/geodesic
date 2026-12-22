@@ -91,3 +91,10 @@ export function formatMass(mass: number, digits = 4): { kilograms: string; earth
     earths: `${earths < 0.001 ? formatScientific(earths, 3) : formatNumber(earths, 4)} × Earth`,
   };
 }
+
+/** The strength of gravity, given in m/s², in the unit that reads better. */
+export function formatStrength(strength: number): string {
+  if (strength >= 0.0995) return `${formatNumber(strength, 3)} m/s²`;
+  if (strength >= 0.000_099_5) return `${formatNumber(strength * 1e3, 3)} mm/s²`;
+  return `${formatNumber(strength * 1e6, 3)} µm/s²`;
+}

@@ -40,8 +40,14 @@ const BEND = 1.5;
 /** A place that no distance reaches, so that every one is real. As a logarithm. */
 const NOWHERE = -60;
 
+/** Steps of the numerical integral of `drawnPotential`. */
+const INTERVALS = 24;
+
 /** Closer than this, in visible radii, a place belongs to a body. See `realPlace`. */
 const NEXT = 3;
+
+/** Two bodies whose masses have at most this ratio have a place of balance in the image. */
+const MOST_UNEQUAL = 20;
 
 /** Smallest radius of a moon on the page, in pixels, that has its own field in the image. */
 const SMALLEST_MOON = 0.3;
@@ -81,6 +87,11 @@ export class GravityField {
    * its own scale starts to end and where it has ended.
    */
   readonly sizes: Float64Array;
+  /**
+   * For `drawnPotential`: the distances on screen where the own scale of each body starts to end and
+   * where it has ended, in AU, and its value there. The first one is 0 in real scale.
+   */
+  readonly drawn: Float64Array;
   /** Visible radius of each body, in AU. */
   readonly radii: Float64Array;
   /** Place in the list of the world. */
@@ -93,6 +104,7 @@ export class GravityField {
     this.capacity = world.bodies.length;
     this.places = new Float64Array(SOURCE_VALUES * this.capacity);
     this.sizes = new Float64Array(SOURCE_VALUES * this.capacity);
+    this.drawn = new Float64Array(SOURCE_VALUES * this.capacity);
     this.radii = new Float64Array(this.capacity);
     this.slots = new Int32Array(this.capacity).fill(-1);
   }
@@ -144,6 +156,10 @@ export class GravityField {
       const same = scale.mode === 'real';
       sizes[k + 2] = same ? NOWHERE : Math.log2(from * seen);
       sizes[k + 3] = same ? NOWHERE + 1 : Math.log2(to * seen);
+      // Next to a star, the lines are spheres around it with any scale, so the real one is enough.
+      const [start, end] = same || star || real >= seen ? [0, 0] : [from * seen, to * seen];
+      const gm = places[k + 3] ?? 0;
+      this.drawn.set([start, end, end && -gm / end - this.integrate(i, start, end), 0], k);
     });
   }
 
@@ -158,6 +174,54 @@ export class GravityField {
     const part = Math.min(Math.max((distance - from) / (to - from), 0), 1);
     const far = part * part * (3 - 2 * part);
     return 2 ** (own + (distance - own) * far);
+  }
+
+  /** What the attraction of a body adds up to between two distances on screen. */
+  private integrate(index: number, from: number, to: number): number {
+    const k = SOURCE_VALUES * index;
+    const pull = (seen: number) =>
+      attract(this.places[k + 3] ?? 0, this.realDistance(index, seen), 0)[0];
+    const step = (to - from) / INTERVALS;
+    let sum = 0;
+    for (let i = 0; i < INTERVALS; i += 1) {
+      const start = from + i * step;
+      sum += (step / 6) * (pull(start) + 4 * pull(start + step / 2) + pull(start + step));
+    }
+    return sum;
+  }
+
+  /**
+   * The potential of the attraction as it is drawn: its slope on the image is `sample`, so its lines
+   * cross the ones of the field at right angles. In real scale it is the real potential. In
+   * cinematic scale its shape is useful and its value is not, because distances are enlarged.
+   */
+  drawnPotential(x: number, y: number, z: number): number {
+    const { places, sizes, drawn, radii, count } = this;
+    let sum = 0;
+    for (let i = 0; i < count; i += 1) {
+      const k = SOURCE_VALUES * i;
+      const [px = 0, py = 0, pz = 0, gm = 0] = places.subarray(k, k + SOURCE_VALUES);
+      const [from = 0, to = 0, start = 0] = drawn.subarray(k, k + SOURCE_VALUES);
+      const radius = radii[i] ?? 0;
+      const seen = Math.max(Math.hypot(px - x, py - y, pz - z), radius);
+      const surface = (gm * radius) / 4 ** (sizes[k + 1] ?? 0);
+      if (seen >= to) sum -= gm / seen;
+      else if (seen >= from) {
+        const width = to - from;
+        const part = (seen - from) / width;
+        const [first] = attract(gm, this.realDistance(i, from), 0);
+        const left = 1 - part;
+        sum +=
+          left * left * ((1 + 2 * part) * start + part * width * first) +
+          part * part * ((3 - 2 * part) * (-gm / to) - (left * width * gm) / to ** 2);
+      } else {
+        // As `realDistance`: in proportion up to 3 radii, and then with a power.
+        const inner = (radii: number) =>
+          radii <= 3 ? 1 / radii - 1 / 3 : ((radii / 3) ** -4 - 1) / 12;
+        sum += start - surface * (inner(seen / radius) - inner(from / radius));
+      }
+    }
+    return sum;
   }
 
   /**
@@ -217,6 +281,31 @@ export class GravityField {
       main,
       distance,
     };
+  }
+
+  /**
+   * The place between the two heaviest bodies where their pulls cancel out on the image, or null when
+   * one is so much heavier that the place would be next to the other one.
+   */
+  balance(): Triple | null {
+    const { places, radii, count } = this;
+    if (count < 2) return null;
+    const [first, second] = [places.subarray(0, 4), places.subarray(4, 8)];
+    if ((first[3] ?? 0) > MOST_UNEQUAL * (second[3] ?? 0)) return null;
+    const way = [0, 1, 2].map((k) => (second[k] ?? 0) - (first[k] ?? 0));
+    const apart = Math.hypot(...way);
+    if (apart <= (radii[0] ?? 0) + (radii[1] ?? 0)) return null;
+    const at = (part: number) => way.map((v, k) => (first[k] ?? 0) + part * v) as unknown as Triple;
+    let [low, high] = [(radii[0] ?? 0) / apart, 1 - (radii[1] ?? 0) / apart];
+    // Close to the first body the pull goes back to it, and close to the second one to the second.
+    for (let i = 0; i < 40; i += 1) {
+      const middle = (low + high) / 2;
+      const pull = this.sample(...at(middle));
+      const forward = way.reduce((sum, v, k) => sum + v * (pull[k] ?? 0), 0);
+      if (forward < 0) low = middle;
+      else high = middle;
+    }
+    return at((low + high) / 2);
   }
 
   /**

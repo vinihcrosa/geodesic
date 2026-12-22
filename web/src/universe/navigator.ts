@@ -71,6 +71,8 @@ const nearestTurn = (angle: number, other: number) =>
 export class Navigator {
   /** Position of the camera in AU, after `update`. */
   readonly camera: [number, number, number] = [0, 0, 0];
+  /** What the camera turns around, in AU. In a journey it moves from one body to the other. */
+  readonly center: [number, number, number] = [0, 0, 0];
   /** Unit vector from the camera to the center of the view. */
   readonly forward: [number, number, number] = [1, 0, 0];
   /** Distance from the camera to the closest surface or air, in AU. */
@@ -278,6 +280,7 @@ export class Navigator {
       Math.sin(elevation),
     ] as const;
     for (let k = 0; k < 3; k += 1) {
+      this.center[k] = center[k] ?? 0;
       this.camera[k] = (center[k] ?? 0) + (direction[k] ?? 0) * distance;
       this.forward[k] = -(direction[k] ?? 0);
     }

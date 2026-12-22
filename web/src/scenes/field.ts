@@ -7,11 +7,13 @@ import {
   QuadMesh,
   RGBAFormat,
   RenderTarget,
+  Vector2,
   type WebGPURenderer,
 } from 'three/webgpu';
-import { int, ivec2, screenCoordinate, textureLoad, vec3, vec4 } from 'three/tsl';
+import { int, ivec2, screenCoordinate, textureLoad, uniform, vec3, vec4 } from 'three/tsl';
 import { createRandom } from '../random';
 import { FieldNodes } from '../render/gravity/field';
+import { FieldLines } from '../render/gravity/lines';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { CoreMemory, loadCore } from '../sim/core';
 import coreUrl from '../sim/generated/geodesic.wasm?url';
@@ -21,10 +23,13 @@ import { describeSystem } from '../sim/systems';
 import { BODY_TYPES, createBody } from '../universe/body-types';
 import { GravityField } from '../universe/gravity';
 import type { ScaleMode } from '../universe/scale';
+import { fall } from '../universe/line-check';
 import { World } from '../universe/world';
 
 /** Places of each measurement. WebGPU reads rows of images whose size is a multiple of this. */
 const POINTS = 1024;
+/** Lines around each body in their check. */
+const ROWS = 16;
 
 export interface FieldCheck {
   readonly name: string;
@@ -116,6 +121,69 @@ async function createReference() {
   };
 }
 
+/** What was found about the lines of the field that the graphics card traced. */
+export interface LineCheck {
+  readonly lines: number;
+  /** Lines whose attraction, followed from their far end, does not arrive at their own body. */
+  readonly lost: number;
+  /** Lines with a point inside of any body. */
+  readonly inside: number;
+  /** Farthest start from the surface, as a part of the radius. */
+  readonly start: number;
+}
+
+/** Traces lines around every body on the graphics card, and follows them back with the page. */
+async function checkLines(renderer: WebGPURenderer, field: GravityField, world: World) {
+  const nodes = new FieldNodes(field.room);
+  const one = uniform(1);
+  const lines = new FieldLines(ROWS, nodes, {
+    size: uniform(new Vector2(1, 1)),
+    ratio: one,
+    near: one,
+  });
+  const result = { lines: 0, lost: 0, inside: 0, start: 0 };
+  try {
+    for (let i = 0; i < field.count; i += 1) {
+      const center = [...field.places.subarray(4 * i, 4 * i + 3)] as unknown as Triple;
+      const radius = field.radii[i] ?? 0;
+      nodes.update(field, center);
+      const source = {
+        id: i,
+        lines: ROWS,
+        center: [0, 0, 0],
+        radius,
+        reach: 34,
+        opacity: 1,
+      } as const;
+      lines.update(renderer, [source], 1, 0);
+      for (const points of (await lines.read(renderer)).get(i) ?? []) {
+        if ((points[3] ?? 0) <= 0) continue;
+        const at = (k: number): Triple => [
+          center[0] + (points[4 * k] ?? 0),
+          center[1] + (points[4 * k + 1] ?? 0),
+          center[2] + (points[4 * k + 2] ?? 0),
+        ];
+        const inside = (point: Triple) =>
+          Array.from({ length: field.count }).some(
+            (_, j) =>
+              Math.hypot(...point.map((v, k) => v - (field.places[4 * j + k] ?? 0))) <
+              0.999 * (field.radii[j] ?? 0),
+          );
+        const count = points.length / 4;
+        result.lines += 1;
+        result.start = Math.max(result.start, Math.hypot(...points.subarray(0, 3)) / radius - 1);
+        if (Array.from({ length: count }, (_, k) => at(k)).some(inside)) result.inside += 1;
+        if (fall(field, at(count - 1)) !== field.slots[i]) result.lost += 1;
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+    }
+  } finally {
+    lines.dispose();
+    world.advance(0);
+  }
+  return result;
+}
+
 /** The largest differences between two lists of attraction and potential. */
 function compare(name: string, found: ArrayLike<number>, expected: ArrayLike<number>): FieldCheck {
   let [attraction, potential] = [0, 0];
@@ -195,7 +263,7 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     return compare(name, await reader.read(field, sun, points), reference(world, points));
   };
 
-  const run = async (): Promise<readonly FieldCheck[]> => {
+  const run = async (): Promise<{ checks: readonly FieldCheck[]; lines: LineCheck }> => {
     const checks: FieldCheck[] = [];
     const show = (mode: ScaleMode) => {
       world.setMode(mode);
@@ -226,6 +294,7 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     checks.push(await aroundBodies('Cinematic, against the real place, 1 to 3 radii', 3, 'core'));
     checks.push(await aroundBodies('The same, 1 to 100 radii', 100, 'core'));
     checks.push(await aroundBodies('Cinematic, 1 to 100 radii, against the page', 100, 'page'));
+    const lines = await checkLines(renderer, field, world);
     show('real');
     const type = BODY_TYPES.find(({ kind }) => kind === 'star');
     if (!type) throw new Error('There is no type of star');
@@ -236,7 +305,7 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     checks.push(await inSystem('After it is moved'));
     await settle(world.remove(slot));
     checks.push(await inSystem('After it is removed'));
-    return checks;
+    return { checks, lines };
   };
 
   const overlay = document.createElement('div');
@@ -247,7 +316,7 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
   (background.material as MeshBasicNodeMaterial).colorNode = vec3(0.004, 0.005, 0.009);
   let busy = true;
   run()
-    .then((checks) => {
+    .then(({ checks, lines }) => {
       const table = document.createElement('table');
       table.innerHTML =
         '<tr><th>Largest relative difference</th><th>Attraction</th><th>Potential</th></tr>';
@@ -257,7 +326,11 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
         row.insertCell().textContent = `${(100 * attraction).toFixed(4)}%`;
         row.insertCell().textContent = `${(100 * potential).toFixed(4)}%`;
       }
+      const row = table.insertRow();
+      row.insertCell().textContent = 'Lines that end at their own body';
+      row.insertCell().textContent = `${lines.lines - lines.lost} of ${lines.lines}`;
       overlay.replaceChildren(table);
+      overlay.dataset['lines'] = JSON.stringify(lines);
       overlay.dataset['checks'] = JSON.stringify(checks);
     })
     .catch((error: unknown) => {

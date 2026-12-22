@@ -4,6 +4,7 @@ import { ORBIT_VALUES } from '../sim/messages';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
 import { meanSpacing, planTour } from './belt-tour';
+import type { GravityControls } from './gravity-controls';
 import { Launcher } from './launcher';
 import { Workshop } from './workshop';
 import { readScene, writeScene, type SavedScene } from './saved-scene';
@@ -127,6 +128,11 @@ export class Explorer {
   get shift(): readonly [number, number] {
     const part = this.framing * this.framing * (3 - 2 * this.framing);
     return [TITLE_SHIFT[0] * part, TITLE_SHIFT[1] * part];
+  }
+
+  /** Which views of gravity are visible. */
+  get gravity(): GravityControls {
+    return this.world.gravity;
   }
 
   get bodies(): readonly KnownBody[] {

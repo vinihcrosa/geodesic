@@ -19,6 +19,8 @@ export interface QualitySettings {
   readonly fullTextures: boolean;
   /** Most sparks and clouds of dust that impacts can have at the same time. */
   readonly particles: number;
+  /** Most lines of the gravity field. */
+  readonly fieldLines: number;
 }
 
 export const SETTINGS: Record<Quality, QualitySettings> = {
@@ -30,6 +32,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     asteroidEdge: 9,
     fullTextures: false,
     particles: 1500,
+    fieldLines: 240,
   },
   medium: {
     resolution: 0.8,
@@ -39,6 +42,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     asteroidEdge: 6,
     fullTextures: true,
     particles: 4000,
+    fieldLines: 420,
   },
   high: {
     resolution: 1,
@@ -48,6 +52,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     asteroidEdge: 5,
     fullTextures: true,
     particles: 8000,
+    fieldLines: 640,
   },
   ultra: {
     resolution: 1.4,
@@ -57,6 +62,7 @@ export const SETTINGS: Record<Quality, QualitySettings> = {
     asteroidEdge: 4,
     fullTextures: true,
     particles: 14_000,
+    fieldLines: 640,
   },
 };
 

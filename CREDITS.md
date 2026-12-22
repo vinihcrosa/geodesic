@@ -64,6 +64,7 @@ Data and formulas, without copied code or files:
 | Amount of air along a path, in `web/src/render/bodies/atmosphere.ts` | Approximation of the Chapman function by Christian Schüler, GPU Pro 3 (2012). Written from the formula |
 | Size of the rings of Jupiter, Uranus and Neptune (their brightness is adjusted by hand), in `web/src/render/bodies/rings.ts` | [Planetary ring fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html), NASA Space Science Data Coordinated Archive |
 | Mean densities of asteroids, in `tools/data/asteroids.py` | Krasinsky, Pitjeva, Vasilyev and Yagudina, [Icarus 158, 98 (2002)](https://ui.adsabs.harvard.edu/abs/2002Icar..158...98K/abstract), as quoted in [Standard asteroid physical characteristics](https://en.wikipedia.org/wiki/Standard_asteroid_physical_characteristics) |
+| Simulation of color vision deficiencies, in `web/tests/gravity-ramp.test.ts` | Machado, Oliveira and Fernandes, [IEEE Transactions on Visualization and Computer Graphics 15, 1291 (2009)](https://doi.org/10.1109/TVCG.2009.113). Published matrices |
 | Random numbers | PCG (O'Neill) and mulberry32 (Ettinger) algorithms |
 
 Libraries installed by npm, such as Three.js and React, keep their licenses in their packages.
