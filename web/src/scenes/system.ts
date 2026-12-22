@@ -1,0 +1,325 @@
+import { Fn, cross, positionLocal, uniform, varying, vec3 } from 'three/tsl';
+import { Vector3 } from 'three/webgpu';
+import { numberParameter } from '../render/options';
+import { bodyColor } from '../render/palette';
+import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
+import { loadMilkyWay, milkyWay, stars } from '../render/sky';
+import { Stage } from '../render/stage';
+import { Labels } from '../render/technical/labels';
+import { Spheres } from '../render/technical/markers';
+import { Ribbons } from '../render/technical/ribbons';
+import { describeGroup, traceOrbit } from '../sim/orbit-path';
+import { CameraInput } from '../universe/input';
+import { World } from '../universe/world';
+
+const DEGREE = Math.PI / 180;
+const HOUR = 1 / 24;
+const ORBIT_SEGMENTS = 96;
+const STAR_BRIGHTNESS = 30;
+/** Smallest radius of a body on the page, in pixels. */
+const SMALLEST_RADIUS = 1.6;
+/** An orbit appears when its radius on the page is between these values, in pixels. */
+const HIDDEN_ORBIT = 14;
+const VISIBLE_ORBIT = 40;
+/** A click also finds a body this far from it, in pixels. */
+const CLICK_DISTANCE = 14;
+
+function smooth(low: number, high: number, value: number): number {
+  const x = Math.min(Math.max((value - low) / (high - low), 0), 1);
+  return x * x * (3 - 2 * x);
+}
+
+/** Place of a body on the page. */
+interface Mark {
+  x: number;
+  y: number;
+  /** Radius in pixels. */
+  size: number;
+  /** Distance to the camera in AU. */
+  distance: number;
+  inFront: boolean;
+  /** From 0, too close to its parent to be told apart, to 1. */
+  visibility: number;
+}
+
+async function create(context: SceneContext): Promise<SceneInstance> {
+  const { renderer, options, previous, showProblem } = context;
+  const { parameters } = options;
+  const world =
+    previous instanceof World
+      ? previous
+      : await World.start({
+          speed: numberParameter(parameters, 'speed', HOUR, 1e-6, 1e5),
+          onProblem: showProblem,
+        });
+  const { bodies, navigator, places, radii } = world;
+  const milkyWayMap = await loadMilkyWay();
+
+  // ------------------------------------------------------------------ image
+  const stage = new Stage(renderer, options.quality === 'low' ? 0 : 4);
+  const { screen } = stage;
+  const sun = uniform(new Vector3());
+  stage.scene.backgroundNode = Fn(() => {
+    const direction = varying(positionLocal).normalize().toVar();
+    const axisA = cross(direction, vec3(0.31, 0.53, 0.79))
+      .normalize()
+      .toVar();
+    const pixel = screen.pixelAngle;
+    const footprint = { sizeA: pixel, sizeB: pixel, pixelAngle: pixel };
+    const sky = { direction, axisA, axisB: cross(direction, axisA), ...footprint };
+    const galaxy = milkyWay(milkyWayMap, sky).toVar();
+    return galaxy.mul(0.3).add(stars(sky, galaxy.g).mul(0.5));
+  })();
+  const spheres = new Spheres(bodies.length, sun);
+  const orbits = new Ribbons(bodies.length * 2 * ORBIT_SEGMENTS, 1, screen);
+  stage.scene.add(spheres.mesh, orbits.mesh);
+  await stage.prepare();
+
+  const layer = document.createElement('div');
+  layer.className = 'technical-layer';
+  const labels = new Labels(layer);
+  const colors = bodies.map(({ id }) => bodyColor(id));
+
+  // ------------------------------------------------------------------ input
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  navigator.reducedMotion = () => motion.matches;
+
+  /** Index of the body under a point of the page, or -1. */
+  const pick = (x: number, y: number): number => {
+    let best = -1;
+    let shortest = CLICK_DISTANCE;
+    marks.forEach((mark, i) => {
+      if (!mark.inFront || mark.visibility < 0.3) return;
+      const distance = Math.max(Math.hypot(mark.x - x, mark.y - y) - mark.size, 0);
+      // Of the bodies under the pointer, the closest one to the camera hides the others.
+      const hidden =
+        distance === shortest && best >= 0 && mark.distance > (marks[best]?.distance ?? 0);
+      if (distance > shortest || hidden) return;
+      shortest = distance;
+      best = i;
+    });
+    if (shortest === 0) return best;
+    const text = labels.find(x, y);
+    return text === null ? best : bodies.findIndex(({ name }) => name === text);
+  };
+  const canvas = renderer.domElement;
+  const input = new CameraInput(canvas, navigator, {
+    onClick(x, y) {
+      const index = pick(x, y);
+      if (index >= 0 && index !== navigator.focus) world.visit(index);
+    },
+    onDoubleClick(x, y) {
+      const index = pick(x, y);
+      if (index >= 0) world.visit(index);
+    },
+    onMove(x, y) {
+      canvas.style.cursor = pick(x, y) >= 0 ? 'pointer' : '';
+    },
+  });
+  const planets = bodies.flatMap(({ kind }, i) => (kind === 'moon' ? [] : [i]));
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target instanceof HTMLElement && event.target.closest('input, select, textarea')) {
+      return;
+    }
+    const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1];
+    if (digit !== undefined) world.visit(planets[Number(digit)] ?? 0);
+    if (event.code === 'KeyH') world.visitSystem();
+  };
+  window.addEventListener('keydown', onKeyDown);
+
+  // ------------------------------------------------------------------ frame
+  const marks: Mark[] = bodies.map(() => ({
+    x: 0,
+    y: 0,
+    size: 0,
+    distance: 1,
+    inFront: false,
+    visibility: 1,
+  }));
+  const relative = new Float64Array(3 * bodies.length);
+  const projected = new Vector3();
+  const place = (index: number): [number, number, number] => [
+    relative[3 * index] ?? 0,
+    relative[3 * index + 1] ?? 0,
+    relative[3 * index + 2] ?? 0,
+  ];
+
+  const pointCamera = () => {
+    const { camera, forward } = navigator;
+    camera.forEach((v, k) => {
+      stage.camera[k] = v;
+    });
+    stage.eye.up.set(0, 0, 1);
+    stage.eye.lookAt(...forward);
+    stage.eye.updateMatrixWorld();
+    stage.setNearest(navigator.nearest);
+  };
+
+  const measureBodies = () => {
+    const pixelAngle = stage.pixelAngle;
+    marks.forEach((mark, i) => {
+      for (let k = 0; k < 3; k += 1) {
+        relative[3 * i + k] = (places[3 * i + k] ?? 0) - (stage.camera[k] ?? 0);
+      }
+      projected.set(...place(i));
+      mark.distance = projected.length();
+      projected.applyMatrix4(stage.eye.matrixWorldInverse);
+      mark.inFront = projected.z < 0;
+      projected.applyMatrix4(stage.eye.projectionMatrix);
+      mark.x = (projected.x * 0.5 + 0.5) * stage.width;
+      mark.y = (0.5 - projected.y * 0.5) * stage.height;
+      mark.size = (radii[i] ?? 0) / mark.distance / pixelAngle;
+      const parent = world.parents[i] ?? -1;
+      if (parent < 0) return;
+      let apart = 0;
+      for (let k = 0; k < 3; k += 1) {
+        apart += ((places[3 * i + k] ?? 0) - (places[3 * parent + k] ?? 0)) ** 2;
+      }
+      const size = Math.sqrt(apart) / mark.distance / pixelAngle;
+      mark.visibility = smooth(HIDDEN_ORBIT, VISIBLE_ORBIT, size);
+    });
+  };
+
+  const drawBodies = () => {
+    spheres.begin();
+    marks.forEach((mark, i) => {
+      if (mark.visibility === 0 && mark.size < 0.5) return;
+      const smallest = SMALLEST_RADIUS * mark.visibility * stage.pixelAngle * mark.distance;
+      const [r, g, b] = colors[i] ?? [1, 1, 1];
+      const light = bodies[i]?.kind === 'star' ? STAR_BRIGHTNESS : 1;
+      spheres.add(
+        ...place(i),
+        Math.max(radii[i] ?? 0, smallest),
+        [r * light, g * light, b * light],
+        1 - smooth(1, 3, mark.size / SMALLEST_RADIUS),
+      );
+    });
+    spheres.finish();
+    sun.value.set(...place(0));
+  };
+
+  const drawOrbits = () => {
+    orbits.begin();
+    const { state, parents } = world;
+    marks.forEach((mark, i) => {
+      const parent = parents[i] ?? -1;
+      if (!state || parent < 0 || mark.visibility === 0) return;
+      const [x, y, z] = place(parent);
+      const color = colors[i] ?? [1, 1, 1];
+      // The line ends where the body fills the view.
+      const opacity = 0.4 * mark.visibility * (1 - smooth(40, 200, mark.size));
+      if (opacity === 0) return;
+      let last: readonly [number, number, number, number] | null = null;
+      traceOrbit(describeGroup(state, parents, places, i), ORBIT_SEGMENTS, (dx, dy, dz, turn) => {
+        // Brighter behind the body, which shows the direction of the motion.
+        const trail = turn > 0 ? 0.25 : 0.25 + 0.75 * (1 + turn / Math.PI) ** 2;
+        const next = [x + dx, y + dy, z + dz, opacity * trail] as const;
+        if (last) orbits.add(...last, ...next, color);
+        last = next;
+      });
+    });
+    orbits.finish();
+  };
+
+  const byMass = bodies
+    .map((_, i) => i)
+    .sort((a, b) => (bodies[b]?.mass ?? 0) - (bodies[a]?.mass ?? 0));
+  const drawLabels = () => {
+    labels.begin();
+    const { focus } = navigator;
+    const add = (i: number) => {
+      const mark = marks[i];
+      if (!mark?.inFront || (i !== focus && mark.visibility < 0.5)) return;
+      const opacity = i === focus ? 1 : mark.visibility * 0.8;
+      labels.add(
+        bodies[i]?.name ?? '',
+        mark.x + mark.size + 8,
+        mark.y,
+        i === focus ? 'selected' : 'body',
+        opacity,
+      );
+    };
+    add(focus);
+    for (const i of byMass) if (i !== focus) add(i);
+    labels.finish();
+  };
+
+  // ------------------------------------------------------------- first view
+  /** Path of the benchmark: the whole system, the Earth and Saturn, each one from far to close. */
+  const TOUR = ['sun', 'earth', 'saturn'].map((id) => bodies.findIndex((body) => body.id === id));
+  const followTour = (progress: number) => {
+    const part = Math.min(Math.floor(progress * TOUR.length), TOUR.length - 1);
+    const within = progress * TOUR.length - part;
+    const index = TOUR[part] ?? 0;
+    if (index === 0) {
+      navigator.jump(0, {
+        azimuth: -1.2 + within,
+        elevation: 0.45,
+        distance: 60 * (2 / 60) ** within,
+      });
+    } else {
+      navigator.jump(index, world.viewOf(index, 24 * (1.6 / 24) ** within, 0.4 + 1.6 * within));
+    }
+  };
+
+  if (previous === null) {
+    // The first view can be written in the page address, with the distance in radii of the body.
+    const start = bodies.findIndex(({ id }) => id === parameters.get('focus'));
+    if (start >= 0) {
+      navigator.jump(
+        start,
+        world.viewOf(
+          start,
+          numberParameter(parameters, 'distance', 4.4, 1, 1e7),
+          numberParameter(parameters, 'phase', 48, -360, 360) * DEGREE,
+          numberParameter(parameters, 'elevation', 11, -89, 89) * DEGREE,
+        ),
+      );
+    }
+    if (parameters.get('paused') === '1') world.clock.pause();
+  }
+
+  const releaseImage = () => {
+    window.removeEventListener('keydown', onKeyDown);
+    input.dispose();
+    labels.dispose();
+    spheres.dispose();
+    orbits.dispose();
+    milkyWayMap.dispose();
+    stage.dispose();
+  };
+
+  return {
+    bodyCount: bodies.length,
+    clock: world.clock,
+    overlay: layer,
+    resize(width, height) {
+      stage.resize(width, height);
+      input.pixelAngle = stage.pixelAngle;
+    },
+    render(frame) {
+      input.update(frame.delta);
+      if (frame.pathProgress !== null) followTour(frame.pathProgress);
+      world.advance(frame.delta);
+      pointCamera();
+      measureBodies();
+      drawBodies();
+      drawOrbits();
+      drawLabels();
+      stage.render();
+    },
+    takePhysicsTime: () => world.simulation.timeline.physicsTime,
+    suspend() {
+      releaseImage();
+      return world;
+    },
+    dispose() {
+      releaseImage();
+      world.dispose();
+    },
+  };
+}
+
+/** The solar system as a place to explore. */
+export const systemScene: SceneDefinition = { id: 'system', create };

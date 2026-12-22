@@ -10,8 +10,14 @@ export interface SceneEntry {
 
 export const scenes: readonly SceneEntry[] = [
   {
-    id: 'solar-system',
+    id: 'system',
     title: 'Solar system',
+    summary: 'Travel between the Sun, the planets, Pluto and 19 moons',
+    load: async () => (await import('./system')).systemScene,
+  },
+  {
+    id: 'solar-system',
+    title: 'Technical view',
     summary: 'Technical view of the Sun, planets, Pluto and 19 moons, from the data of 2026',
     load: async () => (await import('./technical')).solarSystemScene,
   },
