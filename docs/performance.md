@@ -92,6 +92,8 @@ Looking for collisions between all the bodies adds, for each step:
 | 10,000 | 0.33 ms | 0.38 ms |
 | 20,000 | 1.07 ms | 1.26 ms |
 
+In the solar system with its moons and 10,000 asteroids, which is the scene of the application, it adds 0.5 ms to the 2.5 ms of each day. The limit of Phase 4 is 2 ms.
+
 A step costs 1.8 times more than in the prototype of Phase 0, because it also measures how fast the situation of each body changes, to detect close encounters.
 
 ### Quality levels
