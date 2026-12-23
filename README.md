@@ -18,7 +18,7 @@ A gravity simulator for the browser: a living solar system, thousands of asteroi
 
 Every image comes from the application.
 
-**Ready to watch:** [the impact that made the Moon](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=giant-impact), [the end of the dinosaurs](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=asteroid), [a planet is destroyed](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=destruction), [a rain of asteroids](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=rain), [a broken comet](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=comet), [a star that passes by](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=star) and [a black hole that crosses the solar system](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=black-hole).
+**Ready to watch:** [the Sun becomes a black hole](https://vinihcrosa.github.io/geodesic/?scene=system&sun=black-hole), [the impact that made the Moon](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=giant-impact), [the end of the dinosaurs](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=asteroid), [a planet is destroyed](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=destruction), [a rain of asteroids](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=rain), [a broken comet](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=comet), [a star that passes by](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=star) and [a black hole that crosses the solar system](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=black-hole).
 
 **[The heart of the galaxy](https://vinihcrosa.github.io/geodesic/?scene=black-hole):** a black hole of 4.3 million Suns with its disk, worlds and 10,000 asteroids, and three experiments: [a star flies by](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=flyby), [nothing comes back](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=capture) and [a star feeds the hole](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=disruption).
 
@@ -117,6 +117,7 @@ npm run browser
 | `npm run benchmark` | Measures a scene in Chromium, see [Performance](docs/performance.md) |
 | `npm run check` | Runs all the checks below with one build. About ten minutes |
 | `npm run check:black-hole` | Compares the drawn black hole with direct integration of light paths |
+| `npm run check:holes` | Checks in Chromium that a black hole can take the place of the Sun, its disk, its size, and scenes with two of them |
 | `npm run check:heart` | Checks in Chromium the main scene of the black hole: its introduction, its image, its cameras and its experiments |
 | `npm run check:simulation` | Checks in Chromium the time control, the selection of bodies, and that slow or failed physics never freezes the page |
 | `npm run check:scales` | Checks in Chromium that images stay still and in order at any distance, and that the scene survives the loss of the graphics card |

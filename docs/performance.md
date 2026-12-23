@@ -456,6 +456,13 @@ The last line is not more work. The card lowers its clock after about 20 s, unti
 
 So a frame of the main scene needs about 7 ms on WebGL 2 and 4 ms on WebGPU, and the worlds, the belt and the paths add almost nothing to the disk. When the gas of the torn star falls, 1 frame in 100 waits longer (59.8 FPS during those seconds).
 
+The solar system with 10,000 asteroids and a black hole with a disk in the place of the Sun (`--params="sun=black-hole"`), with the limit of 60 FPS, three runs. The values are the lowest and the highest, in ms:
+
+| Case | FPS | GPU median, 95%, 99% | Main thread median, 99% |
+|---|---|---|---|
+| WebGL 2 | 60.0 | 8.3–9.1, 11.2–12.1, 12.3–12.9 | 4.3–4.4, 5.4–5.7 |
+| WebGPU | 60.0 | 6.6–8.3, 10.4–13.2, 11.1–15.0 | 4.1–4.2, 4.8–5.2 |
+
 ### Black hole prototype
 
 This version was replaced in Phase 7, and its scene no longer exists.

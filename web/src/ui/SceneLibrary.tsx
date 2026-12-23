@@ -196,6 +196,12 @@ export function SceneLibrary({
       <section aria-label="Ready to watch">
         <h2>Ready to watch</h2>
         <ul>
+          <li>
+            <a href="?scene=system&sun=black-hole">
+              The Sun becomes a black hole
+              <small>Its disk of gas gives light to the planets, which stay in their orbits</small>
+            </a>
+          </li>
           {ENCOUNTERS.map(({ id, name: title, summary }) => (
             <li key={id}>
               <a href={`?scene=system&encounter=${id}`}>

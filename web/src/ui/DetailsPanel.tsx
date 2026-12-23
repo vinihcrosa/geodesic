@@ -10,7 +10,7 @@ import {
   type BodyMotion,
   type Explorer,
 } from '../universe/explorer';
-import type { Disk, DiskColors } from '../universe/accretion';
+import { levelOf, type Disk, type DiskColors, type DiskLevel } from '../universe/accretion';
 import { holeOrbitSpeed } from '../universe/body-types';
 import type { ScaleMode } from '../universe/scale';
 import { BODY_NOTES } from './body-notes';
@@ -487,10 +487,12 @@ function HoleData({
   explorer,
   index,
   body,
+  mode,
 }: {
   explorer: Explorer;
   index: number;
   body: KnownBody;
+  mode: ScaleMode;
 }) {
   const read = () => ({ captured: explorer.captured(index), disk: explorer.disk(index) });
   const [{ captured, disk }, setGas] = useState(read);
@@ -509,7 +511,7 @@ function HoleData({
   return (
     <>
       <dl>
-        <Row label="Mass" value={`${round(mass, 3)} Suns`} />
+        <Row label="Mass" value={`${round(mass, 3)} ${round(mass, 3) === '1' ? 'Sun' : 'Suns'}`} />
         <Row
           label="Horizon"
           value={`${round(radius * KILOMETERS_PER_AU, 3)} km`}
@@ -541,9 +543,181 @@ function HoleData({
           />
         )}
       </dl>
-      <HoleMarkSwitch explorer={explorer} />
+      <DiskChoice explorer={explorer} index={index} disk={disk} />
       {disk && <DiskData explorer={explorer} disk={disk} />}
+      <SizeChoice explorer={explorer} index={index} body={body} mode={mode} />
+      <LightChoice explorer={explorer} index={index} />
+      <HoleMarkSwitch explorer={explorer} />
     </>
+  );
+}
+
+/** A row of buttons of which one is active. */
+function Choice<T extends string | number>({
+  label,
+  options,
+  value,
+  onChoose,
+  children,
+}: {
+  label: string;
+  options: readonly (readonly [T, string])[];
+  value: T | null;
+  onChoose: (value: T) => void;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="choice">
+      <h2>{label}</h2>
+      <div role="radiogroup" aria-label={label}>
+        {options.map(([option, title]) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={option === value}
+            onClick={() => onChoose(option)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      {children && <p aria-live="polite">{children}</p>}
+    </section>
+  );
+}
+
+const DISK_OPTIONS = [
+  ['none', 'None'],
+  ['faint', 'Faint'],
+  ['bright', 'Bright'],
+  ['brightest', 'Brightest'],
+] as const satisfies readonly (readonly [DiskLevel, string])[];
+
+/** Gives a disk to the hole, or takes it away. */
+function DiskChoice({
+  explorer,
+  index,
+  disk,
+}: {
+  explorer: Explorer;
+  index: number;
+  disk: Disk | null;
+}) {
+  const [failure, setFailure] = useState<string | null>(null);
+  const level = levelOf(disk);
+  return (
+    <Choice
+      label="Disk of gas"
+      options={DISK_OPTIONS}
+      value={level}
+      onChoose={(next) => {
+        setFailure(null);
+        explorer.workshop
+          .giveDisk(index, next)
+          .catch((error: unknown) => setFailure(String(error)));
+      }}
+    >
+      {failure ??
+        (level === null
+          ? disk?.fed
+            ? 'Gas from outside keeps it bright.'
+            : 'This gas comes from something that the hole tore apart, and it will fade.'
+          : level === 'none'
+            ? 'Without gas, a black hole gives no light.'
+            : 'It never fades, because new gas arrives from outside. That gas has no effect on the other bodies.')}
+    </Choice>
+  );
+}
+
+const SIZE_OPTIONS = [
+  [1, 'Normal'],
+  [2, 'Large'],
+  [4, 'Very large'],
+] as const;
+
+/** Changes how large the hole is on screen. In real mode it has its real size. */
+function SizeChoice({
+  explorer,
+  index,
+  body,
+  mode,
+}: {
+  explorer: Explorer;
+  index: number;
+  body: KnownBody;
+  mode: ScaleMode;
+}) {
+  if (mode === 'real') {
+    return (
+      <p className="muted">
+        Drawn with its real size. In cinematic mode it can be larger, so that it is visible.
+      </p>
+    );
+  }
+  return (
+    <Choice
+      label="Size on screen"
+      options={SIZE_OPTIONS}
+      value={body.enlarged ?? 1}
+      onChoose={(size) => void explorer.workshop.enlarge(index, size)}
+    >
+      Only the image changes, and what is close to the hole moves away with it. Its gravity and its
+      real radius stay the same.
+    </Choice>
+  );
+}
+
+/** Chooses which hole bends light, and says what several of them cannot do. */
+function LightChoice({ explorer, index }: { explorer: Explorer; index: number }) {
+  const [count, setCount] = useState(explorer.holeCount);
+  const [chosen, setChosen] = useState(explorer.bending);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCount(explorer.holeCount);
+      setChosen(explorer.bending);
+    }, REFRESH);
+    return () => clearInterval(timer);
+  }, [explorer]);
+  if (count < 2) return null;
+  const other = chosen >= 0 && chosen !== index ? explorer.bodies[chosen]?.name : undefined;
+  return (
+    <Choice
+      label="Which hole bends light"
+      options={[
+        ['auto', 'Automatic'],
+        ['own', 'This one'],
+        ...(other ? ([['other', other]] as const) : []),
+      ]}
+      value={other ? 'other' : chosen === index ? 'own' : 'auto'}
+      onChoose={(next) => {
+        if (next === 'other') return;
+        explorer.bend(next === 'own' ? index : -1);
+        setChosen(explorer.bending);
+      }}
+    >
+      There are {count} black holes. The image follows light around only one of them: automatically,
+      the one that looks largest. The others are dark circles with a flat disk. Their orbits are
+      exact only while one is much heavier than the rest. They give no gravitational waves, and when
+      two of them meet, they simply become one.
+    </Choice>
+  );
+}
+
+/** Puts a black hole with the same mass in the place of a star. */
+function CollapseButton({ explorer, index }: { explorer: Explorer; index: number }) {
+  return (
+    <section className="choice">
+      <h2>What if it were a black hole?</h2>
+      <button
+        type="button"
+        className="primary"
+        onClick={() => void explorer.workshop.collapse(index)}
+      >
+        Replace with a black hole
+      </button>
+      <p>It has the same mass, so the orbits around it stay the same. Only the light goes out.</p>
+    </section>
   );
 }
 
@@ -557,7 +731,7 @@ function DiskData({ explorer, disk }: { explorer: Explorer; disk: Disk }) {
   return (
     <>
       <dl>
-        <Row label="Disk of gas" value={formatMass(mass, 3).kilograms} extra={formatSuns(mass)} />
+        <Row label="Gas in it" value={formatMass(mass, 3).kilograms} extra={formatSuns(mass)} />
         <Row label="Disk radius" value={formatDistance(radius)} extra="where most of the gas is" />
         <Row label="Feeds the hole" value={formatMass(rate / 24, 3).kilograms} extra="each hour" />
         <Row
@@ -640,7 +814,7 @@ function BodyDetails({
       <h1>{body.name}</h1>
       {BODY_NOTES[body.id] && <p>{BODY_NOTES[body.id]}</p>}
       {body.kind === 'black-hole' && (
-        <HoleData key={body.id} explorer={explorer} index={index} body={body} />
+        <HoleData key={body.id} explorer={explorer} index={index} body={body} mode={mode} />
       )}
       {body.kind !== 'black-hole' && (
         <dl>
@@ -680,6 +854,15 @@ function BodyDetails({
             extra={body.kind === 'moon' && parent && `around ${parent.name}`}
           />
         </dl>
+      )}
+      {body.kind === 'star' && explorer.workshop.canEdit(index) && (
+        <CollapseButton explorer={explorer} index={index} />
+      )}
+      {body.kind !== 'star' && body.kind !== 'black-hole' && explorer.unlit && (
+        <p className="muted">
+          No star gives light here, so its surface is dark. A black hole gives light only with a
+          disk of gas.
+        </p>
       )}
       {mode === 'cinematic' && enlargement > 1.5 && (
         <p className="muted">

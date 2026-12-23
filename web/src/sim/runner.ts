@@ -27,6 +27,7 @@ import {
   type BodyTraits,
   type BodyValues,
   type Collision,
+  type DiskStart,
   type HistoryAction,
   type Pace,
   type StateMessage,
@@ -96,11 +97,12 @@ function setDisk(
   memory: CoreMemory,
   simulation: number,
   id: number,
-  body: BodyValues,
+  whole: number,
+  disk: DiskStart | null | undefined,
 ): void {
-  if (!body.disk) return;
-  const { mass, radius, axis, fed } = body.disk;
-  const size = mass * core.geo_disk_momentum(body.mass, radius);
+  if (!disk) return;
+  const { mass, radius, axis, fed } = disk;
+  const size = mass * core.geo_disk_momentum(whole, radius);
   const momentum: Triple = [axis[0] * size, axis[1] * size, axis[2] * size];
   writeDisk(core, memory, simulation, { id, mass, momentum, fed });
 }
@@ -229,7 +231,9 @@ export function buildSystem(
     }
     setTraits(core, memory, simulation, 1, system.traits ?? []);
     setMatter(core, memory, simulation, 1, system.matter ?? []);
-    system.massive.forEach((body, i) => setDisk(core, memory, simulation, i + 1, body));
+    system.massive.forEach((body, i) =>
+      setDisk(core, memory, simulation, i + 1, body.mass, body.disk),
+    );
     applySettings(core, memory, simulation, settingsOf(system));
 
     return simulation;
@@ -558,6 +562,14 @@ export class SimulationRunner {
         setMatter(core, memory, simulation, change.id, [change.matter]);
         continue;
       }
+      if (change.type === 'disk') {
+        const { id, disk } = change;
+        check(core.geo_get(simulation, id, memory.scratch));
+        const whole = memory.read(memory.scratch, 6);
+        if (disk) setDisk(core, memory, simulation, id, whole, disk);
+        else writeDisk(core, memory, simulation, { id, mass: 0, momentum: [0, 0, 0] });
+        continue;
+      }
       if (change.type === 'clocks') {
         this.setClocks(change.ids, change.keep);
         continue;
@@ -576,7 +588,8 @@ export class SimulationRunner {
         if (kind === MASSIVE) setShape(core, memory, simulation, id, change.body);
         if (change.traits) setTraits(core, memory, simulation, id, [change.traits]);
         if (change.matter) setMatter(core, memory, simulation, id, [change.matter]);
-        if (kind === MASSIVE) setDisk(core, memory, simulation, id, change.body);
+        if (kind === MASSIVE)
+          setDisk(core, memory, simulation, id, change.body.mass, change.body.disk);
         added.push(id);
       }
     }

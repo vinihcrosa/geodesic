@@ -235,11 +235,14 @@ export class Navigator {
     this.goal = { ...this.goal, distance: Math.max(this.goal.distance, lowest) };
   }
 
-  /** After a change of its size, moves until the body in the center has a good size again. */
-  reframe(): void {
+  /**
+   * After a change of its size, moves until the body in the center has a good size again. The limits
+   * are in radii.
+   */
+  reframe(near = 2.6, far = 9): void {
     const radius = this.solidRadius;
     if (radius === 0) return;
-    const distance = clamp(this.goal.distance, 2.6 * radius, Math.max(9 * radius, 1e-6));
+    const distance = clamp(this.goal.distance, near * radius, Math.max(far * radius, 1e-6));
     this.goal = { ...this.goal, distance: this.limit(distance) };
   }
 

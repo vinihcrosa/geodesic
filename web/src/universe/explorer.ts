@@ -352,6 +352,28 @@ export class Explorer {
     this.world.marked = marked;
   }
 
+  /** True when nothing gives light to the bodies. */
+  get unlit(): boolean {
+    return this.world.lamps.length === 0;
+  }
+
+  /** How many black holes there are now. */
+  get holeCount(): number {
+    return this.bodies.filter(({ kind }, i) => kind === 'black-hole' && this.world.exists(i))
+      .length;
+  }
+
+  /** The hole that the user chose to bend light, or -1 for the one that looks largest. */
+  get bending(): number {
+    const { bending, roster } = this.world;
+    return bending === 0 ? -1 : roster.find(bending);
+  }
+
+  /** Bends light around this hole, or with -1 around the one that looks largest. */
+  bend(index: number): void {
+    this.world.bending = index < 0 ? 0 : (this.world.roster.ids[index] ?? 0);
+  }
+
   /** Shows the distances that matter around the black holes. */
   get holesMarked(): boolean {
     return this.world.holesMarked;

@@ -605,3 +605,16 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **The disk of the main scene is always fed.** With the mass that gives it this light, it would fade in some days. See [Disk](physics.md#disk).
 
 **The hole is not enlarged,** and no orbit is invented: all of them are the ones of the physics, and stay within 1% for an hour of watching. The planets and stars are drawn larger than they are, as in the rest of the application, and no planet could survive there. The page says it.
+
+## 42. Any star can become a black hole, and one hole bends light
+
+**Decision:** the panel of a star has "Replace with a black hole", and the one of a black hole has its disk, its size on screen and which hole bends light. A black hole can be as light as the lightest star, 0.075 Suns. Before, the editor asked for 2.5.
+
+**Why:**
+
+- **The question of the project is what happens to the planets,** and the answer has to be one click away: nothing, except the darkness. With the old limit, the Sun could not become a black hole at all. The panel does not say that nature does this.
+- **It is one change, not a removal and an addition.** The body keeps its identifier in the simulation, so its orbit, its clock and the camera stay, and one undo brings the star back.
+- **Darkness is real, and the page explains it.** Without a star, the planets are black, with only the lights of the cities on the Earth. An invented light would hide the main difference. A disk gives light back, and it is the gas that the user adds.
+- **The levels of the disk are parts of the limit of Eddington,** and not a mass. The same words give a sensible image for 1 Sun and for 4.3 million. The disk is always fed, because the one of a small hole would otherwise disappear in less than a second.
+- **Only one hole bends light.** Light between two holes has no exact path to look up: each pixel would need a numerical integration, which does not fit in a frame at 60 FPS on both graphics interfaces. The automatic choice is the largest on screen, and the user can choose another one. The page says this, and the limits of the physics, next to the choice.
+- **Realistic mergers** stay out: two holes that meet become one, without waves.

@@ -2,6 +2,7 @@ import { GRAVITY } from '../sim/core';
 import type { BodyKind } from '../sim/diagnostics';
 import type { Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
+import type { DiskLevel } from './accretion';
 import { BODY_TYPES, circularSpeed, createBody, type BodyType } from './body-types';
 import { sizeLaw, seenRadius } from './scale';
 import { checkMass, checkPosition, checkRadius, checkVelocity } from './validation';
@@ -166,6 +167,21 @@ export class Workshop {
       edit.velocity = from ? add(draft.velocity, from.velocity) : draft.velocity;
     }
     return Object.keys(edit).length === 0 ? index : world.edit(index, edit);
+  }
+
+  /** Replaces a star by a black hole with the same mass. */
+  collapse(index: number): Promise<void> {
+    return this.world.collapse(index);
+  }
+
+  /** Changes the disk of a black hole. */
+  giveDisk(index: number, level: DiskLevel): Promise<void> {
+    return this.world.setDisk(index, level);
+  }
+
+  /** Changes how large a black hole is on screen, in cinematic mode. */
+  enlarge(index: number, enlarged: number): Promise<number> {
+    return this.world.edit(index, { enlarged });
   }
 
   remove(index: number): Promise<void> {

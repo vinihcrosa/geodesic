@@ -66,7 +66,7 @@ const HOLE_LAW: SizeLaw = { scale: LARGE_HOLE ** (1 - HOLE_POWER), power: HOLE_P
 
 /** The law of a body. A moon needs the real and the visible radius of its planet. */
 export function sizeLaw(
-  { kind, added }: Pick<KnownBody, 'kind' | 'added'>,
+  { kind, added, enlarged = 1 }: Pick<KnownBody, 'kind' | 'added' | 'enlarged'>,
   planet?: { readonly real: number; readonly seen: number },
 ): SizeLaw {
   if (kind === 'star') {
@@ -75,7 +75,7 @@ export function sizeLaw(
       : { scale: STAR_SCALE, power: 1 };
   }
   if (kind === 'asteroid') return ASTEROID_LAW;
-  if (kind === 'black-hole') return HOLE_LAW;
+  if (kind === 'black-hole') return { ...HOLE_LAW, scale: HOLE_LAW.scale * enlarged };
   if (kind === 'moon' && planet) {
     return { scale: planet.seen / planet.real ** MOON_POWER, power: MOON_POWER };
   }

@@ -2,14 +2,12 @@ import type { Object3D } from 'three/webgpu';
 import type { Triple } from '../../sim/messages';
 import type { Lens } from '../lens/lens';
 import { Trail } from '../../sim/trail';
+import { bentParts } from './bent-parts';
 import { Ribbons, type ScreenUniforms } from './ribbons';
 
 /** Points kept for each path: more than eight turns, one point every two degrees. */
 const LENGTH = 1520;
 const SPACING = Math.PI / 90;
-/** Largest turn of a part of the image around the hole, in radians, and most parts of a segment. */
-const LARGEST_TURN = 0.09;
-const MOST_PARTS = 40;
 /** Paths that can be drawn at the same time. */
 const PATHS = 8;
 
@@ -144,7 +142,7 @@ export class RecentPaths {
   ): void {
     const [ax, ay, az] = [from[0] - x, from[1] - y, from[2] - z];
     const [bx, by, bz] = [to[0] - x, to[1] - y, to[2] - z];
-    const parts = this.partsOf(ax, ay, az, bx, by, bz, x, y, z);
+    const parts = bentParts(ax, ay, az, bx, by, bz, x, y, z);
     if (parts === 1) {
       this.ribbons.add(...from, opacity, ...to, end, color);
       return;
@@ -160,31 +158,6 @@ export class RecentPaths {
       this.ribbons.add(...last, faded, ...next, strength, color);
       [last, faded] = [next, strength];
     }
-  }
-
-  /** How many parts keep the turn of the image around the line from the camera to the hole small. */
-  private partsOf(
-    ax: number,
-    ay: number,
-    az: number,
-    bx: number,
-    by: number,
-    bz: number,
-    x: number,
-    y: number,
-    z: number,
-  ): number {
-    const square = x * x + y * y + z * z;
-    const [a, b] = [(ax * x + ay * y + az * z) / square, (bx * x + by * y + bz * z) / square];
-    if (a <= 0 || b <= 0) return 1;
-    const [px, py, pz] = [ax - a * x, ay - a * y, az - a * z];
-    const [dx, dy, dz] = [bx - b * x - px, by - b * y - py, bz - b * z - pz];
-    const length = Math.hypot(dx, dy, dz);
-    if (length === 0) return 1;
-    // The closest point of the segment to that line.
-    const t = Math.min(Math.max(-(px * dx + py * dy + pz * dz) / length ** 2, 0), 1);
-    const closest = Math.hypot(px + dx * t, py + dy * t, pz + dz * t);
-    return Math.min(Math.ceil(length / (LARGEST_TURN * closest + length / MOST_PARTS)), MOST_PARTS);
   }
 
   finish(): void {
