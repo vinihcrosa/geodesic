@@ -463,6 +463,64 @@ The solar system with 10,000 asteroids and a black hole with a disk in the place
 | WebGL 2 | 60.0 | 8.3–9.1, 11.2–12.1, 12.3–12.9 | 4.3–4.4, 5.4–5.7 |
 | WebGPU | 60.0 | 6.6–8.3, 10.4–13.2, 11.1–15.0 | 4.1–4.2, 4.8–5.2 |
 
+### Everything at once
+
+The complete benchmark: the main scene of the black hole with its disk and 10,000 asteroids, 300 asteroids that hit one world, two worlds that meet, a star that is torn apart, and the grid and lines of gravity. See [decision 43](decisions.md#43-the-complete-benchmark-is-a-scene-that-anybody-can-open).
+
+```sh
+npm run benchmark -- --scene=system --params="lesson=everything&field=grid,lines" --duration=30 --backend=webgl
+```
+
+"High", 3024×1964, three capped runs of 30 s. The values are the lowest and the highest, in ms:
+
+| | Target | WebGL 2 | WebGPU |
+|---|---|---|---|
+| FPS | 60 | 60.0 | 60.0 |
+| Frame, 99% | Below 25 | 16.8 | 16.8 |
+| GPU, median | 12 | 8.6–8.7 | 10.0–10.8 |
+| GPU, 95% and 99% | | 12.8–13.5, 15.9–16.5 | 17.3–17.6, 22.3–22.9 |
+| Main thread, median | 4 | 3.1–3.5 | 3.5–3.6 |
+| Main thread, 95% | | 6.1–6.3 | 6.1–6.3 |
+| Physics, median | 8 | 0.5–0.6 | 0.5–0.7 |
+| Physics, 95% | | 38–39 | 35–39 |
+
+- **The physics passes its budget while asteroids arrive**, because each impact next to the hole ends a step early. It has its own thread, so no frame waits: time goes slower, and the time bar says it ("Only 8.64 minutes / s").
+- The GPU times of a capped run include a lower clock of the card, see [Capped and uncapped](#capped-and-uncapped). A few frames of WebGPU needed more than 16.7 ms, and none of them arrived late.
+
+The same scene with each quality level, one run of 20 s:
+
+| Level | WebGL 2: FPS, frame 99%, GPU median and 95% | WebGPU |
+|---|---|---|
+| Low | 60.0, 16.8, 6.9 and 8.6 | 60.0, 16.8, 6.8 and 10.2 |
+| Medium | 60.0, 16.8, 8.2 and 15.0 | 60.0, 16.8, 8.1 and 14.8 |
+| High | 60.0, 16.8, 8.6 and 10.4 | 60.0, 16.8, 8.9 and 14.8 |
+| Ultra | **59.2, 33.3**, 15.9 and 31.3 | 60.0, 16.8, 11.8 and 15.7 |
+
+"Ultra" on WebGL 2 loses about one frame in 70. It draws twice the pixels of the screen, and is meant for pictures and faster cards. "Auto" never chooses it.
+
+**The cost of the black hole follows the level.** The main scene without the limit of 60 FPS, at 3024×1964:
+
+| | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| WebGL 2, FPS | 491 | 224 | 153 | 83 |
+| WebGPU, FPS | 625 | 386 | 286 | 162 |
+
+**The margin of "Low".** The scene with everything, uncapped, "Low", on WebGL 2 and WebGPU: 443 and 439 FPS at 1920×1080, 312 and 325 at 3840×2160, and 115 and 137 at 7680×4320, which has 16 times the pixels of the first one. So 1920×1080 needs about a seventh of a frame on this computer. **No computer with slower integrated graphics was available**, so this says how much margin there is, and does not prove that such a computer is fast enough. It is a part of [#97](https://github.com/vinihcrosa/geodesic/issues/97).
+
+### Memory of a long session
+
+`npm run check:memory`: one page for an hour, which opens two saved scenes in turns (everything at once, and the solar system around a black hole), travels, changes the views of gravity, adds a star and undoes it. 96 cycles, so 192 scenes, on each interface. The means of each quarter of the hour, in MB:
+
+| | WebGL 2 | WebGPU | Limit |
+|---|---|---|---|
+| Objects of the page | 285, 289, 292, 300 | 291, 287, 291, 297 | |
+| The same, growth in an hour | 20 (7%) | 14 (5%) | 10% |
+| Process of the page | 1,125, 1,159, 1,234, 1,212 | 1,183, 1,248, 1,255, 1,219 | |
+| Process of the graphics card | 245, 250, 265, 260 | 185, 189, 192, 188 | |
+
+- **Before this measurement, each opened scene kept 67 MB**, and three minutes were enough to go from 352 to 1,243 MB. See [What a scene leaves behind](architecture.md).
+- What is left is about 15 KB for each opened scene. The lowest values of each eight cycles go from 270 to 276 MB in the hour, and most of it is in the first third.
+
 ### Black hole prototype
 
 This version was replaced in Phase 7, and its scene no longer exists.
@@ -502,7 +560,7 @@ Most particles during the same rain, 5 s, with each quality level:
 | High | 8,000 | 3,958, 59.8 FPS, 35 ms | 3,843, 60.1 FPS, 21 ms |
 | Ultra | 14,000 | 5,855, 60.1 FPS, 22 ms | 5,721, 60.1 FPS, 21 ms |
 
-An earlier run had one frame of 211 ms with "Low" on WebGPU, while other programs were working. It did not appear in seven more runs of the same case, where the longest frame was 36 ms.
+**The first impact on a new computer.** On WebGL 2, with shaders that the system had never translated, the first impact stopped the image for 133–172 ms in nine of nine runs, and for 302 ms with every processor core and the graphics card in use. This explains the failures of `npm run check:collisions` that earlier reviews could not repeat: 56.5 FPS once, and 56.6 when it was reproduced. Now the first image prepares them, and the longest frame is 37–42 ms. WebGPU never had this pause. An earlier run also had one frame of 211 ms with "Low" on WebGPU. It did not appear again, also with 22 busy processes and three more copies of the application.
 
 ### Saved scenes
 
