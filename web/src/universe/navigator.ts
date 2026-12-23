@@ -269,6 +269,12 @@ export class Navigator {
     this.goal = { ...this.goal, distance: this.limit(distance) };
   }
 
+  /** Moves to a view without the user, if there is no journey. */
+  guide(view: Viewpoint): void {
+    if (this.travel) return;
+    this.goal = { ...view, distance: this.limit(view.distance) };
+  }
+
   /** Changes the height over the surface by a factor, so the approach becomes slower near it. */
   zoom(factor: number): void {
     this.interrupt();

@@ -1,5 +1,6 @@
 import { horizonRadius } from '../sim/core';
 import { fallFrom, holeOrbitBetween, holeOrbitSpeed } from './body-types';
+import { HEART_SCENES } from './heart';
 import { LESSONS, createLessonBody as create, type Lesson } from './lessons';
 
 /** The black hole in the center of our galaxy, in solar masses, and the radius of its horizon. */
@@ -261,10 +262,12 @@ export const HOLE_SCENES: readonly Lesson[] = [
 ];
 
 /** Every small world with an explanation. */
-export const SMALL_WORLDS: readonly Lesson[] = [...LESSONS, ...HOLE_SCENES];
+export const SMALL_WORLDS: readonly Lesson[] = [...LESSONS, ...HEART_SCENES, ...HOLE_SCENES];
 
 /** The other worlds about the same subject, and its name. */
 export const seriesOf = (lesson: Lesson): { name: string; scenes: readonly Lesson[] } =>
   LESSONS.includes(lesson)
     ? { name: 'Gravity', scenes: LESSONS }
-    : { name: 'Black holes', scenes: HOLE_SCENES };
+    : HEART_SCENES.includes(lesson)
+      ? { name: 'The heart of the galaxy', scenes: HEART_SCENES }
+      : { name: 'Black holes', scenes: HOLE_SCENES };

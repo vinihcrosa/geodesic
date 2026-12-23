@@ -344,10 +344,12 @@ function readSnapshot(part: Part): Snapshot {
     const id = disk.get('id').integer(1, nextId - 1);
     const place = massive.ids.indexOf(id);
     if (MATERIALS[massive.material[place] ?? 0] !== 'hole') disk.get('id').fail();
+    const fed = disk.get('fed');
     return {
       id,
       mass: disk.get('mass').number(0, massive.values[8 * place + 6] ?? 0),
       momentum: disk.get('momentum').triple(),
+      fed: !fed.missing && fed.boolean(),
     };
   };
   return {

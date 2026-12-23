@@ -6,7 +6,7 @@ import type { KnownBody } from '../sim/systems';
 import type { Disk, DiskColors } from './accretion';
 import { meanSpacing, planTour } from './belt-tour';
 import type { Captured } from './captures';
-import type { Lesson } from './lessons';
+import type { Camera, Lesson } from './lessons';
 import type { GravityControls } from './gravity-controls';
 import { Launcher } from './launcher';
 import type { BodyClock } from './local-clocks';
@@ -95,6 +95,10 @@ export class Explorer {
 
   /** The small world of the page, until the user changes it. */
   lesson: Lesson | null = null;
+  /** The camera moves alone to the first view, and the interface waits. */
+  introducing = false;
+  /** The body around which one of the cameras of the scene is, or -1. */
+  private posing = -1;
 
   constructor(world: World) {
     this.world = world;
@@ -118,7 +122,7 @@ export class Explorer {
 
   /** True without names and orbits, for clean images. */
   get clean(): boolean {
-    return this.hiddenLines || this.presenting;
+    return this.hiddenLines || this.presenting || this.introducing;
   }
 
   setClean(clean: boolean): void {
@@ -222,6 +226,8 @@ export class Explorer {
   get focus(): number {
     const { navigator, heart, wide } = this.world;
     const { focus, travelling } = navigator;
+    // The text of the scene stays next to its own cameras.
+    if (this.posing === focus) return SYSTEM;
     // The world moves the camera too, when the body in the center disappears.
     if (travelling ? focus === this.destination || focus !== heart : !wide) {
       return focus;
@@ -229,8 +235,38 @@ export class Explorer {
     return this.destination === BELT ? BELT : SYSTEM;
   }
 
+  /** Shows a small world, with its text next to it. */
+  begin(lesson: Lesson): void {
+    this.lesson = lesson;
+    if (lesson.cameras) this.posing = this.world.heart;
+  }
+
+  /** Travels to one of the cameras of the scene. */
+  show({ body, azimuth, turn = 0, elevation, distance }: Camera): void {
+    const { world } = this;
+    const { heart, navigator, places, radii } = world;
+    const index = body === undefined ? heart : world.bodies.findIndex(({ name }) => name === body);
+    if (index < 0 || !world.exists(index)) return;
+    this.path = null;
+    this.destination = SYSTEM;
+    this.posing = index;
+    navigator.commands += 1;
+    navigator.travelTo(index, () => {
+      const [dx, dy] = [0, 1].map(
+        (k) => (places[3 * heart + k] ?? 0) - (places[3 * index + k] ?? 0),
+      );
+      const towards = Math.atan2(dy ?? 0, dx ?? 0) + turn * DEGREE;
+      return {
+        azimuth: azimuth === undefined ? towards : azimuth * DEGREE,
+        elevation: elevation * DEGREE,
+        distance: index === heart ? distance : distance * (radii[index] ?? 0),
+      };
+    });
+  }
+
   visit(index: number): void {
     this.path = null;
+    this.posing = -1;
     this.destination = index;
     if (index === BELT) this.world.visitBelt();
     else if (index === SYSTEM) this.world.visitSystem();

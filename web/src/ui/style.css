@@ -549,6 +549,30 @@ button[aria-pressed='true'] {
   font-size: 1.0625rem;
 }
 
+.introduction h1 {
+  font-size: clamp(2.25rem, 5vw, 4rem);
+}
+
+.opening .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.opening .choices a {
+  padding: 0.65rem 1.6rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  backdrop-filter: blur(12px);
+  font-weight: 500;
+  pointer-events: auto;
+}
+
+.opening .choices a:hover {
+  background: rgb(255 255 255 / 24%);
+}
+
 .opening button {
   padding: 0.65rem 1.6rem;
   background: var(--text);
@@ -1084,6 +1108,76 @@ button[aria-pressed='true'] {
   padding-inline: 0.6rem;
   border-radius: 0.5rem;
   color: var(--accent);
+}
+
+.details :is(.choices, .cameras) h2,
+.truth h3 {
+  margin: 1.1rem 0 0.2rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.details .choices ul {
+  margin: 0 -0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.details .choices a {
+  display: block;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  line-height: 1.35;
+}
+
+.details .choices a:hover {
+  background: var(--hover);
+}
+
+.details .choices small {
+  display: block;
+  color: var(--muted);
+}
+
+.cameras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.cameras h2 {
+  width: 100%;
+}
+
+.cameras button {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 9%);
+  font-size: 0.8125rem;
+}
+
+.cameras button:hover {
+  background: rgb(255 255 255 / 18%);
+}
+
+.truth {
+  margin-top: 1.1rem;
+  font-size: 0.8125rem;
+}
+
+.truth summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.truth ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+.truth li + li {
+  margin-top: 0.35rem;
 }
 
 .editor .field {

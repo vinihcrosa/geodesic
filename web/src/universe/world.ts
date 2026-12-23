@@ -51,7 +51,7 @@ import {
   type SizeLaw,
 } from './scale';
 import { GravityControls } from './gravity-controls';
-import { disksAt, type Disk, type DiskColors } from './accretion';
+import { DiskGrowth, disksAt, type Disk, type DiskColors } from './accretion';
 import { createRing, type RingSpec } from './ring';
 import { LocalClocks } from './local-clocks';
 import { Navigator, type Viewpoint } from './navigator';
@@ -209,6 +209,7 @@ export class World {
   readonly streams = new Streams();
   /** The gas that turns around black holes. */
   disks: readonly Disk[] = [];
+  readonly diskGrowth = new DiskGrowth();
   diskColors: DiskColors = 'cinematic';
   /** Impacts that `aftermath` does not know yet. */
   private readonly fresh: Impact[] = [];
@@ -504,6 +505,7 @@ export class World {
     this.distributeAll(bodies.massive.count);
     this.placeGas();
     this.disks = disksAt(view);
+    this.diskGrowth.update(this.disks, this.simulation.timeline.time);
     this.findLamps();
     if (this.scale.hasLargeHoles) this.clearBelt();
     this.placeBodies();

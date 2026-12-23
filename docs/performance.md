@@ -434,6 +434,28 @@ Eight worlds, one of them a star, with their two images (`--params="lesson=ring"
 
 The physics of the belt needs 1.2 ms in the median and 30 ms in its slowest 1%, in its own thread.
 
+### Main scene of the black hole
+
+The disk, 10,000 asteroids, six worlds and their paths (`--scene=black-hole`), and its experiments (`--scene=system --params="lesson=disruption"`), with the limit of 60 FPS:
+
+| Interface | FPS | GPU, median, p95, p99 (ms) | Main thread, median, p95 (ms) |
+|---|---|---|---|
+| WebGL 2, introduction | 60.0 | 7.7, 9.8, 10.9 | 3.8, 4.5 |
+| WebGPU, introduction | 60.0 | 10.7, 13.3, 14.0 | 3.4, 4.1 |
+| WebGL 2, first view after 24 s | 60.0 | 14.9, 15.3, 15.5 | 2.1, 2.7 |
+
+The last line is not more work. The card lowers its clock after about 20 s, until a frame just fits. The older scene of the disk alone does the same (14.1 ms on WebGPU). Without the limit (`--uncapped`), at 3024×1964 with the quality "High":
+
+| Scene | WebGL 2, FPS | WebGPU, FPS |
+|---|---|---|
+| Disk alone, for comparison | 144 | |
+| Main scene, first view | 144 | 239 |
+| A star flies by, behind the hole | 148 | 240 |
+| Nothing comes back, during the whirl | 153 | 279 |
+| A star feeds the hole, while the disk grows | 132 | 238 |
+
+So a frame of the main scene needs about 7 ms on WebGL 2 and 4 ms on WebGPU, and the worlds, the belt and the paths add almost nothing to the disk. When the gas of the torn star falls, 1 frame in 100 waits longer (59.8 FPS during those seconds).
+
 ### Black hole prototype
 
 This version was replaced in Phase 7, and its scene no longer exists.

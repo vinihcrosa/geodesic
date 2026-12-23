@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SimulationClock } from '../sim/clock';
 import { ENCOUNTERS } from '../universe/encounters';
 import type { Explorer } from '../universe/explorer';
+import { HEART_SCENES } from '../universe/heart';
 import { HOLE_SCENES } from '../universe/hole-scenes';
 import { LESSONS, lessonAddress } from '../universe/lessons';
 import { formatDate } from './format';
@@ -174,6 +175,7 @@ export function SceneLibrary({
         />
       </section>
       {[
+        ['The heart of the galaxy', HEART_SCENES] as const,
         ['Understand gravity', LESSONS] as const,
         ['Next to a black hole', HOLE_SCENES] as const,
       ].map(([title, scenes]) => (

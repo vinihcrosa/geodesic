@@ -278,7 +278,9 @@ export function BodyList({
           bodyRow(entry),
         ])}
         {!found && explorer.beltInvented && beltRows()}
-        {shown.some(({ body }) => isNew(body)) && !found && <li className="group">Yours</li>}
+        {shown.some(({ body }) => isNew(body)) && !found && (
+          <li className="group">{explorer.lesson ? 'Worlds' : 'Yours'}</li>
+        )}
         {shown.filter(({ body }) => isNew(body)).map(bodyRow)}
         {foundBelt &&
           explorer.asteroidCount > 0 &&

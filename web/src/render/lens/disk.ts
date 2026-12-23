@@ -59,6 +59,9 @@ const LIFE = 46;
 /** Width of the edges of the thin images, in pixels. */
 const SOFTNESS = 1.6;
 
+/** Least height of the camera over the plane, as a part of its distance: a fifth of a degree. */
+const LOWEST = 0.0035;
+
 /** Opacity of the densest gas. Very little light of the stars behind it is left. */
 const OPAQUE = 0.99;
 
@@ -66,6 +69,8 @@ const OPAQUE = 0.99;
 export interface DiskLook {
   /** From 0, colors made for the image, to 1, the ones of the real temperature. */
   readonly physical: number;
+  /** How far the gas of a new disk spread from its mean radius, from 0 to 1. */
+  readonly grown?: number;
 }
 
 /** Temperature of the hottest place in cinematic colors, for a disk at the limit of Eddington. */
@@ -84,6 +89,9 @@ export class LensedDisk {
   private readonly light = uniform(1);
   private readonly temperature = uniform(CINEMATIC);
   private readonly physical = uniform(0);
+  /** Mean radius of the gas, in real radii of the horizon, and how far it spread from there. */
+  private readonly mean = uniform(10);
+  private readonly grown = uniform(1);
   private readonly time = uniform(0);
   /** Edges of the thinnest image, from the edge of the shadow. See `thinnest`. */
   private readonly thin = uniform(new Vector2());
@@ -140,7 +148,16 @@ export class LensedDisk {
     this.enlarged.value = seen / real;
     this.light.value = light;
     this.normal.value.set(...disk.axis);
-    lens.hideBehind(disk.axis, this.shown.value);
+    // For a camera exactly in the plane, light would cross it in no definite direction.
+    const height = this.normal.value.dot(lens.axis.value);
+    if (Math.abs(height) < LOWEST) {
+      const missing = (height < 0 ? -LOWEST : LOWEST) - height;
+      this.normal.value.addScaledVector(lens.axis.value, missing).normalize();
+    }
+    const { grown = 1 } = look;
+    this.grown.value = grown;
+    this.mean.value = Math.min(Math.max(disk.radius / real, 1.2 * DISK_EDGE), outer / 1.2);
+    lens.hideBehind(disk.axis, grown > 0.4 ? this.shown.value : 0);
     this.first.value.copy(acrossOf(this.normal.value)[0]);
     this.time.value = time;
     this.physical.value = look.physical;
@@ -279,8 +296,17 @@ export class LensedDisk {
         const warmest = blackbody(float(this.temperature)).w;
         const visible = light.w.div(warmest).mul(1.2);
         const bright = mix(total, visible, this.physical);
+        // A new disk grows from the place where the gas arrives, with a ragged edge.
+        const away = log(radii.div(this.mean)).toVar();
+        const whole = select(
+          away.lessThan(0),
+          log(float(DISK_EDGE).div(this.mean)),
+          log(this.outer.div(this.mean)),
+        );
+        const reached = this.grown.mul(1.6).sub(away.div(whole)).add(density.mul(0.25)).sub(0.275);
         const opacity = smoothstep(0, 0.35, edge.mul(density.mul(1.15).add(0.12)))
           .mul(smoothstep(DISK_EDGE, DISK_EDGE * 1.12, radii))
+          .mul(smoothstep(0, 0.3, reached))
           .mul(OPAQUE)
           .mul(cover)
           .toVar();

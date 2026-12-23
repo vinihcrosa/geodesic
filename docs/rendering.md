@@ -357,7 +357,8 @@ The second and third images can be thinner than a pixel. Their edges are not fou
 - **Texture of the gas.** It is invented. It turns with the speed of the orbit at each radius, so it would be wound up for ever. Two patterns with a limited life take turns, each time with another part of a volume of noise, so there is no repetition and no seam around the disk. Details that are smaller than a pixel disappear before they can flicker.
 - **Speed.** A disk around a large hole turns at its real speed, 33 minutes for a turn at 3 `rs` with 4.3 million Suns. When that would be faster than 1.15 radians for each second on screen, the whole disk becomes slower, with the right relation between its radii.
 - **The outer edge** is soft, at 2.2 times the mean radius of the gas and at most 80 horizon radii. Around an enlarged hole, distances follow `holeFactor`, like everything else.
-- **No thickness and no scattered light.** From exactly the side only the bent images are visible. The disk does not illuminate itself with bent light.
+- **A new disk grows.** The simulation adds all the gas that arrives to the whole disk at once. On screen it starts as a ring at the mean radius of the gas and reaches both edges in a quarter of a turn. Real gas needs many turns. A disk that exists at the start of a scene is complete.
+- **No thickness and no scattered light.** From exactly the side only the bent images are visible. There the plane is turned by a fifth of a degree at most, because light would cross it in no definite direction. The disk does not illuminate itself with bent light.
 
 ## Technical view
 
@@ -366,6 +367,7 @@ The second and third images can be thinner than a pixel. Their edges are not fou
 - Bodies have their real size. When it is too small to be seen, a marker of a few pixels takes its place. Moons disappear when they are too close to their planet on the page.
 - **Orbits** are the ellipses that bodies would follow if only their parent attracted them, calculated again for each frame. A planet with moons uses the center of mass of the group. Points are closer to each other near the body, so the line meets it even in a close view.
 - **Trails** are the real path during the last turn at most. They have one point every two degrees, so fast and slow orbits look the same. A body that turns more than 40 degrees between two frames has no trail.
+- **Paths around a black hole** are the real ones too, for eight turns. Behind the hole the image turns much faster than the path, so a segment there has up to 40 parts.
 - Among small bodies, only the selected one has an orbit and a trail.
 - The near plane of the camera follows the distance to the closest body, which allows views from 100 AU down to a few kilometers.
 

@@ -5,6 +5,26 @@ import type { RingSpec } from './ring';
 import type { ScaleMode } from './scale';
 import { BODY_TYPES, circularSpeed, createBody } from './body-types';
 
+/** A place of the camera with a name. */
+export interface Camera {
+  readonly name: string;
+  /** In degrees. Around a body it is `turn`, from the direction of the black hole. */
+  readonly azimuth?: number;
+  readonly elevation: number;
+  /** In AU around the black hole, and in radii around another body. */
+  readonly distance: number;
+  /** Name of the body in the center, when it is not the first one. */
+  readonly body?: string;
+  readonly turn?: number;
+}
+
+/** Where what a scene shows comes from. */
+export interface Truth {
+  readonly measured: readonly string[];
+  readonly calculated: readonly string[];
+  readonly artistic: readonly string[];
+}
+
 /** A small world that shows one idea about gravity. */
 export interface Lesson {
   readonly id: string;
@@ -32,6 +52,10 @@ export interface Lesson {
   readonly mode?: ScaleMode;
   /** How the pace and the camera change by themselves while time passes. */
   readonly course?: readonly Moment[];
+  /** The course is only a way to the first view, which people who prefer less movement do not see. */
+  readonly introduction?: boolean;
+  readonly cameras?: readonly Camera[];
+  readonly truth?: Truth;
 }
 
 export function createLessonBody(
@@ -112,7 +136,9 @@ export const LESSONS: readonly Lesson[] = [
   },
 ];
 
-export const lessonAddress = ({ id }: Lesson): string => `?scene=system&lesson=${id}`;
+/** The main scene of the black hole has a short address, to share it. */
+export const lessonAddress = ({ id }: Lesson): string =>
+  id === 'heart' ? '?scene=black-hole' : `?scene=system&lesson=${id}`;
 
 /** The same view of three bodies, each from the same number of its radii, to compare their wells. */
 export const COMPARED = ['earth', 'jupiter', 'sun'].map((id) => ({

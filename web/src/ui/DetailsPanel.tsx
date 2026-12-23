@@ -1,5 +1,5 @@
 import { seriesOf } from '../universe/hole-scenes';
-import { lessonAddress, type Lesson } from '../universe/lessons';
+import { lessonAddress, type Lesson, type Truth } from '../universe/lessons';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Estimate, Surface } from '../sim/belt';
 import type { KnownBody } from '../sim/systems';
@@ -48,8 +48,13 @@ const MOON_DISTANCE = 384_400 / KILOMETERS_PER_AU;
 const round = (value: number, digits: number) =>
   value.toLocaleString('en', { maximumSignificantDigits: digits });
 
-function describeKind(body: KnownBody, bodies: readonly KnownBody[]): string {
+function describeKind(
+  body: KnownBody,
+  bodies: readonly KnownBody[],
+  lesson: Lesson | null,
+): string {
   if (body.formed) return `${KINDS[body.kind]}, formed by an impact`;
+  if (lesson?.bodies.some(({ id }) => id === body.id)) return KINDS[body.kind];
   if (body.added) return `${KINDS[body.kind]}, added by you`;
   if (body.kind === 'moon') {
     const planet = bodies.find(({ id }) => id === body.parent);
@@ -112,7 +117,7 @@ export function DetailsPanel({
       ) : body ? (
         <BodyDetails key={body.id} explorer={explorer} index={focus} body={body} mode={mode} />
       ) : explorer.lesson && !explorer.workshop.history.undo ? (
-        <LessonPanel lesson={explorer.lesson} />
+        <LessonPanel explorer={explorer} lesson={explorer.lesson} />
       ) : (
         <>
           <h1>The solar system</h1>
@@ -176,30 +181,102 @@ function ClockSwitch({ explorer, index }: { explorer: Explorer; index: number })
 }
 
 /** What to look at in a small world, and the way to the other ones. */
-function LessonPanel({ lesson }: { lesson: Lesson }) {
+function LessonPanel({ explorer, lesson }: { explorer: Explorer; lesson: Lesson }) {
   const { name, scenes } = seriesOf(lesson);
   const index = scenes.indexOf(lesson);
   const next = scenes[index + 1];
+  const { cameras, truth } = lesson;
+  /** The main scene of the black hole: the others are experiments with it. */
+  const hub = cameras ? scenes[0] : undefined;
   return (
     <>
       <p className="kind">
-        {name}, scene {index + 1} of {scenes.length}
+        {!hub
+          ? `${name}, scene ${index + 1} of ${scenes.length}`
+          : hub === lesson
+            ? 'Black hole'
+            : name}
       </p>
       <h1>{lesson.name}</h1>
       {lesson.explanation.map((text) => (
         <p key={text}>{text}</p>
       ))}
-      <p className="actions pair">
-        {next && (
-          <a className="primary" href={lessonAddress(next)}>
-            Next scene
+      {hub && hub !== lesson && (
+        <p className="actions pair">
+          <a className="primary" href={lessonAddress(lesson)}>
+            Start again
           </a>
-        )}
-        <a className="primary" href="?scene=system&focus=sun">
-          Solar system
-        </a>
-      </p>
+          <a className="primary" href={lessonAddress(hub)}>
+            Back
+          </a>
+        </p>
+      )}
+      {hub && (
+        <nav className="choices" aria-label="Experiments">
+          <h2>{hub === lesson ? 'Experiments' : 'Other experiments'}</h2>
+          <ul>
+            {scenes
+              .filter((scene) => scene !== hub && scene !== lesson)
+              .map((scene) => (
+                <li key={scene.id}>
+                  <a href={lessonAddress(scene)}>
+                    {scene.name}
+                    <small>{scene.summary}</small>
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </nav>
+      )}
+      {cameras && (
+        <section className="cameras" aria-label="Cameras">
+          <h2>Cameras</h2>
+          {cameras.map((camera) => (
+            <button key={camera.name} type="button" onClick={() => explorer.show(camera)}>
+              {camera.name}
+            </button>
+          ))}
+        </section>
+      )}
+      {truth && <TruthNotes truth={truth} />}
+      {!hub && (
+        <p className="actions pair">
+          {next && (
+            <a className="primary" href={lessonAddress(next)}>
+              Next scene
+            </a>
+          )}
+          <a className="primary" href="?scene=system&focus=sun">
+            Solar system
+          </a>
+        </p>
+      )}
     </>
+  );
+}
+
+const TRUTHS = [
+  ['measured', 'Measured'],
+  ['calculated', 'Calculated'],
+  ['artistic', 'Artistic'],
+] as const;
+
+/** What of the image is real. */
+function TruthNotes({ truth }: { truth: Truth }) {
+  return (
+    <details className="truth">
+      <summary>What is real here</summary>
+      {TRUTHS.map(([kind, title]) => (
+        <section key={kind}>
+          <h3>{title}</h3>
+          <ul>
+            {truth[kind].map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </details>
   );
 }
 
@@ -348,7 +425,7 @@ function AsteroidPanel({
   const error = diameter.error === null ? '' : `, ± ${round(diameter.error, 2)} km`;
   return (
     <>
-      <p className="kind">{describeKind(body, explorer.bodies)}</p>
+      <p className="kind">{describeKind(body, explorer.bodies, explorer.lesson)}</p>
       <h1>{body.name}</h1>
       {BODY_NOTES[body.id] && <p>{BODY_NOTES[body.id]}</p>}
       <dl>
@@ -559,7 +636,7 @@ function BodyDetails({
   const isEarth = body.id === 'earth';
   return (
     <>
-      <p className="kind">{describeKind(body, explorer.bodies)}</p>
+      <p className="kind">{describeKind(body, explorer.bodies, explorer.lesson)}</p>
       <h1>{body.name}</h1>
       {BODY_NOTES[body.id] && <p>{BODY_NOTES[body.id]}</p>}
       {body.kind === 'black-hole' && (

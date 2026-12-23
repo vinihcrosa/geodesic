@@ -16,6 +16,9 @@ const ALONE = [
   'editing',
   'collisions',
   'saving',
+  'tides',
+  'disk',
+  'heart',
 ];
 
 const chosen = process.argv.slice(2);
