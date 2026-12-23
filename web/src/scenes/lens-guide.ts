@@ -36,10 +36,12 @@ export class LensGuide {
     this.velocities = new Float64Array(world.positions.length);
   }
 
-  /** `sizes` are the radii of the bodies in pixels. */
+  /** The hole that the user chose, or the largest one. `sizes` are the radii of the bodies in pixels. */
   choose(sizes: (slot: number) => number): number {
-    const { bodies } = this.world;
+    const { bodies, bending, roster } = this.world;
     const isHole = (i: number) => bodies[i]?.kind === 'black-hole' && bodies[i].id !== '';
+    const chosen = bending > 0 ? roster.find(bending) : -1;
+    if (isHole(chosen) && this.world.exists(chosen)) return (this.hole = chosen);
     if (!isHole(this.hole)) this.hole = -1;
     bodies.forEach((_, i) => {
       if (!isHole(i) || i === this.hole) return;

@@ -1,5 +1,5 @@
 import { GRAVITY, LIGHT_SPEED, horizonRadius } from '../sim/core';
-import type { DiskReading, Triple } from '../sim/messages';
+import type { DiskReading, DiskStart, Triple } from '../sim/messages';
 import type { TimelineView } from '../sim/timeline';
 
 /** Radius of the last stable orbit, where a disk ends, in radii of the horizon. */
@@ -47,6 +47,50 @@ export function lightOf(mass: number, rate: number): Pick<Disk, 'luminosity' | '
   const free = (EFFICIENCY * rate * MASS_LIGHT) / (LIMIT * mass);
   const strength = free > 1 ? 1 + Math.log(free) : free;
   return { luminosity: strength * LIMIT * mass, strength };
+}
+
+/** Mean radius of a disk that the user gives to a hole, in radii of the horizon. */
+const GIVEN_RADIUS = 6;
+/** Heights of the camera over the plane of a new disk that show its shape well, in radians. */
+const GOOD_VIEW = [(14 * Math.PI) / 180, (50 * Math.PI) / 180] as const;
+/** See "How it falls" in the section "Disk" of docs/physics.md. */
+const FALL = 0.01;
+
+/** How bright a disk can be that the user gives to a hole, as a part of the limit of Eddington. */
+export const DISK_LEVELS = { none: 0, faint: 0.02, bright: 0.3, brightest: 1 } as const;
+export type DiskLevel = keyof typeof DISK_LEVELS;
+
+/**
+ * The axis of a disk that the user gives to a hole. Its gas is invented, so its plane is the one of
+ * the planets, only inclined as much as needed for a good view of it. Angles of the camera, or null
+ * if it is not around the hole.
+ */
+export function axisFor(view: { azimuth: number; elevation: number } | null): Triple {
+  if (!view) return [0, 0, 1];
+  const height = Math.abs(view.elevation);
+  const incline = Math.min(Math.max(height, GOOD_VIEW[0]), GOOD_VIEW[1]) - height;
+  const flat = Math.sin(incline) * (view.elevation < 0 ? -1 : 1);
+  return [flat * Math.cos(view.azimuth), flat * Math.sin(view.azimuth), Math.cos(incline)];
+}
+
+/** A disk with some light around a hole. Without gas from outside, a small hole swallows it at once. */
+export function diskFor(mass: number, strength: number, axis: Triple): DiskStart | null {
+  if (strength <= 0) return null;
+  const rate = (strength * LIMIT * mass) / (EFFICIENCY * MASS_LIGHT);
+  const horizon = horizonRadius(mass);
+  const radius = GIVEN_RADIUS * horizon;
+  // Specific angular momentum of the circular orbit at that radius, and the time of the fall.
+  const momentum = radius * Math.sqrt((GRAVITY * mass) / (radius - 1.5 * horizon));
+  const time = momentum ** 3 / (FALL * (GRAVITY * mass) ** 2);
+  return { mass: rate * time, radius, axis, fed: true };
+}
+
+/** The level of a disk that the user gave, or null for one that has another origin. */
+export function levelOf(disk: Pick<Disk, 'strength' | 'fed'> | null): DiskLevel | null {
+  if (!disk) return 'none';
+  if (!disk.fed) return null;
+  const levels = Object.keys(DISK_LEVELS) as DiskLevel[];
+  return levels.find((level) => Math.abs(disk.strength / DISK_LEVELS[level] - 1) < 0.1) ?? null;
 }
 
 /**
@@ -134,8 +178,9 @@ export class DiskGrowth {
     for (const hole of this.born.keys()) {
       if (!disks.some((disk) => disk.hole === hole)) this.born.delete(hole);
     }
-    for (const { hole } of disks) {
-      if (!this.born.has(hole)) this.born.set(hole, this.started ? time : -Infinity);
+    for (const { hole, fed } of disks) {
+      // Nor do the ones that the user gives have to grow.
+      if (!this.born.has(hole)) this.born.set(hole, this.started && !fed ? time : -Infinity);
     }
     this.started = true;
   }

@@ -28,6 +28,7 @@ import { GravityPointer } from '../render/gravity/pointer';
 import { GravityViews } from '../render/gravity/views';
 import { HoleDisks } from '../render/technical/hole-disks';
 import { HoleMarks } from '../render/technical/hole-marks';
+import { bentParts } from '../render/technical/bent-parts';
 import { RecentPaths } from '../render/technical/recent-paths';
 import { Labels } from '../render/technical/labels';
 import { Spheres } from '../render/technical/markers';
@@ -64,6 +65,10 @@ const GALAXY = 0.5;
 const STARS = 0.6;
 /** Segments on each side of a body along its orbit, and as many around the closest point. */
 const ORBIT_SEGMENTS = 64;
+/** Room for the parts of the segments that the light of a black hole bends most. */
+const MORE_SEGMENTS = 4096;
+/** The orbit of a black hole starts outside of it and of its disk, in horizon radii. */
+const OWN_ORBIT = [7, 16] as const;
 /** Brightness of the Sun when it is only a point. */
 const STAR_POINT = 30;
 /** Color of the light of a disk on everything around it, and the brightness on screen that gives all of it. */
@@ -183,7 +188,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       .add(stars(starCatalog, footprint).mul(screen.pointLight).mul(STARS)),
   );
   const spheres = new Spheres(2 * bodies.length, sun);
-  const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen, lens);
+  const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS + MORE_SEGMENTS, 1, screen, lens);
   const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen, lens);
   const holeMarks = new HoleMarks(screen, lens);
   const holeDisks = new HoleDisks();
@@ -1038,6 +1043,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       // The line ends where the body fills the view.
       const opacity = 0.4 * close * mark.visibility * (1 - smooth(40, 200, mark.size));
       if (opacity === 0) return;
+      const lensed = lens.on.value === 1 ? place(guide.hole) : null;
+      const own = body?.kind === 'black-hole' ? place(i) : null;
       let drawing = false;
       let [lastX, lastY, lastZ, lastOpacity] = [0, 0, 0, 0];
       const orbit = describeGroup((j) => world.read(state, j), parents, world.positions, i);
@@ -1053,9 +1060,38 @@ async function create(context: SceneContext): Promise<SceneInstance> {
           const nextX = x + rx * factor;
           const nextY = y + ry * factor;
           const nextZ = z + rz * factor;
-          const next = opacity * trail;
-          if (drawing)
-            orbits.add(lastX, lastY, lastZ, lastOpacity, nextX, nextY, nextZ, next, color);
+          let next = opacity * trail;
+          if (own) {
+            const away = Math.hypot(nextX - own[0], nextY - own[1], nextZ - own[2]);
+            next *= smooth(...OWN_ORBIT, away / (radii[i] ?? 1));
+          }
+          if (drawing) {
+            const parts = lensed
+              ? bentParts(
+                  lastX - lensed[0],
+                  lastY - lensed[1],
+                  lastZ - lensed[2],
+                  nextX - lensed[0],
+                  nextY - lensed[1],
+                  nextZ - lensed[2],
+                  ...lensed,
+                )
+              : 1;
+            for (let k = 0; k < parts; k += 1) {
+              const [a, b] = [k / parts, (k + 1) / parts];
+              orbits.add(
+                lastX + (nextX - lastX) * a,
+                lastY + (nextY - lastY) * a,
+                lastZ + (nextZ - lastZ) * a,
+                lastOpacity + (next - lastOpacity) * a,
+                lastX + (nextX - lastX) * b,
+                lastY + (nextY - lastY) * b,
+                lastZ + (nextZ - lastZ) * b,
+                lastOpacity + (next - lastOpacity) * b,
+                color,
+              );
+            }
+          }
           drawing = true;
           lastX = nextX;
           lastY = nextY;
@@ -1263,7 +1299,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   // ------------------------------------------------------------- first view
   /** Path of the benchmark: the whole system, the Earth and Saturn, each one from far to close. */
   const TOUR = ['sun', 'earth', 'saturn'].map((id) => bodies.findIndex((body) => body.id === id));
-  const wanted = parameters.get('focus') ?? '';
+  const wanted = parameters.get('focus') ?? (parameters.has('sun') ? 'sun' : '');
   let chosen = wanted === '' ? -1 : bodies.findIndex(({ id }) => id === wanted);
   const number = /^asteroid-(\d+)$/.exec(wanted)?.[1];
   if (previous === null && chosen < 0 && number !== undefined) {
@@ -1332,8 +1368,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** An impact that starts with the page, written in its address. */
   let encounter =
     previous === null ? ENCOUNTERS.find(({ id }) => id === parameters.get('encounter')) : undefined;
+  /** The Sun becomes a black hole with a disk as soon as there is a state. */
+  let collapsing = previous === null && parameters.get('sun') === 'black-hole';
   /** The camera stays in front of an impact also in a benchmark. */
-  const watching = (encounter !== undefined && chosen < 0) || lesson?.course !== undefined;
+  const watching =
+    collapsing || (encounter !== undefined && chosen < 0) || lesson?.course !== undefined;
   if (encounter?.count !== undefined && parameters.has('count')) {
     // A longer rain, as dense as the original one.
     const count = Math.round(
@@ -1436,6 +1475,14 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       course?.update(world);
       if (!course || course.finished) explorer.introducing = false;
       world.advance(frame.delta);
+      if (collapsing && world.state) {
+        collapsing = false;
+        const { heart } = world;
+        world
+          .collapse(heart)
+          .then(() => world.setDisk(heart, 'bright'))
+          .catch((error: unknown) => showProblem(String(error)));
+      }
       if (encounter && world.state) {
         if (!parameters.has('speed')) world.simulation.speed = encounter.pace;
         arrange(world, encounter).catch((error: unknown) => showProblem(String(error)));

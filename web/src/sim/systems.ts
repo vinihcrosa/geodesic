@@ -17,6 +17,8 @@ export interface KnownBody extends BodyValues {
   readonly formed?: boolean | undefined;
   /** Identifier of the body whose surface it has, when it is not its own one. */
   readonly look?: string | undefined;
+  /** How much larger than usual a black hole is on screen, in cinematic mode. */
+  readonly enlarged?: number | undefined;
   /** Number of an asteroid in the official list. */
   readonly number?: number | undefined;
   /** Half the length of each axis in AU. The last one is the axis of rotation. */

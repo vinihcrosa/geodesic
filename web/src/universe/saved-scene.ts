@@ -9,6 +9,7 @@ import {
 import { MAX_CLOCKS, MAX_DISKS } from '../sim/core';
 import { LOSS_VALUES, SHAPE_VALUES, type SavedGroup, type Snapshot } from '../sim/snapshot';
 import { solarSystem, visitedAsteroids, type KnownBody } from '../sim/systems';
+import type { DiskColors } from './accretion';
 import type { RingSpec } from './ring';
 import type { SavedMarks } from './aftermath';
 import type { Member } from './roster';
@@ -69,7 +70,17 @@ export interface SavedScene {
   readonly marks: SavedMarks;
   /** The bodies that tides tore apart. Files from before the tides do not have them. */
   readonly streams?: readonly SavedStream[] | undefined;
+  /** How black holes are drawn. Files from before these settings do not have them. */
+  readonly holes?: SavedHoles | undefined;
   readonly snapshot: Snapshot;
+}
+
+export interface SavedHoles {
+  /** Identifier of the one that bends light, or 0 for the largest one on screen. */
+  readonly bending: number;
+  readonly colors: DiskColors;
+  /** With circles at the distances that matter. */
+  readonly marked: boolean;
 }
 
 /** Why a file is not possible to open, for the user. */
@@ -269,6 +280,7 @@ function readBody(part: Part, slot: number): KnownBody {
     added: optional('added', (value) => value.boolean()),
     formed: optional('formed', (value) => value.boolean()),
     look,
+    enlarged: optional('enlarged', (value) => value.number(1, 10)),
     number: optional('number', (value) => value.integer(0, 1e9)),
     mass: part.get('mass').number(0),
     radius: part.get('radius').number(0),
@@ -443,6 +455,7 @@ export function readScene(text: string, room: Room): SavedScene {
   const marks = file.get('marks');
   const clockNames = file.get('clockNames');
   const streams = file.get('streams');
+  const holes = file.get('holes');
   const readEffect = (part: Part) => ({
     heat: share(part.get('heat')),
     age: part.get('age').number(-1, 1e9),
@@ -495,6 +508,13 @@ export function readScene(text: string, room: Room): SavedScene {
       }),
       room.slots,
     ),
+    holes: holes.missing
+      ? undefined
+      : {
+          bending: holes.get('bending').integer(0, nextId - 1),
+          colors: holes.get('colors').oneOf(['cinematic', 'physical']),
+          marked: holes.get('marked').boolean(),
+        },
     clockNames: clockNames.missing
       ? []
       : clockNames.list(

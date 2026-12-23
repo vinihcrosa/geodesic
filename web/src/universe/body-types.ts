@@ -243,9 +243,11 @@ export function createBody(type: BodyType, id: string, taken: ReadonlySet<string
 
 /** Speed of a circular orbit around a black hole, in the model of the core. In AU per day. */
 export function holeOrbitSpeed(distance: number, mass: number): number {
-  const u = horizonRadius(mass) / distance;
-  // Closer than 1.5 radii there is none.
-  return (circularSpeed(distance, mass) * (1 - u)) / Math.sqrt(Math.max(1 - 1.5 * u, 0.01));
+  const horizon = horizonRadius(mass);
+  // Closer than 1.5 radii there is none, and close to that place it would be faster than light.
+  const place = Math.max(distance, 1.6 * horizon);
+  const u = horizon / place;
+  return (circularSpeed(place, mass) * (1 - u)) / Math.sqrt(1 - 1.5 * u);
 }
 
 /**

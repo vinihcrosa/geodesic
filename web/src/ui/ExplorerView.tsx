@@ -43,11 +43,13 @@ const SHORTCUTS = [
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.closest('input, select, textarea') !== null;
 
+/** The parts of the address that describe a scene. */
+const ADDRESS = ['encounter', 'lesson', 'sun', 'count', 'speed', 'mode', 'bodies', 'paused'];
+
 /** The address does not describe the scene anymore. */
 function forgetEncounter(): void {
   const parameters = new URLSearchParams(window.location.search);
-  for (const name of ['encounter', 'lesson', 'count', 'speed', 'mode', 'bodies', 'paused'])
-    parameters.delete(name);
+  for (const name of ADDRESS) parameters.delete(name);
   parameters.set('scene', 'system');
   window.history.replaceState(null, '', `?${parameters}`);
 }

@@ -225,6 +225,8 @@ export type BodyChange =
     }
   | { type: 'matter'; id: number; matter: BodyMatter }
   | { type: 'remove'; id: number }
+  /** Gives a black hole another disk, or takes it away. */
+  | { type: 'disk'; id: number; disk: DiskStart | null }
   | {
       /**
        * Gives a new clock to some bodies, all of them with the current time, and takes the other

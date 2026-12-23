@@ -9,8 +9,11 @@ const SUN_RADIUS = 695_700 * KILOMETER;
 /** Mass from which gas shines as a star, and the one of the largest stars, in solar masses. */
 const LIGHTEST_STAR = 0.075;
 const HEAVIEST_STAR = 150;
-/** The lightest black holes that a star leaves, and one of the heaviest that are known. */
-const LIGHTEST_HOLE = 2.5;
+/**
+ * The lightest star can become a black hole here, although no real star leaves one under 2.5 Suns. The
+ * heaviest one is similar to the largest that are known.
+ */
+const LIGHTEST_HOLE = LIGHTEST_STAR;
 const HEAVIEST_HOLE = 1e9;
 const HEAVIEST_ASTEROID = 0.05 * EARTH_MASS;
 const LARGEST_RADIUS = 500 * SUN_RADIUS;
@@ -33,7 +36,7 @@ export function checkMass(mass: number, kind: KnownBody['kind']): string | null 
   }
   if (kind === 'black-hole') {
     if (mass < LIGHTEST_HOLE)
-      return 'No star leaves a black hole this light. Use 2.5 Suns or more.';
+      return 'Smaller than a hill, so nothing could be seen. Use 0.075 Suns or more.';
     if (mass > HEAVIEST_HOLE) return 'Larger than the whole system. The limit is a billion Suns.';
     return null;
   }

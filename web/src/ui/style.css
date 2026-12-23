@@ -509,17 +509,31 @@ button[aria-pressed='true'] {
   opacity: 1;
 }
 
-.disk-colors {
+.disk-colors,
+.choice {
   margin-top: 0.9rem;
 }
 
-.disk-colors [role='radio'] {
+.details .choice h2 {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.disk-colors [role='radio'],
+.choice [role='radio'] {
   flex: 1;
   padding-inline: 0.4rem;
   font-size: 0.8125rem;
 }
 
-.disk-colors p {
+.details .choice + p {
+  margin-top: 0.9rem;
+}
+
+.disk-colors p,
+.choice p {
   margin: 0.6rem 0 0;
   color: var(--muted);
   font-size: 0.8125rem;

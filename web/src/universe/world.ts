@@ -51,7 +51,16 @@ import {
   type SizeLaw,
 } from './scale';
 import { GravityControls } from './gravity-controls';
-import { DiskGrowth, disksAt, type Disk, type DiskColors } from './accretion';
+import {
+  DISK_LEVELS,
+  DiskGrowth,
+  axisFor,
+  diskFor,
+  disksAt,
+  type Disk,
+  type DiskColors,
+  type DiskLevel,
+} from './accretion';
 import { createRing, type RingSpec } from './ring';
 import { LocalClocks } from './local-clocks';
 import { Navigator, type Viewpoint } from './navigator';
@@ -109,6 +118,8 @@ const RINGS_OPEN = Math.sin(17 * DEGREE);
 const RINGS_VIEW = 6.4;
 /** The marks around a black hole reach three radii, and are seen from above. */
 const HOLE_VIEW = 13;
+/** After a change of its size, the camera stays at least this far, in radii. */
+const HOLE_NEAR = 7;
 /** Space around the horizon where the camera does not enter, as if it were air, in radii. */
 const HOLE_AIR = 0.6;
 /** From closer, the shadow would cover the whole page. */
@@ -144,7 +155,7 @@ export interface WorldOptions {
 
 /** The values of a body that the user can change. Lengths in AU, time in days, solar masses. */
 export type BodyEdit = Partial<
-  Pick<KnownBody, 'name' | 'mass' | 'radius' | 'position' | 'velocity'>
+  Pick<KnownBody, 'name' | 'mass' | 'radius' | 'position' | 'velocity' | 'enlarged'>
 >;
 
 /** An edit that can be undone. */
@@ -210,6 +221,8 @@ export class World {
   /** The gas that turns around black holes. */
   disks: readonly Disk[] = [];
   readonly diskGrowth = new DiskGrowth();
+  /** Identifier of the black hole that the user chose to bend light, or 0 for the largest one. */
+  bending = 0;
   diskColors: DiskColors = 'cinematic';
   /** Impacts that `aftermath` does not know yet. */
   private readonly fresh: Impact[] = [];
@@ -382,6 +395,11 @@ export class World {
     this.distributeAll(massive.count);
     this.rotation.restore(rest.turns);
     this.aftermath.restore(rest.marks);
+    if (rest.holes) {
+      this.bending = rest.holes.bending;
+      this.diskColors = rest.holes.colors;
+      this.holesMarked = rest.holes.marked;
+    }
     if (rest.paused) this.clock.pause();
   }
 
@@ -425,6 +443,7 @@ export class World {
         marks: this.aftermath.save(),
         clockNames: this.clocks.known,
         streams: this.streams.save(),
+        holes: { bending: this.bending, colors: this.diskColors, marked: this.holesMarked },
       };
       const snapshot = await this.simulation.save();
       const ids = new Set([...snapshot.massive.ids, ...snapshot.small.ids]);
@@ -1194,7 +1213,7 @@ export class World {
         ...values,
         radius,
       };
-      const law = roster.laws[slot] ?? ASTEROID_LAW;
+      const law = hole ? this.lawOf(body, -1) : (roster.laws[slot] ?? ASTEROID_LAW);
       const rock = roster.rocks[slot] ?? -1;
       // An asteroid of the belt that changes has its own place, because the others are temporary.
       const guest = slot >= FIRST_GUEST && slot < FIRST_GUEST + GUESTS;
@@ -1219,6 +1238,9 @@ export class World {
           },
           { type: 'matter', id, matter: matterOf(body) },
         );
+        // A disk that is fed keeps its part of the limit of the new mass.
+        const disk = hole && growth !== 1 && this.disks.find((one) => one.hole === id && one.fed);
+        if (disk) changes.push({ type: 'disk', id, disk: diskFor(mass, disk.strength, disk.axis) });
       }
       await this.change(`Change ${name ?? old.name}`, changes, (members) =>
         new Map(members).set(id, { body, law, slot: place, rock }),
@@ -1231,8 +1253,70 @@ export class World {
       roster.admit(id);
       this.measure();
       if (guest && this.navigator.uses(slot)) this.navigator.transfer(place);
-      else if (growth !== 1 && this.navigator.focus === place) this.navigator.reframe();
+      else if ((growth !== 1 || values.enlarged) && this.navigator.focus === place) {
+        if (hole) this.navigator.reframe(HOLE_NEAR, HOLE_VIEW);
+        else this.navigator.reframe();
+      }
       return place;
+    });
+  }
+
+  /** Gives a black hole a disk that is always fed, or takes its disk away. */
+  setDisk(slot: number, level: DiskLevel): Promise<void> {
+    return this.enqueue(async () => {
+      const { roster } = this;
+      const id = roster.ids[slot] ?? 0;
+      const body = roster.bodies[slot];
+      if (body?.kind !== 'black-hole' || id === 0) return;
+      const old = this.disks.find(({ hole }) => hole === id);
+      const view = this.navigator.focus === slot ? this.navigator.viewpoint : null;
+      const disk = diskFor(body.mass, DISK_LEVELS[level], old?.axis ?? axisFor(view));
+      await this.change(
+        disk ? `Give ${body.name} a disk` : `Remove the disk of ${body.name}`,
+        [{ type: 'disk', id, disk }],
+        (members) => members,
+      );
+    });
+  }
+
+  /**
+   * Puts a black hole with the same mass, place and velocity where a star is. For the simulation it
+   * is the same body, so the camera stays with it.
+   */
+  collapse(slot: number): Promise<void> {
+    return this.enqueue(async () => {
+      const { roster, state, scale, navigator } = this;
+      const id = roster.ids[slot] ?? 0;
+      const star = roster.bodies[slot];
+      if (star?.kind !== 'star' || !state || id === 0) return;
+      const { position, velocity, mass } = this.read(state, slot);
+      const radius = horizonRadius(mass);
+      const body: KnownBody = {
+        id: this.createId(),
+        name: `Black hole ${star.name}`,
+        kind: 'black-hole',
+        parent: star.parent,
+        added: true,
+        mass,
+        radius,
+        axes: [radius, radius, radius],
+        position,
+        velocity,
+        rotation: { pole: [0, 0, 1], meridian: [1, 0, 0], speed: 0 },
+      };
+      const law = this.lawOf(body, -1);
+      const changes: BodyChange[] = [
+        { type: 'set', id, body: { ...valuesOf(body), shape: null } },
+        { type: 'traits', firstId: id, traits: [traitsOf(law, scale.mode, 0, 'added')] },
+        { type: 'matter', id, matter: matterOf(body) },
+      ];
+      await this.change(`Replace ${star.name}`, changes, (members) =>
+        new Map(members).set(id, { body, law, slot, rock: -1 }),
+      );
+      roster.admit(id);
+      this.rotation.reset(slot);
+      this.measure();
+      if (navigator.focus === slot) navigator.reframe(HOLE_NEAR, HOLE_VIEW);
     });
   }
 
