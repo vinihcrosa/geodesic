@@ -51,6 +51,13 @@ export const scenes: readonly SceneEntry[] = [
     load: async () => (await import('./scales')).scales,
   },
   {
+    id: 'light',
+    technical: true,
+    title: 'Light check',
+    summary: 'Compares the light paths around a black hole with a direct integration',
+    load: async () => (await import('./light')).lightScene,
+  },
+  {
     id: 'field',
     technical: true,
     title: 'Gravity check',

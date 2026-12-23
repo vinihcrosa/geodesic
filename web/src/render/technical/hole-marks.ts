@@ -37,7 +37,7 @@ export interface HoleNote {
   readonly opacity: number;
 }
 
-/** Circles around the black holes, which are only dark spheres until they have their final image. */
+/** Circles around the black holes, at the distances that matter. They are not part of the image. */
 export class HoleMarks {
   /** The texts of the last frame. */
   readonly notes: HoleNote[] = [];
