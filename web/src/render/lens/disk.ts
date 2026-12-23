@@ -128,8 +128,11 @@ export class LensedDisk {
   place(disk: Disk | null, real: number, time: number, look: DiskLook): void {
     const light = disk ? shownLight(disk.strength) : 0;
     this.group.visible = light > 1e-4;
-    if (!disk || !this.group.visible) return;
     const { lens } = this;
+    if (!disk || !this.group.visible) {
+      lens.hideBehind([0, 0, 1], 0);
+      return;
+    }
     const seen = lens.size.value;
     const outer = Math.min(Math.max((EXTENT * disk.radius) / real, 2 * DISK_EDGE), FARTHEST);
     this.outer.value = outer;
@@ -137,6 +140,7 @@ export class LensedDisk {
     this.enlarged.value = seen / real;
     this.light.value = light;
     this.normal.value.set(...disk.axis);
+    lens.hideBehind(disk.axis, this.shown.value);
     this.first.value.copy(acrossOf(this.normal.value)[0]);
     this.time.value = time;
     this.physical.value = look.physical;

@@ -410,6 +410,15 @@ The scene of the disk (`--params="lesson=disk"`), with all its images:
 | WebGPU, from 9 `rs`, where the disk fills the page | 60.0 | 6.9, 9.0, 9.8 | 2.0, 2.5 |
 | WebGL 2, from 9 `rs` | 60.0 | 6.8, 8.7, 9.3 | 2.0, 2.6 |
 
+### Bodies behind a black hole
+
+Eight worlds, one of them a star, with their two images (`--params="lesson=ring"`):
+
+| Interface | FPS | GPU, median, p95, p99 (ms) | Main thread, median, p95 (ms) |
+|---|---|---|---|
+| WebGPU | 60.0 | 7.2, 9.8, 11.5 | 2.4, 3.5 |
+| WebGL 2 | 60.0 | 6.8, 8.0, 8.6 | 2.8, 4.2 |
+
 ### Black hole prototype
 
 This version was replaced in Phase 7, and its scene no longer exists.

@@ -561,3 +561,16 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Alternatives rejected:** gas with thickness, calculated in steps along each path. It would look softer from the side, but needs tens of readings for each pixel on WebGL 2, and what the simulation knows is a thin disk.
 
 **In the same change:** the scene of the prototype is gone, with its shader. Its old address opens the scene of the disk. Its table of light paths stays, because the new ones start from it.
+
+## 39. Bodies bend by their vertices, without an image of the surroundings
+
+**Decision:** near and distant bodies use one method: each vertex moves to the place where its light arrives from, once for each of two images. Issue #58 asked for an environment image for distant bodies, for the intersection of the light of each pixel with a list of near spheres, and for an invisible join between both. A trial before the disk was finished showed that none of them is necessary. See [Black hole](rendering.md#black-hole).
+
+**Why:**
+
+- The place where something is seen has an exact answer for any distance, in a few readings of the tables. There is nothing to join.
+- The materials of the bodies stay the same. A planet behind the hole keeps its clouds, its rings, its shadows and all the detail of its map.
+- An environment image needs six more views of the scene for each frame, and loses sharpness where the hole magnifies the most. Spheres inside the shader of every pixel would need every material there.
+- The cost depends on the bodies, and not on the pixels: eight bodies with both images need about 1 ms.
+
+**Limits:** the edge of a body has as many sides as its grid, up to 192, so it is 0.7 pixels from the reference at most. The list of bodies has no limit of its own.

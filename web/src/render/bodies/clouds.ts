@@ -4,21 +4,11 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
   type Data3DTexture,
-  type SphereGeometry,
+  type BufferGeometry,
   type Vector3,
 } from 'three/webgpu';
-import {
-  Fn,
-  If,
-  dot,
-  float,
-  mix,
-  positionGeometry,
-  smoothstep,
-  varying,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { Fn, If, dot, float, mix, smoothstep, vec3, vec4 } from 'three/tsl';
+import type { Layer } from '../lens/sight';
 import type { Air } from './air';
 import { readWaves } from '../noise-cube';
 import { starThroughAir } from './atmosphere';
@@ -30,7 +20,7 @@ export const CLOUD_HEIGHT = 0.003;
 
 /** A layer of clouds over the ground, lit by the star through the air. */
 export class Clouds {
-  readonly mesh: Mesh<SphereGeometry, MeshBasicNodeMaterial>;
+  readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
   private readonly material = new MeshBasicNodeMaterial();
 
   /** `star` is the direction of the star along the axes of the body. */
@@ -38,16 +28,18 @@ export class Clouds {
     cover: MapNode,
     patterns: Data3DTexture,
     air: Air,
-    geometry: SphereGeometry,
+    geometry: BufferGeometry,
     light: number,
     star: Node<'vec3'> & { value: Vector3 },
     starColor: Node<'vec3'>,
     wounds: Wounds,
+    layer: Layer,
   ) {
     this.material.transparent = true;
     this.material.depthWrite = false;
     const result = Fn(() => {
-      const direction = varying(positionGeometry).normalize().toVar();
+      layer.hideWrong();
+      const direction = layer.own.normalize().toVar();
       const point = locateOnMap(direction);
       // The square root goes back to the brightness of the picture, which is closer to thickness.
       const read = (uv: Node<'vec2'>) => cover.sample(uv).grad(point.dx, point.dy).r.sqrt();
@@ -82,8 +74,12 @@ export class Clouds {
         .mul(smoothstep(-0.15, 0.3, height));
       const white = mix(vec3(0.6), vec3(0.88), thick);
       const color = white.mul(direct.add(sky)).mul(light).mul(starColor).add(0.0012);
-      return vec4(color, smoothstep(0.12, 0.8, thick).mul(0.96).mul(wounds.intact(direction)));
+      return vec4(
+        color,
+        smoothstep(0.12, 0.8, thick).mul(0.96).mul(wounds.intact(direction)).mul(layer.clear),
+      );
     })().toVar();
+    this.material.vertexNode = layer.vertex;
     this.material.colorNode = result.rgb;
     this.material.opacityNode = result.a;
     this.mesh = new Mesh(geometry, this.material);
@@ -95,7 +91,7 @@ export class Clouds {
     this.mesh.renderOrder = 2;
   }
 
-  place(geometry: SphereGeometry): void {
+  place(geometry: BufferGeometry): void {
     this.mesh.geometry = geometry;
   }
 

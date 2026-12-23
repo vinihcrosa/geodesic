@@ -203,6 +203,15 @@ export class LightPaths {
     return readPath(eSquared, at);
   }
 
+  /** Place along the light of what is seen at `eta`, as `Lens.order` in the shaders. */
+  order(eta: number, far: number, phi: number): number {
+    const { eSquared, start, turn } = this.pathAt(eta);
+    const least = 1 / (eSquared < CRITICAL_E_SQUARED ? closestApproach(eSquared) : 1);
+    const leg = (distance: number) => Math.sqrt(Math.max(distance ** 2 - least ** 2, 0));
+    const mine = leg(this.radius) * (eta > Math.PI / 2 ? -1 : 1);
+    return Math.max(mine + leg(far) * (start + phi < turn ? -1 : 1), 1e-3);
+  }
+
   /** Angle around the hole of the direction in the sky, or null when the hole takes the light. */
   skyAngle(eta: number): number | null {
     const path = this.pathAt(eta);

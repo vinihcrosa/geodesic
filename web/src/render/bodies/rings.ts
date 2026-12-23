@@ -10,6 +10,8 @@ import {
   OneMinusSrcAlphaFactor,
   RGBAFormat,
   RingGeometry,
+  type BufferGeometry,
+  type Matrix4,
   type Node,
   type UniformArrayNode,
 } from 'three/webgpu';
@@ -21,17 +23,15 @@ import {
   exp,
   float,
   mix,
-  positionGeometry,
-  positionWorld,
   smoothstep,
   texture,
   uniform,
-  varying,
   vec2,
   vec4,
 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
 import { smooth } from '../../smooth';
+import { aimedDisk, geometryFor, type Sight } from '../lens/sight';
 import { starVisibility } from './light';
 
 /** A ring that is not in a map. Lengths in kilometers. */
@@ -213,21 +213,31 @@ export interface RingLight {
   readonly moonCount: Node<'int'>;
 }
 
+/** For rings whose light bends. All the planets use the same grid. */
+const aimed = aimedDisk(384, 48);
+
 /** Light and shape of the rings of a planet. The mesh belongs to the mesh of the planet. */
 export class Rings {
-  readonly mesh: Mesh<RingGeometry, MeshBasicNodeMaterial>;
+  readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
+  private readonly usual: RingGeometry;
+  private readonly aim: (matrix: Matrix4) => void;
   private readonly material = new MeshBasicNodeMaterial({ side: DoubleSide });
   private readonly profile: RingProfile;
   /** From 1 to 0 when the rings are thinner than a pixel, seen from the edge. */
   private readonly fade = uniform(1);
 
-  constructor(profile: RingProfile, light: RingLight) {
+  constructor(profile: RingProfile, light: RingLight, sight: Sight) {
     const { direction: star, size: starSize, pole } = light;
     this.profile = profile;
+    const layer = sight.disk(profile.outer);
+    this.aim = layer.aim;
+    this.material.vertexNode = layer.vertex;
     this.material.transparent = true;
     this.material.depthWrite = false;
     const result = Fn(() => {
-      const place = varying(positionGeometry).toVar();
+      layer.hideWrong();
+      const place = layer.own.toVar();
+      const positionWorld = layer.place;
       const radius = place.xy.length().toVar();
       const blur = vec2(dFdx(radius), dFdy(radius)).length().mul(1.3).toVar();
       const ring = profile.at(radius, blur).toVar();
@@ -250,7 +260,7 @@ export class Rings {
           .add(1),
       );
 
-      const toEye = positionWorld.normalize().negate().toVar();
+      const toEye = layer.toEye.toVar();
       const toStar = light.position.sub(positionWorld).normalize().toVar();
       const eyeSide = dot(toEye, pole).toVar();
       const starSide = dot(toStar, pole).toVar();
@@ -298,31 +308,34 @@ export class Rings {
         .mul(phase)
         .mul(planet.mul(moon).mul(light.brightness).add(0.003));
       const opacity = exp(depth.div(view).negate()).oneMinus();
-      return vec4(color, opacity).mul(this.fade);
+      return vec4(color, opacity).mul(this.fade).mul(layer.clear);
     })().toVar();
     this.material.colorNode = result.rgb;
     this.material.opacityNode = result.a;
     this.material.blending = CustomBlending;
     this.material.blendSrc = OneFactor;
     this.material.blendDst = OneMinusSrcAlphaFactor;
-    this.mesh = new Mesh(
-      new RingGeometry(profile.inner, profile.outer * 1.0005, 360, 1),
-      this.material,
-    );
+    this.usual = new RingGeometry(profile.inner, profile.outer * 1.0005, 360, 1);
+    this.mesh = new Mesh<BufferGeometry, MeshBasicNodeMaterial>(this.usual, this.material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 4;
   }
 
-  /** `height` is the one of the camera over the plane, compared with its distance. */
-  place(height: number, size: number): void {
+  /**
+   * `height` is the one of the camera over the plane, compared with its distance. `images` is how many
+   * a black hole makes of the planet that `matrix` places. See `Sight.aim`.
+   */
+  place(height: number, size: number, matrix: Matrix4, images: 0 | 1 | 2): void {
+    this.aim(matrix);
+    this.mesh.geometry = geometryFor(images, this.usual, aimed);
     // Seen from the edge, they disappear little by little instead of flickering, like the real ones.
     const thickness = Math.abs(height) * size * this.profile.outer;
-    this.fade.value = smooth(0.2, 1.6, thickness);
+    this.fade.value = images > 0 ? 1 : smooth(0.2, 1.6, thickness);
     this.mesh.visible = this.fade.value > 0;
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
+    this.usual.dispose();
     this.material.dispose();
     this.profile.dispose();
   }

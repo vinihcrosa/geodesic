@@ -25,6 +25,18 @@ export const CLOCK_ORBITS = [
   ['High clock', 9],
 ] as const;
 
+/** Kind, name, distance in radii of the horizon, first angle and tilt of the worlds behind the hole. */
+const BEHIND = [
+  ['sun', 'Star', 90, -2.2, 0.02],
+  ['gas-giant', 'Jove', 24, 0.95, 0],
+  ['earth', 'Terra', 12, 2.2, 0.06],
+  ['mars', 'Ares', 9, 4.1, -0.12],
+  ['ice-giant', 'Triton', 31, 0.2, -0.04],
+  ['earth', 'Aqua', 17, 5.6, -0.05],
+  ['mars', 'Rust', 14, 0.7, 0.1],
+  ['ice-giant', 'Azure', 38, 1.9, 0.02],
+] as const;
+
 /** The black hole that tears a white dwarf apart, in solar masses, and the radius of its horizon. */
 const RIPPER = 5000;
 const RIPPER_HORIZON = horizonRadius(RIPPER);
@@ -172,6 +184,35 @@ export const HOLE_SCENES: readonly Lesson[] = [
       speed: pace * SECOND,
       distance: radii * RIPPER_HORIZON,
     })),
+  },
+  {
+    id: 'ring',
+    name: 'A world behind the hole',
+    summary: 'Its light arrives around every side, and becomes a ring',
+    explanation: [
+      'Eight worlds go around a black hole of 4.3 million Suns. When one of them passes behind it, nothing happens to that world. Only its light bends.',
+      'You see each world twice: the main image moves away from the hole, and another one, inverted, appears on the other side. When a world is exactly behind, its light arrives around all the sides at once and draws a ring.',
+      'The planets are drawn larger than they are, but the paths of their light are exact.',
+    ],
+    bodies: [
+      create('giant-hole', 'Black hole', [0, 0, 0]),
+      ...BEHIND.map(([type, name, radii, turn, height]) => {
+        const speed = holeOrbitSpeed(radii * HORIZON, GIANT);
+        const [c, s] = [Math.cos(turn), Math.sin(turn)];
+        return create(
+          type,
+          name,
+          [radii * HORIZON * c, radii * HORIZON * s, 0],
+          [-speed * s, speed * c, speed * height],
+        );
+      }),
+    ],
+    views: '',
+    speed: 0.17 / 24,
+    focus: 0,
+    azimuth: -90,
+    elevation: 0.3,
+    distance: 44 * HORIZON,
   },
   {
     id: 'disk',

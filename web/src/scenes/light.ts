@@ -1,18 +1,23 @@
 import {
   DataTexture,
   FloatType,
+  Matrix4,
+  Mesh,
+  MeshBasicNodeMaterial,
   NearestFilter,
   NodeMaterial,
   QuadMesh,
   RGBAFormat,
   RenderTarget,
+  type BufferGeometry,
   type Node,
   type WebGPURenderer,
 } from 'three/webgpu';
-import { Fn, int, ivec2, screenCoordinate, textureLoad, vec3, vec4 } from 'three/tsl';
+import { Fn, int, ivec2, screenCoordinate, textureLoad, uniform, vec3, vec4 } from 'three/tsl';
 import { CRITICAL_IMPACT_PARAMETER, traceRay } from '../render/black-hole/geodesic';
 import { createBackdrop } from '../render/lens/backdrop';
 import { Lens } from '../render/lens/lens';
+import { Sight, aimedSphere, geometryFor } from '../render/lens/sight';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { Stage } from '../render/stage';
 
@@ -188,12 +193,37 @@ async function compare(reader: LightReader, lens: Lens, renderer: WebGPURenderer
 
 /**
  * Compares the light paths of the application with a direct integration, and then shows the shadow in
- * front of a white sky. `data-distance` of the element moves the camera.
+ * front of a bright sky. `data-distance` of the element moves the camera, and `data-body` shows a
+ * bright sphere in a dark sky: its place from the hole and its radius, in radii of the horizon.
  */
 async function create({ renderer }: SceneContext): Promise<SceneInstance> {
   const stage = new Stage(renderer, 4);
   const lens = new Lens();
-  stage.scene.backgroundNode = createBackdrop(lens, stage.screen.pixelAngle, () => vec3(0.4));
+  const sky = uniform(0.4);
+  stage.scene.backgroundNode = createBackdrop(lens, stage.screen.pixelAngle, () => vec3(sky));
+  const sight = new Sight(lens);
+  const grids = aimedSphere(192, 96);
+  const material = new MeshBasicNodeMaterial();
+  const layer = sight.sphere();
+  material.vertexNode = layer.vertex;
+  material.colorNode = Fn(() => {
+    layer.hideWrong();
+    return vec3(0.4);
+  })();
+  const ball = new Mesh<BufferGeometry, MeshBasicNodeMaterial>(grids[0], material);
+  ball.matrixAutoUpdate = false;
+  ball.frustumCulled = false;
+  stage.scene.add(ball);
+  const placeBall = (distance: number, text: string | undefined) => {
+    ball.visible = text !== undefined;
+    sky.value = text === undefined ? 0.4 : 0;
+    if (text === undefined) return;
+    const [x = 0, y = 0, z = 0, size = 1] = text.split(',').map(Number);
+    ball.matrix = new Matrix4().makeScale(size, size, size).setPosition(distance + x, y, z);
+    ball.matrixWorldNeedsUpdate = true;
+    const images = sight.aim(ball.matrix, size, stage.pixelAngle);
+    ball.geometry = geometryFor(images, grids[0], grids);
+  };
   stage.glow.value = 0;
   await stage.prepare();
   const reader = new LightReader(renderer, lens);
@@ -234,8 +264,10 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     resize: (width, height) => stage.resize(width, height),
     render() {
       if (busy) return;
-      lens.place([Number(overlay.dataset['distance']), 0, 0], 1);
+      const distance = Number(overlay.dataset['distance']);
+      lens.place([distance, 0, 0], 1);
       lens.update(renderer);
+      placeBall(distance, overlay.dataset['body']);
       stage.eye.up.set(0, 0, 1);
       stage.eye.lookAt(1, 0, 0);
       stage.eye.updateMatrixWorld();
@@ -243,6 +275,8 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     },
     dispose() {
       reader.dispose();
+      material.dispose();
+      for (const grid of grids) grid.dispose();
       lens.dispose();
       stage.dispose();
     },

@@ -1,35 +1,22 @@
 import {
   AdditiveBlending,
+  type Matrix4,
   Mesh,
   MeshBasicNodeMaterial,
   PlaneGeometry,
   Quaternion,
   SphereGeometry,
   Vector3,
+  type BufferGeometry,
   type Data3DTexture,
   type Node,
 } from 'three/webgpu';
-import {
-  Fn,
-  If,
-  cross,
-  dFdx,
-  dot,
-  exp,
-  float,
-  mix,
-  normalWorld,
-  positionGeometry,
-  positionWorld,
-  smoothstep,
-  uniform,
-  varying,
-  vec3,
-} from 'three/tsl';
+import { Fn, If, cross, dFdx, dot, exp, float, mix, smoothstep, uniform, vec3 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
 import { smooth } from '../../smooth';
 import { readNoise, readWaves } from '../noise-cube';
 import { CELLS, WAVES } from '../noise-values';
+import { aimedDisk, aimedSphere, geometryFor, type Layer, type Sight } from '../lens/sight';
 import { blackbody, blackbodyColor } from '../blackbody';
 
 /** Temperature of the surface of the Sun, in kelvin. */
@@ -46,6 +33,9 @@ const NEAR_LEVEL = 0.95;
 const DEEPER = 1.45;
 /** Half the size of the plane of the corona, in radii. */
 const CORONA = 9;
+
+/** For stars whose light bends. */
+const [aimedSurface, aimedCorona] = [aimedSphere(192, 96), aimedDisk(160, 56)];
 
 /** Color of the light that a star sends to its planets, where the one of the Sun is white. */
 export function starlight(temperature: number): Triple {
@@ -67,8 +57,12 @@ export function starColor(temperature: number): Triple {
 
 /** A star: a surface that boils, with dark spots, and its corona. */
 export class Star {
-  readonly surface: Mesh<SphereGeometry, MeshBasicNodeMaterial>;
-  readonly corona: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
+  readonly surface: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
+  readonly corona: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
+  private readonly sight: Sight;
+  private readonly aimCorona: (matrix: Matrix4) => void;
+  private readonly ball = new SphereGeometry(1, 192, 96).rotateX(Math.PI / 2);
+  private readonly plane = new PlaneGeometry(2 * CORONA, 2 * CORONA);
   private readonly noise: Data3DTexture;
   private readonly center = uniform(new Vector3());
   private readonly radius = uniform(1);
@@ -79,21 +73,27 @@ export class Star {
   private readonly turn = new Quaternion();
 
   /** `noise` comes from createNoise. `seed` changes the pattern of the surface, so that two stars are different. */
-  constructor(noise: Data3DTexture, temperature = SUN_TEMPERATURE, seed = 0) {
+  constructor(noise: Data3DTexture, sight: Sight, temperature = SUN_TEMPERATURE, seed = 0) {
     this.noise = noise;
+    this.sight = sight;
     this.seed.value.set(seed * 17.3, seed * 5.1, seed * 9.7);
     this.temperature.value = temperature;
     const surface = new MeshBasicNodeMaterial();
-    surface.colorNode = this.shadeSurface();
-    this.surface = new Mesh(new SphereGeometry(1, 192, 96).rotateX(Math.PI / 2), surface);
+    const layer = sight.sphere();
+    surface.vertexNode = layer.vertex;
+    surface.colorNode = this.shadeSurface(layer);
+    this.surface = new Mesh<BufferGeometry, MeshBasicNodeMaterial>(this.ball, surface);
     this.surface.matrixAutoUpdate = false;
 
     const corona = new MeshBasicNodeMaterial();
     corona.transparent = true;
     corona.depthWrite = false;
     corona.blending = AdditiveBlending;
-    corona.colorNode = this.shadeCorona();
-    this.corona = new Mesh(new PlaneGeometry(2 * CORONA, 2 * CORONA), corona);
+    const around = sight.disk(CORONA);
+    this.aimCorona = around.aim;
+    corona.vertexNode = around.vertex;
+    corona.colorNode = this.shadeCorona(around);
+    this.corona = new Mesh<BufferGeometry, MeshBasicNodeMaterial>(this.plane, corona);
     this.corona.renderOrder = 1;
     for (const mesh of [this.surface, this.corona]) mesh.frustumCulled = false;
   }
@@ -101,7 +101,8 @@ export class Star {
   /**
    * Places the star relative to the camera. `axes` has the directions of its meridian, east and
    * pole. `size` is its radius on the page in pixels, and `seconds` the age of its animation. `glare`
-   * goes from 0, when the eye adapts to the star, to 1, when it looks at something else.
+   * goes from 0, when the eye adapts to the star, to 1, when it looks at something else. `pixelAngle`
+   * is the one of a pixel of the page.
    */
   place(
     center: Triple,
@@ -110,6 +111,7 @@ export class Star {
     size: number,
     seconds: number,
     glare = 0,
+    pixelAngle = 1e-3,
   ) {
     const e = (i: number) => (axes[i] ?? 0) * radius;
     this.surface.matrix.set(
@@ -130,6 +132,12 @@ export class Star {
     this.corona.position.copy(this.center.value);
     this.corona.quaternion.copy(this.turn);
     this.corona.scale.setScalar(radius);
+    const images = this.sight.aim(this.surface.matrix, radius, pixelAngle, 0.05);
+    this.surface.geometry = geometryFor(images, this.ball, aimedSurface);
+    this.corona.geometry = geometryFor(images, this.plane, aimedCorona);
+    if (images === 0) return;
+    this.corona.updateMatrix();
+    this.aimCorona(this.corona.matrix);
   }
 
   /** In kelvin. */
@@ -142,10 +150,10 @@ export class Star {
   }
 
   dispose(): void {
-    for (const mesh of [this.surface, this.corona]) {
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    }
+    this.ball.dispose();
+    this.plane.dispose();
+    this.surface.material.dispose();
+    this.corona.material.dispose();
   }
 
   private waves(point: Node<'vec3'>, frequency: number): Node<'vec3'> {
@@ -179,13 +187,14 @@ export class Star {
     return mix(b.value, a.value, a.weight);
   }
 
-  private shadeSurface() {
+  private shadeSurface(layer: Layer) {
     return Fn(() => {
+      layer.hideWrong();
       // Every pattern is made in space, so the surface has no seam, poles or repetition.
-      const place = varying(positionGeometry).normalize().toVar();
+      const place = layer.own.normalize().toVar();
       const p = place.add(this.seed).toVar();
       const pixel = dFdx(place).length().toVar();
-      const facing = dot(normalWorld, positionWorld.normalize().negate()).clamp(0, 1).toVar();
+      const facing = dot(layer.normal, layer.toEye).clamp(0, 1).toVar();
 
       const flow = this.waves(p, 5).toVar();
       const wide = this.boil(place, 3.1 / WAVES, 90, 0.35).g.toVar();
@@ -243,10 +252,11 @@ export class Star {
     })();
   }
 
-  private shadeCorona() {
+  private shadeCorona(layer: Layer) {
     return Fn(() => {
+      layer.hideWrong();
       // Closest point of the line of sight to the center, in radii. The edge of the star is at 1.
-      const ray = positionWorld.normalize().toVar();
+      const ray = layer.place.normalize().toVar();
       const center = this.center;
       const along = dot(center, ray).toVar();
       const closest = ray.mul(along).sub(center).div(this.radius).toVar();
@@ -275,7 +285,8 @@ export class Star {
         .mul(fade)
         .mul(this.level.pow(0.55))
         .mul(apart.mul(0.65).add(0.35))
-        .mul(smoothstep(0.97, 1.0, r));
+        .mul(smoothstep(0.97, 1.0, r))
+        .mul(layer.clear);
     })();
   }
 }
