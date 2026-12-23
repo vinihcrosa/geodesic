@@ -27,6 +27,7 @@ import {
   int,
   ivec2,
   log,
+  min,
   mix,
   select,
   sin,
@@ -97,7 +98,21 @@ export interface Light {
   /** Side of the hole where the light passes, and angle around the hole that it crosses. */
   readonly side: Vec3;
   readonly phi: Float;
+  /** Angle in the image from the center of the hole, and the direction seen by someone at rest. */
+  readonly eta: Float;
+  readonly seen: Vec3;
+  /** Directions across the light in its plane, where it leaves the place and where it arrives. */
+  readonly beside: Vec3;
+  readonly outward: Vec3;
+  /** Normal of that plane. */
+  readonly normal: Vec3;
+  /** Real distances to the camera and to the hole, in radii of the horizon. */
+  readonly near: Float;
+  readonly far: Float;
 }
+
+/** Closer than this, in radii of the horizon, the light that goes around the hole can be visible. */
+const NEXT_TO_HOLE = 60;
 
 /** The gas around a hole starts at the last stable orbit, in radii of the horizon. */
 const GAS_START = 3;
@@ -547,7 +562,76 @@ export class Lens {
       path,
       side,
       phi,
+      eta,
+      seen,
+      beside: upwards.mul(slant).add(onwards.mul(rise)).toVar(),
+      outward: ex
+        .mul(sin(eta))
+        .add(side.mul(cos(eta)))
+        .toVar(),
+      normal: cross(ex, side).toVar(),
+      near,
+      far,
     };
+  }
+
+  /**
+   * How much larger something small is seen next to a place, compared with no gravity: along the
+   * circle around the hole, and away from it. The first one is negative when the image is inverted.
+   */
+  sizeOf({ eta, phi, near, far }: Light): { around: Float; across: Float } {
+    // Away from the camera and from the line behind the hole, where the angle changes too fast.
+    const second = phi.greaterThan(Math.PI);
+    const step = min(near.div(far).mul(0.15), select(second, float(TURN).sub(phi), phi).mul(0.3))
+      .clamp(1e-4, 0.03)
+      .toVar();
+    const here = this.seenAt(far, phi).toVar();
+    const turned = this.seenAt(far, phi.add(step.mul(select(second, 1, -1))));
+    const moved = this.seenAt(far.mul(step.add(1)), phi);
+    // Across the light that leaves the place, both changes add up as the sides of a triangle.
+    const sideways = turned.sub(here);
+    const outwards = moved.sub(here).mul(far.reciprocal().oneMinus().max(0).sqrt());
+    const change = vec2(sideways, outwards).length().div(step.mul(far));
+    const sine = sin(phi).toVar();
+    const width = far.mul(abs(sine).max(1e-6)).mul(select(sine.lessThan(0), -1, 1));
+    // Next to the camera the image has few values, and there light is almost straight.
+    const trust = smoothstep(0.15, 0.45, near.div(this.radius));
+    return {
+      around: sin(eta).mul(near).div(width),
+      across: mix(1, near.mul(change), trust.max(select(second, 1, 0))),
+    };
+  }
+
+  /**
+   * A quick look at the light of a point, which decides if it is worth to follow it: about how far
+   * it is seen from its place, as an angle, and the light of the second image compared with the
+   * first one. Next to the hole, the second value is always 1.
+   */
+  glance(point: Vec3): { shift: Float; other: Float } {
+    const distance = point.length().toVar();
+    const near = distance.div(this.size).toVar();
+    const cosine = dot(point, this.axis).div(distance).negate().clamp(-1, 1).toVar();
+    const sine = sqrt(cosine.mul(cosine).oneMinus()).toVar();
+    const front = near.mul(cosine).toVar();
+    const along = this.radius.sub(front).toVar();
+    const far = vec2(along, near.mul(sine)).length().max(1).toVar();
+    const closest = min(far, this.radius.mul(select(cosine.lessThan(0), 1, sine))).max(1);
+    const shift = along.div(far).oneMinus().div(closest).add(this.velocity.length());
+    // Two images of a point in weak gravity, by its angle compared with the one of the ring.
+    const ring = this.weakRing(along, front).max(1e-20);
+    const x = atan(sine, cosine).pow2().mul(4).div(ring).max(1e-9).toVar();
+    const weak = x
+      .add(2)
+      .div(sqrt(x.mul(x.add(4))))
+      .sub(1)
+      .mul(0.5);
+    return { shift, other: select(far.lessThan(NEXT_TO_HOLE), 1, weak) };
+  }
+
+  /** Part of the light that stays outside of the shadow, for light that went around the hole. */
+  outside(direction: Vec3): Float {
+    const cosine = dot(this.toRest(direction), this.axis).negate().clamp(-1, 1);
+    return smoothstep(this.edge.mul(0.985), this.edge, acos(cosine));
   }
 
   /**

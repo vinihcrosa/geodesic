@@ -10,8 +10,10 @@ import {
   type UniformNode,
   type Vector3,
 } from 'three/webgpu';
-import { Fn, attribute, fract, positionGeometry, varying, vec3 } from 'three/tsl';
+import { Fn, attribute, fract, mix, positionGeometry, varying, vec3 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
+import type { Lens } from '../lens/lens';
+import { addCopy, bendSmall, isCopy, showCopy } from '../lens/small';
 import type { TextureStore } from '../bodies/textures';
 import { Grid } from './grid';
 import { emptyMaps, loadMaps, type ShapeMaps } from './shapes';
@@ -52,6 +54,8 @@ export interface MeshOptions {
   /** Position of the star relative to the camera, and its color. */
   readonly star: UniformNode<'vec3', Vector3>;
   readonly starColor: UniformNode<'vec3', Vector3>;
+  readonly lens: Lens;
+  readonly pixelAngle: UniformNode<'float', number>;
   /** From createNoise. */
   readonly noise: Data3DTexture;
 }
@@ -84,10 +88,10 @@ export class AsteroidMeshes {
     this.nodes = createNodes(this.maps);
     this.createMaterial();
     this.levels = grid.levels.map((_, level) => {
-      const source = grid.geometry(level);
+      const source = addCopy(grid.geometry(level), ['position', 'fine', 'coarse']);
       const geometry = new InstancedBufferGeometry();
       geometry.setIndex(source.getIndex());
-      for (const name of ['position', 'fine', 'coarse']) {
+      for (const name of ['position', 'fine', 'coarse', 'copy']) {
         geometry.setAttribute(name, source.getAttribute(name));
       }
       const buffer = new InstancedInterleavedBuffer(new Float32Array(capacity * VALUES), VALUES);
@@ -188,6 +192,7 @@ export class AsteroidMeshes {
 
   finish(): void {
     for (const { mesh, buffer, count } of this.levels) {
+      showCopy(mesh.geometry, this.options.lens.on.value === 1);
       // The buffer starts with zeros, which are an asteroid without size.
       const drawn = this.warm ? count : Math.max(count, 1);
       mesh.visible = drawn > 0;
@@ -209,7 +214,7 @@ export class AsteroidMeshes {
 
   private createMaterial(): void {
     const { material, nodes, options } = this;
-    const { star, starColor, noise } = options;
+    const { star, starColor, noise, lens, pixelAngle } = options;
     const place = attribute<'vec4'>('place', 'vec4');
     const turn = attribute<'vec4'>('turn', 'vec4');
     const form = attribute<'vec4'>('form', 'vec4');
@@ -224,8 +229,17 @@ export class AsteroidMeshes {
       form.w,
     );
     const shape = vec3(point.mul(form.xyz)).toVar();
-    const position = rotate(shape.mul(place.w), turn).add(place.xyz);
-    material.positionNode = position;
+    /** From the center to the vertex, and where its light goes. */
+    const vToEye = varying(vec3(0), 'rockToEye');
+    material.positionNode = Fn(() => {
+      const offset = rotate(shape.mul(place.w), turn).toVar();
+      const image = bendSmall(lens, pixelAngle, place.xyz, place.w, isCopy());
+      // For an asteroid next to the camera, each point has its own direction.
+      const straight = place.xyz.add(offset).negate();
+      const eye = mix(straight, image.toEye.mul(place.xyz.length()).sub(offset), image.bent);
+      vToEye.assign(rotateBack(eye, turn).div(place.w));
+      return image.place.add(image.warpSolid(offset).mul(image.exists));
+    })();
     // The colors are calculated along the axes of the asteroid, so the maps do not have to turn.
     const flat = varying(look);
     material.colorNode = Fn(() =>
@@ -235,7 +249,7 @@ export class AsteroidMeshes {
         place: varying(positionGeometry.xy),
         form: varying(form.xyz),
         toStar: varying(rotateBack(star.sub(place.xyz), turn)),
-        toEye: varying(rotateBack(vec3(position).negate(), turn).div(place.w)),
+        toEye: vToEye,
         albedo: flat.rgb,
         // The proportions are different for each asteroid, so they are also its seed.
         seed: varying(fract(form.xyz.mul(vec3(71.3, 97.1, 53.7)))),

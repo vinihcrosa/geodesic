@@ -56,6 +56,8 @@ function describeKind(body: KnownBody, bodies: readonly KnownBody[]): string {
     return planet ? `Moon of ${planet.name}` : 'Moon without a planet';
   }
   if (body.kind === 'asteroid') {
+    const center = bodies.find(({ id }) => id === body.parent);
+    if (center?.kind === 'black-hole') return `Asteroid ${body.number ?? ''}, invented`;
     if (!body.id.startsWith('asteroid-')) return `Asteroid ${body.number ?? ''}, near the Earth`;
     if (body.id === 'asteroid-1') return 'Dwarf planet and asteroid 1, in the main belt';
     return `Asteroid ${body.number ?? ''}, in the main belt`;
@@ -260,6 +262,23 @@ function BeltPanel({
   const spacing = explorer.asteroidSpacing;
   const million = Math.round((spacing * KILOMETERS_PER_AU) / 1e6);
   const count = explorer.asteroidCount.toLocaleString('en');
+  if (explorer.beltInvented) {
+    return (
+      <>
+        <p className="kind">Around the black hole</p>
+        <h1>Belt of asteroids</h1>
+        <p>
+          {count} invented asteroids, each with the speed that keeps it at its distance from the
+          hole. On average, the closest neighbor of each one is {million} million km away.
+        </p>
+        <p className="actions">
+          <button type="button" className="primary" onClick={onTour}>
+            Fly through the belt
+          </button>
+        </p>
+      </>
+    );
+  }
   return (
     <>
       <p className="kind">Between Mars and Jupiter</p>
@@ -352,21 +371,25 @@ function AsteroidPanel({
         />
       </dl>
       <dl>
-        <Row
-          label="One orbit"
-          value={formatDuration(365.256_898 * axis ** 1.5)}
-          extra="on 1 January 2026"
-        />
-        <Row
-          label="From the Sun"
-          value={motion ? formatDistance(motion.fromSun) : ''}
-          extra={`from ${round(axis * (1 - eccentricity), 3)} to ${round(axis * (1 + eccentricity), 3)} AU`}
-        />
-        <Row
-          label="Orbit tilted"
-          value={`${round((inclination * 180) / Math.PI, 3)}°`}
-          extra="from the orbit of the Earth"
-        />
+        {!explorer.beltInvented && (
+          <>
+            <Row
+              label="One orbit"
+              value={formatDuration(365.256_898 * axis ** 1.5)}
+              extra="on 1 January 2026"
+            />
+            <Row
+              label="From the Sun"
+              value={motion ? formatDistance(motion.fromSun) : ''}
+              extra={`from ${round(axis * (1 - eccentricity), 3)} to ${round(axis * (1 + eccentricity), 3)} AU`}
+            />
+            <Row
+              label="Orbit tilted"
+              value={`${round((inclination * 180) / Math.PI, 3)}°`}
+              extra="from the orbit of the Earth"
+            />
+          </>
+        )}
         {motion && <Row label="Orbital speed" value={formatSpeed(motion.speed)} />}
       </dl>
       {mode === 'cinematic' ? (
@@ -377,7 +400,7 @@ function AsteroidPanel({
       ) : (
         <MarkSwitch explorer={explorer} />
       )}
-      <Origin />
+      {!explorer.beltInvented && <Origin />}
     </>
   );
 }

@@ -419,6 +419,21 @@ Eight worlds, one of them a star, with their two images (`--params="lesson=ring"
 | WebGPU | 60.0 | 7.2, 9.8, 11.5 | 2.4, 3.5 |
 | WebGL 2 | 60.0 | 6.8, 8.0, 8.6 | 2.8, 4.2 |
 
+### Small bodies next to a black hole
+
+10,000 asteroids and the disk (`--params="lesson=belt"`), and the gas of a torn star (`--params="lesson=torn-star"`):
+
+| Interface | FPS | GPU, median, p95, p99 (ms) | Main thread, median, p95 (ms) |
+|---|---|---|---|
+| WebGL 2, belt | 60.0 | 7.2, 9.5, 11.6 | 3.1, 4.8 |
+| WebGPU, belt | 60.0 | 7.5, 11.4, 12.8 | 2.9, 4.7 |
+| WebGL 2, inside the belt, from 24 `rs` | 60.0 | 7.3, 10.2, 12.4 | 3.1, 4.8 |
+| WebGPU, inside the belt | 60.0 | 7.6, 12.0, 13.8 | 3.0, 4.6 |
+| WebGL 2, torn star | 60.0 | 8.3, 11.0, 12.0 | 2.9, 4.7 |
+| WebGPU, torn star | 60.0 | 6.8, 9.8, 11.5 | 3.1, 4.9 |
+
+The physics of the belt needs 1.2 ms in the median and 30 ms in its slowest 1%, in its own thread.
+
 ### Black hole prototype
 
 This version was replaced in Phase 7, and its scene no longer exists.

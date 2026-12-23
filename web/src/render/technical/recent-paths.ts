@@ -1,5 +1,6 @@
 import type { Object3D } from 'three/webgpu';
 import type { Triple } from '../../sim/messages';
+import type { Lens } from '../lens/lens';
 import { Trail } from '../../sim/trail';
 import { Ribbons, type ScreenUniforms } from './ribbons';
 
@@ -46,8 +47,8 @@ export class RecentPaths {
   private readonly trails = new Map<string, Path>();
   private readonly used = new Set<string>();
 
-  constructor(screen: ScreenUniforms) {
-    this.ribbons = new Ribbons(PATHS * LENGTH, 1.6, screen);
+  constructor(screen: ScreenUniforms, lens: Lens) {
+    this.ribbons = new Ribbons(PATHS * LENGTH, 1.6, screen, lens);
   }
 
   get mesh(): Object3D {

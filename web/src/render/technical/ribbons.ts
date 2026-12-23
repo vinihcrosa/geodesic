@@ -15,16 +15,22 @@ import {
   attribute,
   cameraProjectionMatrix,
   cameraViewMatrix,
+  dot,
   float,
   max,
   mix,
   normalize,
   positionGeometry,
   smoothstep,
+  step,
   varying,
   vec2,
   vec4,
 } from 'three/tsl';
+import type { Lens } from '../lens/lens';
+
+/** A segment whose ends are seen on different sides of the hole would cross its shadow. */
+const SAME_SIDE = 0.35;
 
 /** Sizes shared by everything that is measured in pixels. */
 export interface ScreenUniforms {
@@ -50,7 +56,8 @@ export class Ribbons {
   private readonly capacity: number;
   private count = 0;
 
-  constructor(capacity: number, width: number, screen: ScreenUniforms) {
+  /** With a lens, the lines follow the light around the black hole. */
+  constructor(capacity: number, width: number, screen: ScreenUniforms, lens?: Lens) {
     this.capacity = capacity;
     const create = (size: number) => {
       const buffer = new InstancedBufferAttribute(new Float32Array(capacity * size), size);
@@ -76,9 +83,22 @@ export class Ribbons {
     const { material } = this;
     material.transparent = true;
     material.depthWrite = false;
+    const clear = varying(float(1), 'lineClear');
     material.vertexNode = Fn(() => {
-      const a = cameraViewMatrix.mul(vec4(start.xyz, 1)).xyz.toVar();
-      const b = cameraViewMatrix.mul(vec4(end.xyz, 1)).xyz.toVar();
+      clear.assign(1);
+      const [from, to] = [start.xyz.toVar(), end.xyz.toVar()];
+      if (lens) {
+        If(lens.on.greaterThan(0.5), () => {
+          const [first, last] = [lens.follow(start.xyz, 0), lens.follow(end.xyz, 0)];
+          from.assign(first.place);
+          to.assign(last.place);
+          clear.assign(mix(lens.behindGas(first), lens.behindGas(last), along));
+          const behind = step(Math.PI / 2, max(first.phi, last.phi));
+          clear.mulAssign(mix(1, step(SAME_SIDE, dot(first.side, last.side)), behind));
+        });
+      }
+      const a = cameraViewMatrix.mul(vec4(from, 1)).xyz.toVar();
+      const b = cameraViewMatrix.mul(vec4(to, 1)).xyz.toVar();
       // The part behind the camera has no place on the screen.
       const plane = screen.near.negate();
       const cut = (from: Node<'vec3'>, to: Node<'vec3'>) =>
@@ -104,9 +124,9 @@ export class Ribbons {
     const distance = varying(positionGeometry.y.mul(2).mul(halfWidth)).abs();
     const opacity = varying(mix(start.w, end.w, along));
     material.colorNode = varying(attribute<'vec3'>('tint', 'vec3'));
-    material.opacityNode = opacity.mul(
-      smoothstep(max(halfWidth.sub(1.5), float(0)), halfWidth, distance).oneMinus(),
-    );
+    material.opacityNode = opacity
+      .mul(clear)
+      .mul(smoothstep(max(halfWidth.sub(1.5), float(0)), halfWidth, distance).oneMinus());
     this.mesh = new Mesh(this.geometry, material);
     this.mesh.frustumCulled = false;
   }

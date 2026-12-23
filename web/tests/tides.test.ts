@@ -65,10 +65,12 @@ describe('the gas on screen', () => {
     return {
       area,
       target,
-      light: mean((part) => defined(part[3])),
-      heat: mean((part) => defined(part[7])),
-      along: mean((part) => Math.abs(defined(part[4]))),
-      across: mean((part) => Math.abs(defined(part[5]))),
+      // The graphics card makes a part darker and colder when its ellipse grows.
+      ellipse: mean((part) =>
+        Math.sqrt(defined(part[4]) * defined(part[5]) - defined(part[8]) ** 2),
+      ),
+      along: mean((part) => Math.sqrt(defined(part[4]))),
+      across: mean((part) => Math.sqrt(defined(part[5]))),
     };
   };
 
@@ -85,13 +87,14 @@ describe('the gas on screen', () => {
     }
   });
 
-  it('gets longer, darker and colder where the stream stretches', () => {
+  it('gets longer and thinner where the stream stretches', () => {
     const star = describeParts(ball);
     const stretched = describeParts(ball.map((v, i) => (i % 3 === 0 ? 100 + 5 * (v - 100) : v)));
     expect(star.along / star.across).toBeCloseTo(1, 0);
     expect(stretched.along).toBeGreaterThan(3 * stretched.across);
-    expect(stretched.light).toBeLessThan(0.8 * star.light);
-    expect(stretched.heat).toBeLessThan(0.8 * star.heat);
+    expect(star.ellipse).toBeGreaterThan(0.5);
+    expect(star.ellipse).toBeLessThan(2);
+    expect(stretched.ellipse).toBeGreaterThan(3 * star.ellipse);
     expect(stretched.area).toBeGreaterThan(2 * star.area);
   });
 
