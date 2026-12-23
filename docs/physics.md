@@ -230,6 +230,7 @@ Gas that comes back around a black hole hits itself, becomes hot and turns into 
 - **Its radius** is the one of the circular orbit with the mean angular momentum, in the [model of the black hole](#black-hole), and never less than `3 rs`.
 - **The rotation of the hole** receives the momentum of the gas that falls, with the limit of a capture. It is written when something changes the disk.
 - Up to 8 holes can have a disk. Two disks do not exist around one hole: when two holes become one, the disk of the lighter one falls with it. A scene can start with a disk, `geo_set_disk`.
+- **A disk that is always fed.** With `fed`, as much gas arrives from outside as falls into the hole, so the disk stays the same. That gas is not a part of the simulation: the hole does not become heavier with it, and its rotation does not change. New gas of the simulation is added as always. The main scene uses it, because without new gas a disk like that one would fade in some days.
 
 **Its light** is calculated by the page from those numbers, in `web/src/universe/accretion.ts`:
 

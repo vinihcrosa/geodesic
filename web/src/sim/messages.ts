@@ -21,6 +21,8 @@ export interface DiskStart {
   readonly radius: number;
   /** Direction of its axis. The gas turns around it like the Earth around the north. */
   readonly axis: Triple;
+  /** Gas from outside replaces what falls into the hole, so it does not fade. */
+  readonly fed?: boolean;
 }
 
 /** Position, velocity, mass and radius, in AU, days and solar masses. */
@@ -104,6 +106,8 @@ export interface HoleDisk {
   readonly mass: number;
   /** Angular momentum around the hole, in solar mass * AU^2 / day. */
   readonly momentum: Triple;
+  /** What falls is replaced, see `DiskStart`. Files from before this do not have it. */
+  readonly fed?: boolean | undefined;
 }
 
 /** A disk at one moment. */

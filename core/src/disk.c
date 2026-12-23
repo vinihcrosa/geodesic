@@ -121,6 +121,10 @@ bool has_disk_room(const geo_simulation *s, int32_t hole) {
 static hole_disk current(const geo_simulation *s, const hole_disk *disk, double hole_mass) {
     hole_disk now = *disk;
     now.mass = fmin(disk->mass, hole_mass);
+    if (disk->fed) {
+        now.time = s->time;
+        return now;
+    }
     const drain d = drain_of(hole_mass, now.mass, disk->momentum);
     const double part = remaining(&d, s->time - disk->time);
     const double size = length(disk->momentum);
@@ -236,6 +240,7 @@ geo_status geo_set_disk(geo_simulation *s, int32_t id, const geo_disk *disk) {
     end_disk(s, id, before);
     if (disk->mass > 0.0) {
         feed_disk(s, id, disk->mass, disk->momentum);
+        s->disks[find_place(s, id)].fed = disk->fed != 0.0;
     }
     ++s->revision;
     return GEO_OK;
@@ -262,5 +267,6 @@ geo_status geo_get_disk(const geo_simulation *s, int32_t id, geo_disk *disk) {
     memcpy(disk->momentum, now.momentum, sizeof disk->momentum);
     disk->radius = radius_of(hole_mass, mean);
     disk->rate = now.mass * d.k / (mean * mean * mean);
+    disk->fed = now.fed ? 1.0 : 0.0;
     return GEO_OK;
 }

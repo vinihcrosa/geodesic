@@ -17,6 +17,7 @@ typedef struct {
     double mass;
     double momentum[3]; /* angular, around the hole */
     int32_t id;         /* of the hole, or zero for a free place */
+    bool fed;           /* what falls is replaced, see geo_disk */
 } hole_disk;
 
 /* Specific angular momentum of the last stable orbit of a hole. */

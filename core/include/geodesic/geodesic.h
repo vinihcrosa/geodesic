@@ -503,6 +503,9 @@ typedef struct {
      * angular momentum of the gas, in AU, and what falls into the hole, in solar masses per day. */
     double radius;
     double rate;
+    /* Not zero when as much gas arrives from outside as falls into the hole, so the disk stays the
+     * same. That gas is not a part of the simulation, and it changes no mass or rotation. */
+    double fed;
 } geo_disk;
 
 /*
