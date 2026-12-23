@@ -4,7 +4,7 @@ import measured from '../data/measured-asteroids.json';
 import { SimulationClient } from '../sim/client';
 import { SimulationClock } from '../sim/clock';
 import { horizonRadius } from '../sim/core';
-import { Belt, LARGEST_BELT, loadBelt, loadNames, type AsteroidData } from '../sim/belt';
+import { Belt, LARGEST_BELT, loadBelt, type AsteroidData } from '../sim/belt';
 import { findParent, readAny, type BodyReading } from '../sim/diagnostics';
 import { interpolatePositions } from '../sim/interpolate';
 import {
@@ -52,6 +52,7 @@ import {
 } from './scale';
 import { GravityControls } from './gravity-controls';
 import { disksAt, type Disk, type DiskColors } from './accretion';
+import { createRing, type RingSpec } from './ring';
 import { LocalClocks } from './local-clocks';
 import { Navigator, type Viewpoint } from './navigator';
 
@@ -137,6 +138,8 @@ export interface WorldOptions {
   readonly saved?: SavedScene | undefined;
   /** Starts with these bodies instead of the solar system. */
   readonly bodies?: readonly KnownBody[] | undefined;
+  /** Asteroids around the first one of them. */
+  readonly ring?: RingSpec | undefined;
 }
 
 /** The values of a body that the user can change. Lengths in AU, time in days, solar masses. */
@@ -211,6 +214,8 @@ export class World {
   private readonly fresh: Impact[] = [];
   /** The heaviest body, in the center of the system. */
   heart = 0;
+  /** The stars, and the black holes whose disk shines. */
+  lamps: readonly { readonly slot: number; readonly luminosity: number }[] = [];
   /** The bodies that give light. */
   stars: readonly { readonly slot: number; readonly luminosity: number }[] = [];
   /** Positions of the fragments in the simulation. */
@@ -233,9 +238,20 @@ export class World {
   static async start(given: WorldOptions): Promise<World> {
     const { saved } = given;
     const options = saved
-      ? { ...given, speed: saved.speed, mode: saved.mode, asteroids: saved.belt }
+      ? {
+          ...given,
+          speed: saved.speed,
+          mode: saved.mode,
+          asteroids: saved.belt,
+          ring: saved.ring,
+        }
       : given;
-    const belt = options.asteroids > 0 ? await loadBelt(options.asteroids) : new Belt([], 0);
+    const { ring, asteroids } = options;
+    const belt = ring
+      ? createRing(ring)
+      : asteroids > 0
+        ? await loadBelt(asteroids)
+        : new Belt([], 0);
     return new World(await World.simulate(belt, options), belt, options);
   }
 
@@ -246,7 +262,7 @@ export class World {
     const system = saved
       ? saved.snapshot
       : {
-          ...(bodies ? World.describeBodies(bodies, mode) : World.describeStart(belt, mode)),
+          ...(bodies ? World.describeBodies(bodies, belt, mode) : World.describeStart(belt, mode)),
           ...RULES,
         };
     const simulation = await SimulationClient.start({ system, speed });
@@ -261,19 +277,27 @@ export class World {
     orbits.set(visitedOrbits);
     orbits.set(belt.orbits, visitedOrbits.length);
     const count = solarSystem.length + orbits.length / ORBIT_VALUES;
-    const matter = [
-      ...NATIVES.map(matterOf),
-      ...Array.from({ length: belt.count }, (_, i) => asteroidMatter(belt.data(i))),
-    ];
+    const matter = [...NATIVES.map(matterOf), ...World.matterOfBelt(belt)];
     return describeSystem(solarSystem, orbits, nativeTraits(solarSystem, count, mode), matter);
   }
 
-  private static describeBodies(bodies: readonly KnownBody[], mode: ScaleMode): SystemDescription {
-    const traits = nativeTraits(bodies, bodies.length, mode);
-    return describeSystem(bodies, undefined, traits, bodies.map(matterOf));
+  private static matterOfBelt(belt: Belt) {
+    return Array.from({ length: belt.count }, (_, i) => asteroidMatter(belt.data(i)));
+  }
+
+  private static describeBodies(
+    bodies: readonly KnownBody[],
+    belt: Belt,
+    mode: ScaleMode,
+  ): SystemDescription {
+    const traits = nativeTraits(bodies, bodies.length + belt.count, mode);
+    const matter = [...bodies.map(matterOf), ...World.matterOfBelt(belt)];
+    return describeSystem(bodies, belt.orbits, traits, matter);
   }
 
   private readonly options: WorldOptions;
+  /** Identifier in the simulation of the first asteroid of the belt. */
+  private readonly firstAsteroid: number;
   /** The clocks that travel with some bodies. */
   readonly clocks: LocalClocks;
   /** The simulation does not know yet which sizes are on screen. */
@@ -288,6 +312,7 @@ export class World {
     const start = options.bodies ?? NATIVES;
     const firstSlot = options.bodies ? FIRST_GUEST + GUESTS : 0;
     const laws = sizeLaws(start);
+    this.firstAsteroid = saved?.firstAsteroid ?? start.length + 1;
     const natives = start.map((body, i): [number, Member] => [
       i + 1,
       { body, law: laws[i] ?? ASTEROID_LAW, slot: firstSlot + i, rock: -1 },
@@ -297,7 +322,7 @@ export class World {
       slots: SLOTS,
       rocks: MOST_ADDED,
       fragments: FRAGMENTS.total + MOST_IN_SWARMS,
-      firstAsteroid: NATIVES.length + 1,
+      firstAsteroid: this.firstAsteroid,
       firstGuest: FIRST_GUEST,
     }));
     this.clock = new SimulationClock(simulation, SOLAR_SYSTEM_EPOCH);
@@ -362,7 +387,7 @@ export class World {
   /** The view of a saved scene. */
   private aim({ focus, name, ...viewpoint }: SavedScene['camera']): void {
     const { roster } = this;
-    const asteroid = focus - NATIVES.length - 1;
+    const asteroid = focus - this.firstAsteroid;
     let slot = roster.find(focus);
     if (slot < 0 && asteroid >= 0 && asteroid < this.belt.count) {
       if ((roster.rockOrder[asteroid] ?? -1) >= 0) slot = this.invite(asteroid, name);
@@ -391,6 +416,8 @@ export class World {
           ...viewpoint,
         },
         belt: this.belt.count,
+        ring: this.options.ring,
+        firstAsteroid: this.firstAsteroid,
         added: this.created,
         formedCount: roster.formedCount,
         turns: this.rotation.save(),
@@ -477,6 +504,7 @@ export class World {
     this.distributeAll(bodies.massive.count);
     this.placeGas();
     this.disks = disksAt(view);
+    this.findLamps();
     if (this.scale.hasLargeHoles) this.clearBelt();
     this.placeBodies();
     for (const slot of moved) {
@@ -671,7 +699,7 @@ export class World {
     const { focus } = navigator;
     if (roster.ids[focus] !== 0) return;
     let survivor = absorbed ? roster.find(absorbed.by) : -1;
-    const asteroid = absorbed ? absorbed.by - NATIVES.length - 1 : this.watched;
+    const asteroid = absorbed ? absorbed.by - this.firstAsteroid : this.watched;
     if (survivor < 0 && (roster.rockOrder[asteroid] ?? -1) >= 0 && asteroid < this.belt.count) {
       survivor = this.invite(asteroid, '');
     }
@@ -701,6 +729,7 @@ export class World {
       if (body.kind === 'star') stars.push({ slot, luminosity: luminosityOf(body) });
     });
     this.stars = stars;
+    this.findLamps();
     scale.findHoles(roster.bodies);
     for (let i = 0; i < this.rockRadii.length; i += 1) {
       const radius = roster.rockRadii[i] ?? 0;
@@ -711,6 +740,14 @@ export class World {
       this.rockRadii[rock] = seenRadius(law, radius, mode);
       this.debris.set(rock, id);
     }
+  }
+
+  private findLamps(): void {
+    const shining = this.disks.flatMap(({ hole, luminosity }) => {
+      const slot = this.roster.find(hole);
+      return slot < 0 || luminosity <= 0 ? [] : [{ slot, luminosity }];
+    });
+    this.lamps = shining.length > 0 ? [...this.stars, ...shining] : this.stars;
   }
 
   /** Identifiers of the fragments, by their places among the asteroids. */
@@ -786,7 +823,7 @@ export class World {
         0,
       );
     let [best, most] = [index, 0];
-    for (const { slot, luminosity } of this.stars) {
+    for (const { slot, luminosity } of this.lamps) {
       const light = luminosity / distance(slot);
       if (light > most) [best, most] = [slot, light];
     }
@@ -895,7 +932,7 @@ export class World {
 
   /** Number and name of each asteroid of the belt, such as "4 Vesta". Downloaded once. */
   asteroidNames(): Promise<readonly string[]> {
-    this.names ??= loadNames(this.belt.count).catch((error: unknown) => {
+    this.names ??= this.belt.names().catch((error: unknown) => {
       this.names = null; // It tries again the next time.
       throw error;
     });
@@ -934,7 +971,7 @@ export class World {
 
   /** Place among the asteroids of a body that has none in the list, or -1. */
   rockOf(id: number): number {
-    const native = id - NATIVES.length - 1;
+    const native = id - this.firstAsteroid;
     if (native >= 0 && native < this.belt.count) return native;
     return this.roster.fragments.get(id)?.rock ?? -1;
   }

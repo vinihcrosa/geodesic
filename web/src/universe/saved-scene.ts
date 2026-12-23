@@ -9,6 +9,7 @@ import {
 import { MAX_CLOCKS, MAX_DISKS } from '../sim/core';
 import { LOSS_VALUES, SHAPE_VALUES, type SavedGroup, type Snapshot } from '../sim/snapshot';
 import { solarSystem, visitedAsteroids, type KnownBody } from '../sim/systems';
+import type { RingSpec } from './ring';
 import type { SavedMarks } from './aftermath';
 import type { Member } from './roster';
 import type { SavedTurn } from './rotation';
@@ -52,6 +53,9 @@ export interface SavedScene {
   };
   /** Asteroids of the main belt that existed at the start. */
   readonly belt: number;
+  /** What the belt is, when it is not the real one, and the identifier of its first asteroid. */
+  readonly ring?: RingSpec | undefined;
+  readonly firstAsteroid?: number | undefined;
   /** Bodies that the user added so far, and moons that impacts made. */
   readonly added: number;
   readonly formedCount: number;
@@ -408,6 +412,8 @@ export function readScene(text: string, room: Room): SavedScene {
   const snapshot = readSnapshot(file.get('snapshot'));
   const { nextId } = snapshot;
   const belt = file.get('belt').integer(0, room.belt);
+  const ring = file.get('ring');
+  const firstAsteroid = file.get('firstAsteroid');
   const [slots, rocks] = [new Set<number>(), new Set<number>()];
   const readMember = (part: Part): readonly [number, Member] => {
     const id = part.get('id').integer(1, nextId - 1);
@@ -454,6 +460,18 @@ export function readScene(text: string, room: Room): SavedScene {
       distance: camera.get('distance').number(1e-12, 1e6),
     },
     belt,
+    ring: ring.missing
+      ? undefined
+      : {
+          count: ring.get('count').integer(belt, belt),
+          seed: ring.get('seed').integer(0, LARGEST_ID),
+          near: ring.get('near').number(1e-9, 1e6),
+          far: ring.get('far').number(1e-9, 1e6),
+          tilt: ring.get('tilt').number(0, Math.PI),
+          center: ring.get('center').text(),
+          mass: ring.get('mass').number(1e-12, 1e12),
+        },
+    firstAsteroid: firstAsteroid.missing ? NATIVES.length + 1 : firstAsteroid.integer(1, nextId),
     added: file.get('added').integer(0, LARGEST_ID),
     formedCount: file.get('formedCount').integer(0, LARGEST_ID),
     members,

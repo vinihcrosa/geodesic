@@ -9,17 +9,25 @@ import {
   QuadMesh,
   RGBAFormat,
   RenderTarget,
+  Vector3,
   type BufferGeometry,
   type Node,
   type WebGPURenderer,
 } from 'three/webgpu';
 import { Fn, int, ivec2, screenCoordinate, textureLoad, uniform, vec3, vec4 } from 'three/tsl';
+import { createRandom } from '../random';
+import { AsteroidPoints } from '../render/asteroids/points';
 import { CRITICAL_IMPACT_PARAMETER, traceRay } from '../render/black-hole/geodesic';
 import { createBackdrop } from '../render/lens/backdrop';
+import { LensedDisk } from '../render/lens/disk';
 import { Lens } from '../render/lens/lens';
 import { Sight, aimedSphere, geometryFor } from '../render/lens/sight';
+import { createNoise } from '../render/noise-cube';
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { Stage } from '../render/stage';
+import { GasScene } from '../render/stream/gas';
+import { findNeighbors } from '../render/stream/shape';
+import type { Disk } from '../universe/accretion';
 
 /** Places of each measurement. WebGPU reads rows of images whose size is a multiple of this. */
 const POINTS = 1024;
@@ -27,6 +35,23 @@ const POINTS = 1024;
 const DISTANCES = [1.8, 3, 6, 20, 150, 3000];
 /** Angle covered by a pixel of a page of 1,080 lines, with the field of view of the application. */
 const PIXEL = (2 * Math.tan((20 * Math.PI) / 180)) / 1080;
+
+/** Small things in the images that have many of them. */
+const CLOUD = 1500;
+
+/** A disk that the camera sees from 30° above its plane. */
+const DISK: Disk = {
+  hole: 0,
+  mass: 1e-3,
+  holeMass: 1,
+  inner: 3,
+  radius: 10,
+  axis: [-0.5, 0, Math.sqrt(0.75)],
+  rate: 1,
+  luminosity: 1,
+  strength: 1,
+  temperature: 6000,
+};
 
 /** Axis of a disk, for the energy of its light. */
 const AXIS = [0.48, 0.64, 0.6] as const;
@@ -37,10 +62,14 @@ export interface LightCheck {
   readonly sky: number;
   readonly main: number;
   readonly second: number;
+  /** The same for what is closer to the camera than a tenth of its distance to the hole. */
+  readonly close: number;
   /** The same for distances to the hole of what a pixel sees, as a part of them. */
   readonly radius: number;
   /** The same for the energy of the light of gas that turns around the hole. */
   readonly energy: number;
+  /** The same for the size of something small in both images, compared with the one without gravity. */
+  readonly size: number;
   readonly paths: number;
   readonly points: number;
 }
@@ -66,6 +95,8 @@ class LightReader {
   private readonly ray: NodeMaterial;
   /** From a place: where each image of it is seen. */
   private readonly images: readonly [NodeMaterial, NodeMaterial];
+  /** The same, and how much larger something small is there. */
+  private readonly sizes: readonly [NodeMaterial, NodeMaterial];
 
   constructor(renderer: WebGPURenderer, lens: Lens) {
     this.renderer = renderer;
@@ -85,6 +116,15 @@ class LightReader {
       material(Fn(() => vec4(lens.follow(data.xyz, 0).place, 1))()),
       material(Fn(() => vec4(lens.follow(data.xyz, 1).place, 1))()),
     ];
+    const size = (image: 0 | 1) =>
+      material(
+        Fn(() => {
+          const light = lens.follow(data.xyz, image);
+          const { around, across } = lens.sizeOf(light);
+          return vec4(light.eta, around, across, 1);
+        })(),
+      );
+    this.sizes = [size(0), size(1)];
   }
 
   rays(points: readonly (readonly number[])[]) {
@@ -93,6 +133,10 @@ class LightReader {
 
   follow(points: readonly (readonly number[])[], image: 0 | 1) {
     return this.run(this.images[image], points);
+  }
+
+  measure(points: readonly (readonly number[])[], image: 0 | 1) {
+    return this.run(this.sizes[image], points);
   }
 
   private async run(material: NodeMaterial, points: readonly (readonly number[])[]) {
@@ -114,7 +158,7 @@ class LightReader {
     this.input.dispose();
     this.output.dispose();
     this.ray.dispose();
-    for (const material of this.images) material.dispose();
+    for (const material of [...this.images, ...this.sizes]) material.dispose();
   }
 }
 
@@ -125,7 +169,7 @@ async function compare(reader: LightReader, lens: Lens, renderer: WebGPURenderer
     lens.place([distance, 0, 0], 1);
     lens.update(renderer);
     const { edge } = lens.paths;
-    const worst = { sky: 0, main: 0, second: 0, radius: 0, energy: 0 };
+    const worst = { sky: 0, main: 0, second: 0, close: 0, radius: 0, energy: 0, size: 0 };
     const directions: number[][] = [];
     // A regular sequence that covers both axes (Roberts, 2018), with more light next to the edge.
     const spread = (i: number, step: number) => (i * step) % 1;
@@ -161,6 +205,13 @@ async function compare(reader: LightReader, lens: Lens, renderer: WebGPURenderer
       const phi = 0.15 + (Math.PI - 0.16) * spread(i + 1, 0.5698402909);
       return { far, phi };
     });
+    // Others are around the camera, up to half of the way to the hole.
+    for (let i = 1; i <= 60 && distance >= 6; i += 1) {
+      const near = distance * (0.03 + 0.5 * spread(i, 0.7548776662));
+      const turn = 0.1 + 2.9 * spread(i, 0.5698402909);
+      const [x, y] = [distance - near * Math.cos(turn), near * Math.sin(turn)];
+      places.push({ far: Math.hypot(x, y), phi: Math.atan2(y, x) });
+    }
     const points = places.map(({ far, phi }) => [
       distance - far * Math.cos(phi),
       far * Math.sin(phi),
@@ -169,21 +220,30 @@ async function compare(reader: LightReader, lens: Lens, renderer: WebGPURenderer
     ]);
     for (const image of [0, 1] as const) {
       const found = await reader.follow(points, image);
+      const sizes = await reader.measure(points, image);
       places.forEach(({ far, phi }, i) => {
         const [x, y] = [found[4 * i] ?? 0, found[4 * i + 1] ?? 0];
         const eta = Math.atan2(Math.abs(y), x);
         const around = image === 0 ? phi : 2 * Math.PI - phi;
         // The light that arrives from there has to cross the place of the body.
-        const at = (angle: number) => {
-          const { crossings } = traceRay(distance, Math.PI - angle, around % Math.PI, 5e-4);
-          return crossings[Math.floor(around / Math.PI)] ?? 0;
+        const at = (angle: number, turn = around) => {
+          const { crossings } = traceRay(distance, Math.PI - angle, turn % Math.PI, 5e-4);
+          return crossings[Math.floor(turn / Math.PI)] ?? 0;
         };
         const step = 1e-5;
         const slope = (at(eta + step) - at(eta)) / step;
         const error = Math.abs((at(eta) - 1 / far) / slope) / PIXEL;
-        const name = image === 0 ? 'main' : 'second';
+        const near = Math.hypot(distance - far * Math.cos(phi), far * Math.sin(phi));
+        const name = image === 1 ? 'second' : near < 0.1 * distance ? 'close' : 'main';
         // Light that never crosses that angle has no slope: count it as an error.
         worst[name] = Math.max(worst[name], Number.isFinite(error) ? error : 1e3);
+        // How fast the angle in the image changes when the body moves, in any direction.
+        const turned = (at(eta, around + 1e-4) - at(eta, around - 1e-4)) / 2e-4;
+        const outwards = Math.sqrt(1 - 1 / far) / far ** 2;
+        const across = (near * Math.hypot(outwards, turned / far)) / Math.abs(slope);
+        const wide = (near * Math.sin(eta)) / (far * Math.sin(phi));
+        const [a, b] = [Math.abs(sizes[4 * i + 1] ?? 0), sizes[4 * i + 2] ?? 0];
+        worst.size = Math.max(worst.size, Math.abs(a / wide - 1), Math.abs(b - across));
       });
     }
     checks.push({ distance, ...worst, paths: directions.length, points: places.length });
@@ -195,6 +255,8 @@ async function compare(reader: LightReader, lens: Lens, renderer: WebGPURenderer
  * Compares the light paths of the application with a direct integration, and then shows the shadow in
  * front of a bright sky. `data-distance` of the element moves the camera, and `data-body` shows a
  * bright sphere in a dark sky: its place from the hole and its radius, in radii of the horizon.
+ * `data-rock` does the same with an asteroid, and `data-cloud` and `data-stream`, which are 'behind'
+ * or 'front', show many of them and a stream of gas. `data-disk` adds a disk around the hole.
  */
 async function create({ renderer }: SceneContext): Promise<SceneInstance> {
   const stage = new Stage(renderer, 4);
@@ -224,6 +286,70 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     const images = sight.aim(ball.matrix, size, stage.pixelAngle);
     ball.geometry = geometryFor(images, grids[0], grids);
   };
+  // Something small: one asteroid, or many of them, or gas, behind the hole or in front of it.
+  const lamp = uniform(new Vector3());
+  const rocks = new AsteroidPoints(
+    {
+      capacity: CLOUD,
+      star: lamp,
+      starColor: uniform(new Vector3(1, 1, 1)),
+      screen: stage.screen,
+      lens,
+    },
+    new Float32Array(3 * CLOUD).fill(1),
+  );
+  const gas = new GasScene(CLOUD, lens, stage.screen.pixelAngle);
+  const noise = await createNoise();
+  const disk = new LensedDisk(lens, stage, noise);
+  stage.scene.add(rocks.mesh, gas.mesh, disk.group);
+  const random = createRandom(3);
+  const cloud = Array.from({ length: CLOUD }, () => {
+    // Half of a ring on the plane of the page, seen from its edge, and thick.
+    const [turn, far] = [Math.PI * (random() - 0.5), 3 + 5 * random()];
+    return [far * Math.cos(turn), far * Math.sin(turn), 2.4 * (random() - 0.5)] as const;
+  });
+  const placeSmall = (distance: number, { rock, cloud: side, stream }: DOMStringMap) => {
+    const list = side
+      ? cloud.map(([x, y, z]) => [side === 'front' ? -x : x, y, z, 0.02])
+      : rock
+        ? [rock.split(',').map(Number)]
+        : [];
+    rocks.places.fill(0);
+    list.forEach(([x = 0, y = 0, z = 0, size = 0], i) => {
+      rocks.places.set([distance + x, y, z, size], 4 * i);
+    });
+    // The light comes from behind the camera.
+    lamp.value.set(-1e4, 0, 0);
+    rocks.finish();
+    gas.begin();
+    if (stream) {
+      const places = new Float64Array(
+        cloud.flatMap(([x, y, z]) => [distance + (stream === 'front' ? -x : x), y, 0.1 * z]),
+      );
+      const numbers = Int32Array.from(cloud, (_, i) => i);
+      const { eye, screen } = stage;
+      const axis = (k: number) => new Vector3().setFromMatrixColumn(eye.matrixWorld, k).toArray();
+      gas.add(
+        {
+          places,
+          numbers,
+          neighbors: findNeighbors(numbers, places, CLOUD),
+          camera: [0, 0, 0],
+          right: axis(0),
+          up: axis(1),
+          pixelAngle: screen.pixelAngle.value,
+          count: CLOUD,
+          radius: 1,
+          seen: 1,
+          temperature: 6000,
+          age: 10,
+          hole: { place: [distance, 0, 0], radius: 1 },
+        },
+        stage.width * stage.height,
+      );
+    }
+    gas.finish();
+  };
   stage.glow.value = 0;
   await stage.prepare();
   const reader = new LightReader(renderer, lens);
@@ -236,14 +362,15 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     .then((checks) => {
       const table = document.createElement('table');
       table.innerHTML =
-        '<tr><th>Camera (radii)</th><th>Sky (px)</th><th>Main image (px)</th><th>Second image (px)</th><th>Distance</th><th>Energy</th></tr>';
-      for (const { distance, sky, main, second, radius, energy } of checks) {
+        '<tr><th>Camera (radii)</th><th>Sky (px)</th><th>Main image (px)</th><th>Second image (px)</th><th>Close (px)</th><th>Distance</th><th>Energy</th><th>Small bodies</th></tr>';
+      for (const { distance, sky, main, second, close, radius, energy, size } of checks) {
         const row = table.insertRow();
         for (const text of [
           String(distance),
-          ...[sky, main, second].map((v) => v.toFixed(3)),
+          ...[sky, main, second, close].map((v) => v.toFixed(3)),
           `${(100 * radius).toFixed(3)}%`,
           `${(100 * energy).toFixed(3)}%`,
+          `${(100 * size).toFixed(2)}%`,
         ]) {
           row.insertCell().textContent = text;
         }
@@ -267,7 +394,11 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
       const distance = Number(overlay.dataset['distance']);
       lens.place([distance, 0, 0], 1);
       lens.update(renderer);
+      const small = [overlay.dataset['rock'], overlay.dataset['cloud'], overlay.dataset['stream']];
       placeBall(distance, overlay.dataset['body']);
+      if (small.some(Boolean)) sky.value = 0;
+      disk.place('disk' in overlay.dataset ? DISK : null, 1, 0, { physical: 0 });
+      placeSmall(distance, overlay.dataset);
       stage.eye.up.set(0, 0, 1);
       stage.eye.lookAt(1, 0, 0);
       stage.eye.updateMatrixWorld();
@@ -276,6 +407,10 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     dispose() {
       reader.dispose();
       material.dispose();
+      rocks.dispose();
+      gas.dispose();
+      disk.dispose();
+      noise.dispose();
       for (const grid of grids) grid.dispose();
       lens.dispose();
       stage.dispose();

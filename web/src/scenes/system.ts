@@ -41,7 +41,7 @@ import { RIPPLE_LENGTH } from '../universe/captures';
 import { Course } from '../universe/course';
 import { ENCOUNTERS, arrange, type Encounter } from '../universe/encounters';
 import { GravityControls } from '../universe/gravity-controls';
-import { turnDisk } from '../universe/accretion';
+import { shownLight, turnDisk } from '../universe/accretion';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
 import { SMALL_WORLDS } from '../universe/hole-scenes';
@@ -66,6 +66,9 @@ const STARS = 0.6;
 const ORBIT_SEGMENTS = 64;
 /** Brightness of the Sun when it is only a point. */
 const STAR_POINT = 30;
+/** Color of the light of a disk on everything around it, and the brightness on screen that gives all of it. */
+const DISK_LIGHT: Triple = [1.08, 0.98, 0.86];
+const DISK_FULL = 0.8;
 /** Smallest radius of a body on the page, in pixels. */
 const SMALLEST_RADIUS = 2;
 /** Up to this distance from a black hole, in horizon radii, an orbit turns by itself too fast to be drawn
@@ -73,6 +76,8 @@ const SMALLEST_RADIUS = 2;
 const BENT_ORBITS = 1000;
 /** Around a black hole, the ellipse of an orbit more eccentric than this one is not drawn. */
 const PASSING = 0.9;
+/** Smallest radius of the second image of a point next to a black hole, in pixels. */
+const FAINTEST_POINT = 0.35;
 /** An orbit appears when its radius on the page is between these values, in pixels. */
 const HIDDEN_ORBIT = 14;
 const VISIBLE_ORBIT = 40;
@@ -127,6 +132,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       ? 0
       : Math.round(numberParameter(parameters, 'bodies', ASTEROIDS, 0, LARGEST_BELT)),
     bodies: lesson?.bodies,
+    ring: lesson?.ring && {
+      ...lesson.ring,
+      count: Math.round(numberParameter(parameters, 'bodies', lesson.ring.count, 1, 40_000)),
+    },
     onProblem: showProblem,
   } as const;
   const world = previous instanceof World ? previous : await World.start(choices);
@@ -173,14 +182,14 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       .mul(GALAXY)
       .add(stars(starCatalog, footprint).mul(screen.pointLight).mul(STARS)),
   );
-  const spheres = new Spheres(bodies.length, sun);
-  const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
-  const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen);
-  const holeMarks = new HoleMarks(screen);
+  const spheres = new Spheres(2 * bodies.length, sun);
+  const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen, lens);
+  const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen, lens);
+  const holeMarks = new HoleMarks(screen, lens);
   const holeDisks = new HoleDisks();
   const lensedDisk = new LensedDisk(lens, stage, noise);
   if (parameters.get('colors') === 'physical') world.diskColors = 'physical';
-  const recentPaths = new RecentPaths(screen);
+  const recentPaths = new RecentPaths(screen, lens);
   const sunTemperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
   /** The Sun keeps the one that was measured until it receives a large mass. */
   const heatOf = (body: KnownBody) =>
@@ -229,6 +238,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       store,
       star: sun,
       starColor,
+      lens,
+      pixelAngle: screen.pixelAngle,
       noise,
     });
     stage.scene.add(meshes.group);
@@ -242,6 +253,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     starColor,
     noise,
     screen,
+    lens,
+    pixelAngle: screen.pixelAngle,
   });
   stage.scene.add(belt.group);
   const impactScene = new ImpactScene({
@@ -250,9 +263,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     starColor,
     pixelAngle: screen.pixelAngle,
     noise,
+    lens,
   });
   stage.scene.add(impactScene.mesh);
-  const gas = new GasScene(FRAGMENTS.streamTotal);
+  const gas = new GasScene(FRAGMENTS.streamTotal, lens, screen.pixelAngle);
   stage.scene.add(gas.mesh);
   /** The views of gravity, from the first time that one of them is visible. */
   let gravity: GravityViews | null = null;
@@ -295,22 +309,38 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** Asteroid of the belt under a point of the page, or -1. Only visible ones are found. */
   const pickAsteroid = (x: number, y: number): number => {
     const { beltPositions: positions, beltRadii } = world;
+    const hole = lens.on.value === 1 ? marks[guide.hole] : undefined;
+    /** Writes in `screenPlace` where a place relative to the camera is on the page. */
+    const project = () => {
+      screenPlace.applyMatrix4(stage.eye.matrixWorldInverse);
+      if (screenPlace.z >= 0) return false;
+      screenPlace.applyMatrix4(stage.eye.projectionMatrix);
+      screenPlace.x = (screenPlace.x * 0.5 + 0.5) * stage.width;
+      screenPlace.y = (0.5 - screenPlace.y * 0.5) * stage.height;
+      return true;
+    };
     let best = -1;
     let shortest = ASTEROID_CLICK;
     for (let i = 0; i < world.belt.count; i += 1) {
-      screenPlace.set(
-        (positions[3 * i] ?? 0) - stage.camera[0],
-        (positions[3 * i + 1] ?? 0) - stage.camera[1],
-        (positions[3 * i + 2] ?? 0) - stage.camera[2],
-      );
-      const size = (beltRadii[i] ?? 0) / screenPlace.length() / stage.pixelAngle;
+      const place = () =>
+        screenPlace.set(
+          (positions[3 * i] ?? 0) - stage.camera[0],
+          (positions[3 * i + 1] ?? 0) - stage.camera[1],
+          (positions[3 * i + 2] ?? 0) - stage.camera[2],
+        );
+      const size = (beltRadii[i] ?? 0) / place().length() / stage.pixelAngle;
       if (size < SMALLEST_CLICK && belt.points.marker.value === 0) continue;
-      screenPlace.applyMatrix4(stage.eye.matrixWorldInverse);
-      if (screenPlace.z >= 0) continue;
-      screenPlace.applyMatrix4(stage.eye.projectionMatrix);
-      const left = (screenPlace.x * 0.5 + 0.5) * stage.width;
-      const top = (0.5 - screenPlace.y * 0.5) * stage.height;
-      const distance = Math.max(Math.hypot(left - x, top - y) - size, 0);
+      if (!project()) continue;
+      if (hole) {
+        // Its light bends away from the hole or towards it, but never to one side.
+        const [ax, ay] = [screenPlace.x - hole.x, screenPlace.y - hole.y];
+        const [bx, by] = [x - hole.x, y - hole.y];
+        const aside = Math.abs(ax * by - ay * bx) / Math.max(Math.hypot(ax, ay), 1e-9);
+        if (aside > 2 * (ASTEROID_CLICK + size) || ax * bx + ay * by < 0) continue;
+        lens.see(place(), 0);
+        if (!project()) continue;
+      }
+      const distance = Math.max(Math.hypot(screenPlace.x - x, screenPlace.y - y) - size, 0);
       if (distance >= shortest) continue;
       best = i;
       shortest = distance;
@@ -570,7 +600,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
    */
   const receiveLight = (x: number, y: number, z: number): number => {
     const [cx, cy, cz] = stage.camera;
-    const lamps = lampsAt(world.stars, places, x + cx, y + cy, z + cz);
+    const lamps = lampsAt(world.lamps, places, x + cx, y + cy, z + cz);
     let distance = 0;
     let size = 0;
     star.set(0, 0, 0);
@@ -605,6 +635,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         .get(slot)
         ?.place(place(slot), radii[slot] ?? 0, axes, size, sunAge, glare, stage.pixelAngle);
     }
+    for (const { hole, strength } of world.disks) {
+      // The eye adapts to a disk as to a star, until it fades.
+      const light = Math.min(shownLight(strength) / DISK_FULL, 1);
+      const slot = world.roster.find(hole);
+      starlights.set(slot, DISK_LIGHT.map((v) => v * light) as unknown as Triple);
+    }
     // The asteroids share one light, the one where the camera is.
     receiveLight(0, 0, 0);
     sun.value.copy(star);
@@ -635,12 +671,17 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         const [r, g, b] = colors[i] ?? [1, 1, 1];
         const strength = body.kind === 'star' ? STAR_POINT : point;
         const radius = drawn ? smallest : Math.max(smallest, radii[i] ?? 0);
-        spheres.add(
-          ...appearance(i),
-          radius,
-          [r * strength, g * strength, b * strength],
-          drawn ? 1 : 0,
-        );
+        const light = [r * strength, g * strength, b * strength] as const;
+        spheres.add(...appearance(i), radius, light, drawn ? 1 : 0);
+        if (lens.on.value === 0) return;
+        // The light that goes around the other side of the hole makes a second point.
+        towards.set(...place(i));
+        const { around, across } = lens.see(towards, 1);
+        const size = radius * Math.sqrt(Math.min(around * across, 1));
+        const there = towards.length();
+        if (size > FAINTEST_POINT * stage.pixelAngle * mark.distance) {
+          spheres.add(...towards.toArray(), (size * there) / mark.distance, light, drawn ? 1 : 0);
+        }
       }
     });
     spheres.finish();
@@ -1153,7 +1194,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     }
     drawBalance();
     for (const { text, place: at, opacity } of holeMarks.notes) {
-      spot.set(...at).applyMatrix4(stage.eye.matrixWorldInverse);
+      spot.set(...at);
+      if (lens.on.value === 1) lens.see(spot, 0);
+      spot.applyMatrix4(stage.eye.matrixWorldInverse);
       if (opacity < 0.5 || spot.z >= 0) continue;
       spot.applyMatrix4(stage.eye.projectionMatrix);
       const x = (spot.x * 0.5 + 0.5) * stage.width + 6;

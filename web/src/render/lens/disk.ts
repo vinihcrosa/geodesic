@@ -234,9 +234,10 @@ export class LensedDisk {
     })().toVar();
     return {
       color,
+      // The depth is calculated together with the color, which has to be complete before it is read.
       depth: Fn(() => {
-        color.toVar();
-        return depth;
+        const ready = color.a.greaterThan(-1);
+        return select(ready, depth, 0);
       })(),
     };
   }

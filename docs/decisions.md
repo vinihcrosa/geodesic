@@ -574,3 +574,18 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 - The cost depends on the bodies, and not on the pixels: eight bodies with both images need about 1 ms.
 
 **Limits:** the edge of a body has as many sides as its grid, up to 192, so it is 0.7 pixels from the reference at most. The list of bodies has no limit of its own.
+
+## 40. A small body follows one path of light, and its shape comes from the next ones
+
+**Decision:** asteroids, dust and gas follow the light of their centers only. The size and direction of the image come from the differences of the same table around that center. See [Black hole](rendering.md#black-hole).
+
+**Why:**
+
+- 10,000 asteroids with two images need 20,000 paths, once for each corner of a point. The gas of a torn star has 3,000 ellipses that cover up to five screens, so the cost of each pixel must not change.
+- The alternative, to bend the final image of the small bodies, mixes what is in front of the hole with what is behind it, and has no second image.
+
+**Limits:** see the approximations there. Right next to the camera the table has few values, and the check measures those places apart, with a limit of 5 pixels. The limit of 1 pixel for everything else did not change.
+
+**Found in the same change:** since decision 38, the disk wrote its depth before it was calculated, so solid bodies behind the gas were drawn over it. `npm run check:black-hole` now places a sphere on each side of a disk, and fails with the old version.
+
+**The belt is invented.** No belt of asteroids around such a hole is known. The issue asks for 10,000 of them next to a black hole, and the page says that they are not real.

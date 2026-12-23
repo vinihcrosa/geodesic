@@ -1,6 +1,7 @@
 import type { Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 import type { Moment } from './course';
+import type { RingSpec } from './ring';
 import type { ScaleMode } from './scale';
 import { BODY_TYPES, circularSpeed, createBody } from './body-types';
 
@@ -25,6 +26,8 @@ export interface Lesson {
   readonly clocks?: readonly string[];
   /** Circles show the distances that matter around the black hole. */
   readonly marks?: boolean;
+  /** Asteroids around the first body. */
+  readonly ring?: RingSpec;
   /** The scale that shows it, when it is not the cinematic one. */
   readonly mode?: ScaleMode;
   /** How the pace and the camera change by themselves while time passes. */

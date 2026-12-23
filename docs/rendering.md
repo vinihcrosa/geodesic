@@ -404,6 +404,15 @@ Approximations: differences of brightness are 5% smaller than the real ones on t
 - **Names and clicks** use the same paths, calculated by the page.
 - **Far from the hole**, when a body would move by less than 0.08 pixels, it is drawn as usual, and so is everything in a scene without a black hole.
 
+**Small things** (`small.ts`): asteroids, sparks, dust and the gas of a torn star. Only the center of each one is followed. How its light bends next to the center says how much larger the image is along the circle around the hole and across it, and in which direction, so a point becomes a small arc. A larger image has more light, because its surface keeps the same brightness.
+
+- **Second image.** Every shape has a second copy of its triangles, which is drawn only next to a black hole. An image with less than 0.15% of the light of the main one is left out before its path is followed. That is the simplification of distant bodies: most of a belt has no visible second image.
+- **Shadow.** Nothing is seen inside of it unless it is in front of the hole. Each pixel of the gas checks the edge of the shadow too, because an ellipse can be larger than its distance from it.
+- **Limits.** An image is at most 14 times larger, and never longer than 45% of its distance from the center, because it is flat and cannot follow a ring.
+- **Lines** of orbits, trails and paths bend with their main image only, or they would cover the ring. The views of gravity and the marks of the horizon do not bend: they are drawings of space, and not things that send light.
+
+**A belt around a black hole** (`web/src/universe/ring.ts`). The asteroids of the scene `lesson=belt` are invented, and the page says it. Each one has the speed of a circular orbit in the gravity of the model. A disk that shines gives light to everything around it, as a star.
+
 **Movement of the camera.** A camera that follows a body has the velocity of that body from the hole. The sky moves towards the direction of the movement and is bluer there. For this, bodies are drawn where they were when their light left, so the one that the camera follows stays in front of it. Turning around a body with the pointer is not a movement in space and changes nothing. With reduced motion, the camera is always at rest.
 
 **From near and far.** The camera can go to 4 `rs` from the center. From closer, the shadow covers the whole page. A camera that follows a body can go to 1.8 `rs`.
@@ -416,7 +425,11 @@ Approximations: differences of brightness are 5% smaller than the real ones on t
 |---|---|
 | Direction of the sky, from 1.8 to 3,000 `rs`, in pixels of a page of 1,080 lines | 0.10 |
 | Place of the main image of a body | 0.16 |
-| Place of its second image, whose light goes around the other side | 0.43 at 1.8 `rs`, 0.22 at 3 `rs` and less from farther |
+| The same next to the camera, closer than a tenth of its distance to the hole | 3.9 from 6 `rs`, and 1.1 from farther |
+| Size of something small in both images | 8.3% |
+| Place of an asteroid, compared with a sphere at the same place | 0.16 |
+| Light inside the shadow of 1,500 asteroids, or of a stream of gas, behind the hole | 0.000%, and 3.8% and 12.7% when they are in front |
+| Place of the second image of a body, whose light goes around the other side | 0.43 at 1.8 `rs`, 0.22 at 3 `rs` and less from farther |
 | Distance to the hole of what a pixel sees | 0.035% |
 | Energy of the light of the gas of a disk, against the formula of Luminet (1979) | 0.002% |
 | Edges of a sphere in the page, behind the hole, next to it and in front of it, in six positions | 0.72 pixels of a page of 1,080 lines |
@@ -429,6 +442,8 @@ Approximations:
 - An enlarged black hole bends light as if it had the size that it has on screen. Its mass and the orbits do not change.
 - Bodies are drawn where they are now, and not where they were when their light left, unless the camera follows a moving one.
 - The light of a star reaches planets, and their shadows other planets, along straight lines.
+- Something next to the camera is drawn up to 0.2° from its place, because the table has few values there. Everything around it has the same error, so nothing moves apart.
+- A small body has one light for its whole image, and its shape is an ellipse and not a part of a ring.
 - The third image of a body, and the next ones, are not drawn. They would be thinner than a pixel, next to the edge of the shadow.
 - Bodies do not become dimmer or redder deep in the gravity of the hole. Closer than 3 `rs` that would be visible.
 

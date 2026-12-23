@@ -37,16 +37,34 @@ export interface AsteroidData {
   readonly period: number | null;
 }
 
-/** Real asteroids of the main belt, from the brightest one. See tools/data/asteroids.py. */
+/** The body that the asteroids orbit. */
+export type BeltCenter = Pick<KnownBody, 'id' | 'mass' | 'position' | 'velocity'>;
+
+/**
+ * Asteroids around the first body: the real ones of the main belt, from the brightest one, as in
+ * tools/data/asteroids.py, or the invented ones of ring.ts.
+ */
 export class Belt {
+  static readonly VALUES = VALUES;
   readonly count: number;
   /** See `SystemDescription.smallOrbits`. The radius is the real one. */
   readonly orbits: Float64Array<ArrayBuffer>;
   private readonly values: Float32Array[];
   private readonly flags: Uint32Array[];
 
+  private readonly center: BeltCenter | undefined;
+  /** Start of their names when they are invented. */
+  readonly invented: string | undefined;
+
   /** `parts` are the contents of the files, in order. */
-  constructor(parts: readonly ArrayBuffer[], count: number) {
+  constructor(
+    parts: readonly ArrayBuffer[],
+    count: number,
+    center = solarSystem[0] as BeltCenter | undefined,
+    invented?: string,
+  ) {
+    this.center = center;
+    this.invented = invented;
     this.values = parts.map((part) => new Float32Array(part));
     this.flags = parts.map((part) => new Uint32Array(part));
     const available = parts.reduce((sum, { byteLength }) => sum + byteLength / RECORD_BYTES, 0);
@@ -78,14 +96,14 @@ export class Belt {
     };
   }
 
-  /** An asteroid as a body of the solar system. `name` has its number and name, as in the files. */
+  /** An asteroid as a body of the list. `name` has its number and name, as in the files. */
   describe(index: number, name: string): KnownBody {
     const { diameter, mass, period } = this.data(index);
     const radius = diameter.value / 2 / KILOMETERS_PER_AU;
     const start = ORBIT_VALUES * index;
     const orbit = Array.from(this.orbits.subarray(start, start + 6)) as unknown as OrbitElements;
-    const [sun] = solarSystem;
-    const { position, velocity } = stateOnOrbit(orbit, GRAVITY * (sun?.mass ?? 1));
+    const { center } = this;
+    const { position, velocity } = stateOnOrbit(orbit, GRAVITY * (center?.mass ?? 1));
     const add = (a: Triple, b: Triple = [0, 0, 0]): Triple => [
       a[0] + b[0],
       a[1] + b[1],
@@ -97,12 +115,12 @@ export class Belt {
       name: title ?? name,
       number: number === undefined ? undefined : Number(number),
       kind: 'asteroid',
-      parent: 'sun',
+      parent: center?.id ?? null,
       mass: mass.value,
       radius,
       axes: [radius, radius, radius],
-      position: add(position, sun?.position),
-      velocity: add(velocity, sun?.velocity),
+      position: add(position, center?.position),
+      velocity: add(velocity, center?.velocity),
       // Its poles are not in the data.
       rotation: {
         pole: [0, 0, 1],
@@ -110,6 +128,14 @@ export class Belt {
         speed: period ? (48 * Math.PI) / period : 0,
       },
     };
+  }
+
+  /** Number and name of each asteroid, as in the files. */
+  names(): Promise<readonly string[]> {
+    if (this.invented === undefined) return loadNames(this.count);
+    return Promise.resolve(
+      Array.from({ length: this.count }, (_, i) => `${i + 1} ${this.invented} ${i + 1}`),
+    );
   }
 
   private read(index: number, field: number): number {

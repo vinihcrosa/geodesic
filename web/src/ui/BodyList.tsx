@@ -124,7 +124,7 @@ export function BodyList({
 
   const guest = inBelt(chosen) && !explorer.listed(focus);
   const beltOpen = focus === BELT || guest;
-  const notable = useNotable(explorer, beltOpen);
+  const notable = useNotable(explorer, beltOpen && !explorer.beltInvented);
   // An asteroid that is not in the list has a row while it is chosen.
   const other = guest && !notable.some(({ number }) => `asteroid-${number}` === chosen?.id);
 
@@ -211,7 +211,7 @@ export function BodyList({
   const beltRows = () => [
     row({
       key: 'belt',
-      name: 'Asteroid belt',
+      name: explorer.beltInvented ? 'Belt of asteroids' : 'Asteroid belt',
       go: () => visit(BELT),
       current: focus === BELT,
     }),
@@ -277,6 +277,7 @@ export function BodyList({
           !found && explorer.asteroidCount > 0 && entry.index === beltPlace && beltRows(),
           bodyRow(entry),
         ])}
+        {!found && explorer.beltInvented && beltRows()}
         {shown.some(({ body }) => isNew(body)) && !found && <li className="group">Yours</li>}
         {shown.filter(({ body }) => isNew(body)).map(bodyRow)}
         {foundBelt &&

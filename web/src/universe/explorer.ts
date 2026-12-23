@@ -262,6 +262,11 @@ export class Explorer {
     return this.world.belt.count;
   }
 
+  /** The belt is not the real one: it goes around a black hole. */
+  get beltInvented(): boolean {
+    return this.world.belt.invented !== undefined;
+  }
+
   /** The asteroid of the belt at a place of `bodies`, or null for the other bodies. */
   asteroid(index: number): AsteroidDetails | null {
     const { belt } = this.world;

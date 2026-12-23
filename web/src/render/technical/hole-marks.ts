@@ -1,4 +1,7 @@
 import type { Triple } from '../../sim/messages';
+import type { Object3D } from 'three/webgpu';
+import { Group } from 'three/webgpu';
+import type { Lens } from '../lens/lens';
 import { Ribbons, type ScreenUniforms } from './ribbons';
 
 /** A distance around a black hole that means something, in radii of its horizon. */
@@ -20,6 +23,7 @@ export const HOLE_MARKS: readonly HoleMark[] = [
 const EDGE: Triple = [1.5, 1.2, 0.85];
 const RIPPLE: Triple = [1.6, 0.75, 0.3];
 const SEGMENTS = 128;
+const WIDTH = 1.25;
 /** Place of the texts along the circles, from the right side. */
 const LABELS = Math.PI / 5;
 /** Black holes that can have marks at the same time. */
@@ -41,22 +45,20 @@ export interface HoleNote {
 export class HoleMarks {
   /** The texts of the last frame. */
   readonly notes: HoleNote[] = [];
-  private readonly lines: Ribbons;
+  readonly mesh: Object3D = new Group();
+  /** What is only on the image, and what has a place in space, whose light bends. */
+  private readonly flat: Ribbons;
+  private readonly circles: Ribbons;
 
-  constructor(screen: ScreenUniforms) {
-    this.lines = new Ribbons(
-      (MOST * (HOLE_MARKS.length + 1) + MOST_RIPPLES) * SEGMENTS,
-      1.25,
-      screen,
-    );
-  }
-
-  get mesh() {
-    return this.lines.mesh;
+  constructor(screen: ScreenUniforms, lens: Lens) {
+    this.flat = new Ribbons((MOST + MOST_RIPPLES) * SEGMENTS, WIDTH, screen);
+    this.circles = new Ribbons(MOST * HOLE_MARKS.length * SEGMENTS, WIDTH, screen, lens);
+    this.mesh.add(this.flat.mesh, this.circles.mesh);
   }
 
   begin(): void {
-    this.lines.begin();
+    this.flat.begin();
+    this.circles.begin();
     this.notes.length = 0;
   }
 
@@ -79,7 +81,7 @@ export class HoleMarks {
     const sine = radius / distance;
     const outline = radius * Math.sqrt(1 - sine * sine);
     const front = center.map((v) => v * (1 - sine * sine)) as unknown as Triple;
-    this.circle(front, outline * 1.004, right, up, EDGE, 0.85);
+    this.circle(this.flat, front, outline * 1.004, right, up, EDGE, 0.85);
     const opacity = Math.min(Math.max((pixels - HIDDEN) / (VISIBLE - HIDDEN), 0), 1);
     if (!withMarks || opacity === 0) return;
     // Two axes on the plane, the first one towards the right side of the image.
@@ -89,7 +91,7 @@ export class HoleMarks {
     const second = cross(normal, first);
     const near = second.reduce((sum, v, k) => sum + v * (center[k] ?? 0), 0) > 0 ? -1 : 1;
     for (const { radii, name, color } of HOLE_MARKS) {
-      this.circle(center, radii * radius, first, second, color, 0.8 * opacity);
+      this.circle(this.circles, center, radii * radius, first, second, color, 0.8 * opacity);
       // Side by side with the others, on the half that is closer to the camera.
       const [c, s] = [radii * radius * Math.cos(LABELS), radii * radius * Math.sin(LABELS) * near];
       const place = center.map((v, k) => v + c * (first[k] ?? 0) + s * (second[k] ?? 0));
@@ -114,18 +116,21 @@ export class HoleMarks {
     const grown = still ? 1.06 : 1.02 + 0.5 * (1 - (1 - part) ** 3);
     const front = center.map((v) => v * (1 - sine * sine)) as unknown as Triple;
     const outline = radius * Math.sqrt(1 - sine * sine) * grown;
-    this.circle(front, outline, right, up, RIPPLE, 0.9 * (1 - part) ** 2);
+    this.circle(this.flat, front, outline, right, up, RIPPLE, 0.9 * (1 - part) ** 2);
   }
 
   finish(): void {
-    this.lines.finish();
+    this.flat.finish();
+    this.circles.finish();
   }
 
   dispose(): void {
-    this.lines.dispose();
+    this.flat.dispose();
+    this.circles.dispose();
   }
 
   private circle(
+    lines: Ribbons,
     [x, y, z]: Triple,
     radius: number,
     [ax, ay, az]: Triple,
@@ -138,7 +143,7 @@ export class HoleMarks {
       const angle = (2 * Math.PI * i) / SEGMENTS;
       const [c, s] = [radius * Math.cos(angle), radius * Math.sin(angle)];
       const [nextX, nextY, nextZ] = [x + ax * c + bx * s, y + ay * c + by * s, z + az * c + bz * s];
-      this.lines.add(lastX, lastY, lastZ, opacity, nextX, nextY, nextZ, opacity, color);
+      lines.add(lastX, lastY, lastZ, opacity, nextX, nextY, nextZ, opacity, color);
       [lastX, lastY, lastZ] = [nextX, nextY, nextZ];
     }
   }

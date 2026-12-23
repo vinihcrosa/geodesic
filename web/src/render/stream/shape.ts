@@ -1,34 +1,43 @@
 import type { Triple } from '../../sim/messages';
 
 /** Values of each part of a stream for the graphics card, see `describeGas`. */
-export const GAS_VALUES = 8;
+export const GAS_VALUES = 16;
 /** Parts around each one whose places say how the gas is stretched there. */
 export const NEIGHBORS = 6;
 
 /** Brightness of the gas of a star at the moment when the tide tears it apart. */
 const BRIGHTNESS = 2.4;
-/**
- * The density falls a million times while the stream stretches. On screen the brightness and the
- * temperature follow a small power of it, or almost all of the stream would be black.
- */
-const LIGHT_POWER = 0.33;
-const HEAT_POWER = 0.24;
-const COLDEST = 2100;
-/** Most times that the gas is denser than in the star, for its light. */
-const DENSEST = 6;
 /** The gas next to the hole is hotter: this many times more at the horizon. */
 const NEAR_HEAT = 1.6;
 /** Width of a part, compared with the distance to its neighbors: they have to overlap. */
 const SOFTNESS = 1.5;
-/** Longest part, compared with its distance to the hole, so that the stream can be curved. */
-const LONGEST = 0.12;
-/** The same for its width: the few parts that are alone would be large balls. */
-const WIDEST = 0.045;
 /** Seconds in which a star that was drawn larger than it is takes the size of its gas. */
 const SHRINKING = 0.9;
-/** Thinnest part, in pixels, and how much light a thinner one loses. */
-const THINNEST = 0.8;
-const THIN_LOSS = 0.5;
+/** Light of a part that is alone, without its neighbors: only a faint point. */
+const ALONE = 0.0105;
+
+/** How `describeGas` and the shaders in gas.ts turn the shape of a part into an ellipse. */
+export const LOOK = {
+  /**
+   * The density falls a million times while the stream stretches. On screen the brightness and the
+   * temperature follow a small power of it, or almost all of the stream would be black.
+   */
+  lightPower: 0.33,
+  heatPower: 0.24,
+  /** Lowest temperature, in thousands of kelvin. */
+  coldest: 2.1,
+  /** Most times that the gas is denser than in the star, for its light. */
+  densest: 6,
+  /** Longest part, compared with its distance to the hole, so that the stream can be curved. */
+  longest: 0.12,
+  /** The same for its width: the few parts that are alone would be large balls. */
+  widest: 0.045,
+  /** Thinnest part, in pixels, and how much light a thinner one loses. */
+  thinnest: 0.8,
+  thinLoss: 0.5,
+  /** Smallest square of a width, compared with the one in the star. */
+  least: 1e-4,
+} as const;
 
 /** For each part of a stream, its closest ones when the stream was seen first. */
 export interface Neighborhood {
@@ -131,15 +140,22 @@ export interface GasOptions {
 let indices = new Int32Array(0);
 
 /**
- * Turns the parts of a stream into ellipses of gas that together look like a continuous one.
+ * Turns the parts of a stream into clouds of gas that together look like a continuous one.
  *
  * The neighbors of each part were around it in the star. Where they are now says how the gas between
- * them is stretched and squeezed, and the image of that ellipsoid is an ellipse. Distances to the
- * neighbors are measured along circles around the hole, because the stream is curved.
+ * them is stretched and squeezed: an ellipsoid. Distances to the neighbors are measured along circles
+ * around the hole, because the stream is curved. The image of the ellipsoid depends on where its
+ * light goes, which only the graphics card knows next to a black hole, so gas.ts calculates it.
  *
- * For each part it writes its place relative to the camera and its brightness, and then half of the
- * ellipse as a vector on the image, its other half, and its temperature in thousands of kelvin.
- * Lengths are in AU. Returns the area on screen of all the parts together, in pixels.
+ * For each part it writes four groups of four values, with lengths in AU:
+ *
+ * - its place relative to the camera, and its brightness as dense as in the star;
+ * - the squares xx, yy and zz of the ellipsoid, compared with `width`², and its distance to the hole;
+ * - xy, xz and yz, and the blur of a star that was drawn larger than it is, in `width`;
+ * - `width`, the size of a part in the star, its temperature as dense as there in thousands of
+ *   kelvin, and how much hotter it is next to the hole.
+ *
+ * Returns the area on screen of all the parts together, in pixels, when no light bends.
  */
 export function describeGas(options: GasOptions, target: Float32Array, at: number): number {
   const { places, numbers, neighbors, camera, right, up, pixelAngle, hole } = options;
@@ -152,19 +168,17 @@ export function describeGas(options: GasOptions, target: Float32Array, at: numbe
   const [rx, ry, rz] = right;
   const [ux, uy, uz] = up;
   const [hx, hy, hz] = hole?.place ?? [0, 0, 0];
-  const spacing = neighbors.spacing * radius;
-  /** Square of the half width of a part in the star, in the direction of any axis. */
-  const full = (SOFTNESS * spacing) ** 2 / 3;
-  const blur = 0.5 * Math.max(seen - radius, 0) * Math.exp(-age / SHRINKING);
+  /** Half width of a part in the star, in the direction of any axis. */
+  const width = (SOFTNESS * neighbors.spacing * radius) / Math.sqrt(3);
+  const blur = (0.5 * Math.max(seen - radius, 0) * Math.exp(-age / SHRINKING)) / width;
   /** Parts that are drawn over each other in the middle of the star. */
   const layers = Math.cbrt(count) * SOFTNESS;
   let area = 0;
   for (let i = 0; i < n; i += 1) {
     const [px, py, pz] = [places[3 * i] ?? 0, places[3 * i + 1] ?? 0, places[3 * i + 2] ?? 0];
     const [ox, oy, oz] = [px - hx, py - hy, pz - hz];
-    const near = hole ? Math.sqrt(ox * ox + oy * oy + oz * oz) : Infinity;
-    // The distances to the neighbors on the image, as an ellipse.
-    let [aa, ab, bb] = [0, 0, 0];
+    const near = hole ? Math.sqrt(ox * ox + oy * oy + oz * oz) : FAR_AWAY;
+    let [xx, yy, zz, xy, xz, yz] = [0, 0, 0, 0, 0, 0];
     let known = 0;
     const own = NEIGHBORS * (numbers[i] ?? 0);
     for (let k = own; k < own + NEIGHBORS; k += 1) {
@@ -184,44 +198,58 @@ export function describeGas(options: GasOptions, target: Float32Array, at: numbe
         dy = (oy + dy) * arc + oy * out;
         dz = (oz + dz) * arc + oz * out;
       }
-      const a = dx * rx + dy * ry + dz * rz;
-      const b = dx * ux + dy * uy + dz * uz;
-      aa += a * a;
-      ab += a * b;
-      bb += b * b;
+      xx += dx * dx;
+      yy += dy * dy;
+      zz += dz * dz;
+      xy += dx * dy;
+      xz += dx * dz;
+      yz += dy * dz;
       known += 1;
     }
+    const scale = known > 0 ? SOFTNESS ** 2 / (known * width * width) : 0;
     const x = px - camera[0];
     const y = py - camera[1];
     const z = pz - camera[2];
-    const pixel = Math.sqrt(x * x + y * y + z * z) * pixelAngle;
-    const scale = known > 0 ? SOFTNESS ** 2 / known : 0;
-    const middle = 0.5 * (aa + bb) * scale;
-    const apart = Math.sqrt((0.5 * (aa - bb) * scale) ** 2 + (ab * scale) ** 2);
-    const least = 1e-4 * full;
-    const long = Math.sqrt(Math.max(middle + apart, least));
-    const wide = Math.sqrt(Math.max(middle - apart, least));
-
-    // Alone, without its neighbors, a part is only a faint point.
-    const density = known > 0 ? Math.min(full / (long * wide), DENSEST) : 1e-6;
-    const thread = Math.sqrt(wide * wide + blur * blur);
-    const drawn = Math.max(Math.min(thread, WIDEST * near), THINNEST * pixel);
-    const stretched = Math.max(Math.min(Math.hypot(long, blur), LONGEST * near), drawn);
-    const light =
-      ((BRIGHTNESS * density ** LIGHT_POWER) / layers) * Math.min(thread / drawn, 1) ** THIN_LOSS;
-    const heat = hole ? 1 + NEAR_HEAT * Math.min(hole.radius / near, 1) ** 1.5 : 1;
-    const angle = 0.5 * Math.atan2(2 * ab, aa - bb);
-    area += (Math.PI * stretched * drawn) / (pixel * pixel);
+    const pixel = (Math.sqrt(x * x + y * y + z * z) * pixelAngle) / width;
+    const reach = near / width;
+    // Its image without a lens, only for the area.
+    const aa =
+      xx * rx * rx + yy * ry * ry + zz * rz * rz + 2 * (xy * rx * ry + xz * rx * rz + yz * ry * rz);
+    const bb =
+      xx * ux * ux + yy * uy * uy + zz * uz * uz + 2 * (xy * ux * uy + xz * ux * uz + yz * uy * uz);
+    const ab =
+      xx * rx * ux +
+      yy * ry * uy +
+      zz * rz * uz +
+      xy * (rx * uy + ry * ux) +
+      xz * (rx * uz + rz * ux) +
+      yz * (ry * uz + rz * uy);
+    const middle = 0.5 * (aa + bb) * scale + blur * blur;
+    const apart = Math.sqrt((0.5 * (aa - bb)) ** 2 + ab * ab) * scale;
+    const long = Math.min(Math.sqrt(middle + apart), LOOK.longest * reach);
+    const wide = Math.min(Math.sqrt(Math.max(middle - apart, LOOK.least)), LOOK.widest * reach);
+    const drawn = Math.max(wide, LOOK.thinnest * pixel);
+    area += (Math.PI * Math.max(long, drawn) * drawn) / (pixel * pixel);
 
     const to = at + GAS_VALUES * i;
     target[to] = x;
     target[to + 1] = y;
     target[to + 2] = z;
-    target[to + 3] = light;
-    target[to + 4] = stretched * Math.cos(angle);
-    target[to + 5] = stretched * Math.sin(angle);
-    target[to + 6] = drawn;
-    target[to + 7] = (Math.max(temperature * density ** HEAT_POWER, COLDEST) * heat) / 1000;
+    target[to + 3] = (BRIGHTNESS / layers) * (known > 0 ? 1 : ALONE);
+    target[to + 4] = xx * scale;
+    target[to + 5] = yy * scale;
+    target[to + 6] = zz * scale;
+    target[to + 7] = near;
+    target[to + 8] = xy * scale;
+    target[to + 9] = xz * scale;
+    target[to + 10] = yz * scale;
+    target[to + 11] = blur;
+    target[to + 12] = width;
+    target[to + 13] = temperature / 1000;
+    target[to + 14] = hole ? 1 + NEAR_HEAT * Math.min(hole.radius / near, 1) ** 1.5 : 1;
+    target[to + 15] = 0;
   }
   return area;
 }
+/** Distance to the hole when there is none, in AU. */
+const FAR_AWAY = 1e6;

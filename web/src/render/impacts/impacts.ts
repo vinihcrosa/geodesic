@@ -41,6 +41,8 @@ import {
 import type { Triple } from '../../sim/messages';
 import { MOST_BLASTS, type Blast } from '../../universe/aftermath';
 import { blackbody } from '../blackbody';
+import type { Lens } from '../lens/lens';
+import { addCopy, bendSmall, isCopy, showCopy } from '../lens/small';
 import { readNoise } from '../noise-cube';
 import { KIND, PARTICLE_VALUES, createBurst, particlesOf } from './burst';
 
@@ -70,6 +72,7 @@ export interface ImpactOptions {
   readonly starColor: UniformNode<'vec3', Vector3>;
   readonly pixelAngle: UniformNode<'float', number>;
   readonly noise: Data3DTexture;
+  readonly lens: Lens;
 }
 
 /**
@@ -78,6 +81,7 @@ export interface ImpactOptions {
  */
 export class ImpactScene {
   readonly mesh: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;
+  private readonly lens: Lens;
   /** Weakens flashes, for people who are sensitive to them. */
   readonly calm = uniform(1);
   /** The most particles at the same time. */
@@ -97,13 +101,15 @@ export class ImpactScene {
   private last = 0;
 
   constructor(options: ImpactOptions) {
-    const { budget } = options;
+    const { budget, lens } = options;
+    this.lens = lens;
     this.budget = budget;
     this.ends = new Float64Array(budget);
     const plane = new PlaneGeometry(2, 2);
     const geometry = new InstancedBufferGeometry();
     geometry.setIndex(plane.getIndex());
     geometry.setAttribute('position', plane.getAttribute('position'));
+    addCopy(geometry, ['position']);
     this.buffer = new InstancedInterleavedBuffer(
       new Float32Array(budget * PARTICLE_VALUES),
       PARTICLE_VALUES,
@@ -130,6 +136,7 @@ export class ImpactScene {
   ): void {
     const { slots, states, centers } = this;
     this.now.value = now;
+    showCopy(this.mesh.geometry, this.lens.on.value === 1);
     slots.forEach((blast, i) => {
       if (!blast || blasts.includes(blast)) return;
       slots[i] = null;
@@ -196,7 +203,7 @@ export class ImpactScene {
     this.mesh.material.dispose();
   }
 
-  private createMaterial({ star, starColor, pixelAngle, noise }: ImpactOptions) {
+  private createMaterial({ star, starColor, pixelAngle, noise, lens }: ImpactOptions) {
     const material = new MeshBasicNodeMaterial();
     material.transparent = true;
     material.depthWrite = false;
@@ -278,7 +285,7 @@ export class ImpactScene {
       const drawn = mix(grown, grown.max(thinnest), spark).toVar();
       const thin = grown.div(drawn).pow(1.3).toVar();
 
-      const view = cameraViewMatrix.mul(vec4(world, 1)).toVar();
+      const image = bendSmall(lens, pixelAngle, world, drawn, isCopy());
       const flow = cameraViewMatrix.mul(vec4(speed.mul(center.w), 0)).xy.toVar();
       const streak = flow.length().mul(TRAIL).toVar();
       const seed = extra.y.mul(6.283);
@@ -294,7 +301,7 @@ export class ImpactScene {
       // Next to the camera, a cloud would only cover everything.
       const near = smoothstep(0.6, 2.5, distance.div(drawn.max(1e-20)));
       const clip = cameraProjectionMatrix
-        .mul(vec4(view.xy.add(offset.mul(alive)), view.z, 1))
+        .mul(cameraViewMatrix.mul(vec4(image.place.add(image.warp(offset.mul(alive))), 1)))
         .toVar();
 
       const heat = nature.z;
@@ -313,7 +320,7 @@ export class ImpactScene {
       const along = dot(place, toStar).toVar();
       const across = place.sub(toStar.mul(along)).length();
       const shade = mix(1, smoothstep(0.9, 1.08, across), step(along, 0));
-      const phase = dot(toStar, world.normalize()).mul(0.25).add(0.75);
+      const phase = dot(toStar, image.toEye.negate()).mul(0.25).add(0.75);
       const lit = starColor.mul(shade.mul(phase).mul(LIGHT).add(0.01));
 
       const alpha = nature.w.mul(ending).mul(opening).mul(near).mul(a.add(c).add(spark)).toVar();
@@ -335,7 +342,7 @@ export class ImpactScene {
             .add(mix(dusty, sparkling, step(0.01, heat)).mul(spark))
             .add(flashing.mul(b)),
           alpha,
-        ),
+        ).mul(image.clear),
       );
       vShape.assign(vec4(corner, kind, extra.y));
       // How far each point of a cloud is towards the star, which makes one side darker.
