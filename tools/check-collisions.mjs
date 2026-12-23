@@ -2,6 +2,7 @@
 //
 //   - an impact as the one that made the Moon leaves fragments and a new moon in the list;
 //   - a planet that breaks fills the image with fragments, and undo removes them;
+//   - the first impact of a new user, whose computer never saw the shaders, does not stop the image;
 //   - a hundred asteroids reach the Earth within a second of the clock;
 //   - the light and dust of an impact respect the limit of each quality level.
 //
@@ -22,13 +23,52 @@ const expect = (name, good, detail = '') => {
   if (!good) failures.push(name);
 };
 
+/**
+ * Changes every WebGL shader a little, without changing the image. The system keeps the shaders that it
+ * translated once, so on this computer they are always ready, and on the one of a new user never.
+ */
+const forgetShaders = () => {
+  const { prototype } = WebGL2RenderingContext;
+  const original = prototype.shaderSource;
+  const number = 1000 + Math.floor(1e6 * Math.random());
+  prototype.shaderSource = function (shader, source) {
+    const never = source.includes('gl_Position')
+      ? `if (gl_VertexID == -${number}) { gl_Position = vec4(1.0); return; }`
+      : `if (gl_FragCoord.x < -${number}.0) discard;`;
+    original.call(
+      this,
+      shader,
+      source.replace(/void main\(\)\s*\{/, (start) => start + never),
+    );
+  };
+};
+
+/** Measures the longest frame from the one before the first impact until a second after it. */
+const watchFirstImpact = () => {
+  let [last, end] = [performance.now(), Infinity];
+  window.firstImpact = null;
+  const frame = () => {
+    const now = performance.now();
+    if (Number(document.querySelector('.technical-layer')?.dataset.impacts) > 0) {
+      if (end === Infinity) [end, window.firstImpact] = [now + 1000, 0];
+      window.firstImpact = Math.max(window.firstImpact, now - last);
+    }
+    last = now;
+    if (now < end) requestAnimationFrame(frame);
+    else window.firstImpactDone = true;
+  };
+  requestAnimationFrame(frame);
+};
+
 /** Opens an encounter and waits for its first impact. */
-async function open(backend, encounter, parameters = '') {
+async function open(backend, encounter, parameters = '', forget = false) {
   const { browser, page } = await openPage({ width: 1440, height: 900 });
+  if (forget) await page.addInitScript(forgetShaders);
   page.setDefaultTimeout(30_000);
   const address = `backend=${backend}&encounter=${encounter}&title=0${parameters}`;
   await page.goto(`${server.url}?scene=system&${address}`);
   await page.waitForFunction(() => window.geodesicReady, null, { timeout: 60_000 });
+  await page.evaluate(watchFirstImpact);
   await page.waitForFunction(
     () => Number(document.querySelector('.technical-layer')?.dataset.impacts) > 0,
   );
@@ -68,7 +108,7 @@ const describe = ({ rate, longest, fragments, particles, impacts }) =>
 const isSmooth = ({ rate, longest }) => rate > 58 && longest < FREEZE;
 
 async function check(backend) {
-  const moon = await open(backend, 'giant-impact');
+  const moon = await open(backend, 'giant-impact', '', backend === 'webgl');
   try {
     console.log(`${backend}: ${await describeGpu(moon.page)}`);
     const result = await measure(moon.page, 5);
@@ -76,6 +116,13 @@ async function check(backend) {
       `${backend}: a giant impact`,
       isSmooth(result) && result.fragments > 20,
       describe(result),
+    );
+    await moon.page.waitForFunction(() => window.firstImpactDone);
+    const longest = await moon.page.evaluate(() => window.firstImpact);
+    expect(
+      `${backend}: the first impact, with new shaders`,
+      longest < FREEZE,
+      `longest frame ${longest.toFixed(0)} ms`,
     );
     const list = await moon.page.locator('.body-list').innerText();
     expect(`${backend}: the new moon is in the list`, list.includes('New moon'));

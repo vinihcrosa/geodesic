@@ -32,13 +32,15 @@ import {
   uniformArray,
   uv,
   varying,
+  vec3,
   vec4,
 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
+import type { Lens } from '../lens/lens';
 import type { ScreenUniforms } from '../technical/ribbons';
 import type { FieldNodes } from './field';
 import { rampColor } from './ramp';
-import { sideOf, stripGeometry, toClip } from './strips';
+import { bendLine, besideShadow, sideOf, stripGeometry, toClip } from './strips';
 
 /** Points of each line. */
 const POINTS = 72;
@@ -117,7 +119,7 @@ export class FieldLines {
   private readonly centers = Array.from({ length: MOST_SOURCES }, () => new Vector4());
   private readonly looks = Array.from({ length: MOST_SOURCES }, () => new Vector4());
 
-  constructor(room: number, field: FieldNodes, screen: ScreenUniforms) {
+  constructor(room: number, field: FieldNodes, screen: ScreenUniforms, lens: Lens | null) {
     this.room = room;
     this.seeds = new DataTexture(new Float32Array(4 * room), 1, room, RGBAFormat, FloatType);
     const create = (width: number) =>
@@ -219,14 +221,19 @@ export class FieldLines {
         return front.mul(smoothstep(0.06, 0.3, near));
       })(),
     );
+    const clear = varying(float(1), 'vLineClear');
+    const sight = varying(vec3(0, 0, 1), 'vLineSight');
     material.vertexNode = Fn(() => {
-      const clip = toClip(point.xyz).toVar();
-      const before = toClip(read(column.sub(1)).xyz);
-      const after = toClip(read(column.add(1)).xyz);
       const visible = point.w.greaterThan(0).and(looks.element(source).x.greaterThan(0.004));
       const result = vec4(0, 0, -1, 1).toVar();
       If(visible, () => {
-        result.assign(sideOf(clip, before, after, positionGeometry.y.mul(halfWidth), screen));
+        const here = point.xyz.toVar();
+        const before = read(column.sub(1)).xyz.toVar();
+        const after = read(column.add(1)).xyz.toVar();
+        if (lens) clear.assign(bendLine(lens, before, here, after));
+        sight.assign(here);
+        const offset = positionGeometry.y.mul(halfWidth);
+        result.assign(sideOf(toClip(here).toVar(), toClip(before), toClip(after), offset, screen));
       });
       return result;
     })();
@@ -248,6 +255,8 @@ export class FieldLines {
       .mul(light.mul(0.6).add(strength.mul(0.3)).add(0.24))
       .mul(look.x)
       .mul(fade)
+      .mul(clear)
+      .mul(lens ? besideShadow(lens, sight) : 1)
       .mul(this.opacity)
       .clamp(0, 1);
     this.mesh = new Mesh(this.geometry, material);

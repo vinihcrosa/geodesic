@@ -29,10 +29,11 @@ import {
 } from 'three/tsl';
 import type { Triple } from '../../sim/messages';
 import type { Deformation } from '../../universe/deformation';
+import type { Lens } from '../lens/lens';
 import type { ScreenUniforms } from '../technical/ribbons';
 import type { FieldNodes } from './field';
 import { rampColor } from './ramp';
-import { sideOf, stripGeometry, toClip } from './strips';
+import { bendLine, besideShadow, sideOf, stripGeometry, toClip } from './strips';
 
 /** The volume and the sheet have different sizes, compared with the distance of the camera. */
 const SHAPES = {
@@ -150,6 +151,8 @@ export class FieldGrid {
     field: FieldNodes,
     deformation: DeformationNodes,
     screen: ScreenUniforms,
+    /** Bends the lines in space. The sheet is a drawing and not a place, so it does not have one. */
+    lens: Lens | null,
   ) {
     const shape = (this.shape = SHAPES[kind]);
     const { points } = shape;
@@ -191,6 +194,7 @@ export class FieldGrid {
     /** Place along the line, in cells. */
     const mark = varying(float(0), 'vGridMark');
     const side = varying(float(0), 'vGridSide');
+    const sightLine = varying(vec3(0, 0, 1), 'vGridSight');
     const { material } = this;
     material.transparent = true;
     material.depthWrite = false;
@@ -249,9 +253,14 @@ export class FieldGrid {
         mark.assign(along(column).div(cell));
         width.assign(half);
         side.assign(positionGeometry.y.mul(half));
-        const before = toClip(place(max(column.sub(1), 0)));
-        const after = toClip(place(column.add(1).min(points - 1)));
-        result.assign(sideOf(toClip(here), before, after, positionGeometry.y.mul(half), screen));
+        const before = place(max(column.sub(1), 0)).toVar();
+        const after = place(column.add(1).min(points - 1)).toVar();
+        if (lens) {
+          look.w.mulAssign(bendLine(lens, before, here, after));
+          sightLine.assign(here);
+        }
+        const offset = positionGeometry.y.mul(half);
+        result.assign(sideOf(toClip(here).toVar(), toClip(before), toClip(after), offset, screen));
       });
       return result;
     })();
@@ -260,7 +269,12 @@ export class FieldGrid {
     const corner = mark.sub(mark.round()).abs();
     const knot = smoothstep(0.015, 0.09, corner).oneMinus().toVar();
     material.colorNode = look.xyz.mul(knot.mul(0.9).add(1));
-    material.opacityNode = look.w.mul(knot.mul(1.1).add(1)).mul(edge).mul(this.opacity).clamp(0, 1);
+    material.opacityNode = look.w
+      .mul(knot.mul(1.1).add(1))
+      .mul(edge)
+      .mul(lens ? besideShadow(lens, sightLine) : 1)
+      .mul(this.opacity)
+      .clamp(0, 1);
     this.mesh = new Mesh(this.geometry, material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 3;

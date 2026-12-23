@@ -276,7 +276,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** The views of gravity, from the first time that one of them is visible. */
   let gravity: GravityViews | null = null;
   const openGravity = () => {
-    gravity = new GravityViews(world, stage, renderer, world.gravity, quality.fieldLines);
+    gravity = new GravityViews(world, stage, renderer, world.gravity, quality.fieldLines, lens);
     return gravity.prepare();
   };
   await stage.prepare();
@@ -1368,6 +1368,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** An impact that starts with the page, written in its address. */
   let encounter =
     previous === null ? ENCOUNTERS.find(({ id }) => id === parameters.get('encounter')) : undefined;
+  /** Asteroids that are added as soon as there is a state. */
+  let swarm = previous === null ? lesson?.swarm : undefined;
   /** The Sun becomes a black hole with a disk as soon as there is a state. */
   let collapsing = previous === null && parameters.get('sun') === 'black-hole';
   /** The camera stays in front of an impact also in a benchmark. */
@@ -1475,6 +1477,10 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       course?.update(world);
       if (!course || course.finished) explorer.introducing = false;
       world.advance(frame.delta);
+      if (swarm && world.state) {
+        world.addSwarm(null, swarm).catch((error: unknown) => showProblem(String(error)));
+        swarm = undefined;
+      }
       if (collapsing && world.state) {
         collapsing = false;
         const { heart } = world;

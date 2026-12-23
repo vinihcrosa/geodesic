@@ -226,6 +226,30 @@ describe('the experiments', () => {
     expect(defined(world.disks[0]).mass / mass).toBeGreaterThan(0.9);
     expect(defined(world.disks[0]).strength).toBeGreaterThan(1);
   }, 120_000);
+
+  it('happen together in the last one, and nothing of it is an edit', async () => {
+    const scene = sceneOf('everything');
+    const swarm = defined(scene.swarm);
+    const opened = await open(scene, 0.01, 200);
+    const { world, run, impacts, finish } = opened;
+    const [goliath, haven, stray] = ['Goliath', 'Haven', 'Stray'].map((name) =>
+      placeIn(opened, name),
+    );
+    await finish(world.addSwarm(null, swarm));
+    expect(world.history).toEqual({ undo: null, redo: null });
+    // The scene runs for 40 seconds, at 0.01 days for each one.
+    while (timeOf(opened) < 0.4) run(5);
+    const rock = defined(swarm[0]).radius;
+    const large = defined(scene.bodies.find(({ name }) => name === 'Goliath')).radius;
+    const rain = impacts.filter(
+      ({ radii: [a, b] }) =>
+        Math.abs(Math.min(a, b) / rock - 1) < 1e-6 && Math.abs(Math.max(a, b) / large - 1) < 0.01,
+    );
+    expect(rain.length).toBeGreaterThan(100);
+    expect(world.exists(defined(goliath))).toBe(true);
+    expect(world.exists(defined(stray)) && world.exists(defined(haven))).toBe(false);
+    expect(impacts.some(({ outcome }) => outcome === 'torn')).toBe(true);
+  }, 120_000);
 });
 
 describe('the camera of an introduction', () => {

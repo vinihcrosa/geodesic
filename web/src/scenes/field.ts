@@ -159,11 +159,12 @@ export interface LineCheck {
 async function checkLines(renderer: WebGPURenderer, field: GravityField, world: World) {
   const nodes = new FieldNodes(field.room);
   const one = uniform(1);
-  const lines = new FieldLines(ROWS, nodes, {
-    size: uniform(new Vector2(1, 1)),
-    ratio: one,
-    near: one,
-  });
+  const lines = new FieldLines(
+    ROWS,
+    nodes,
+    { size: uniform(new Vector2(1, 1)), ratio: one, near: one },
+    null,
+  );
   const result = { lines: 0, lost: 0, inside: 0, start: 0 };
   try {
     for (let i = 0; i < field.count; i += 1) {

@@ -1091,22 +1091,20 @@ export class World {
 
   /**
    * Adds many asteroids at once, as one edit. They are drawn as fragments, without a place in the
-   * list of bodies.
+   * list of bodies. Without a label they are a part of the scene, and no edit.
    */
-  addSwarm(label: string, bodies: readonly KnownBody[]): Promise<void> {
-    return this.enqueue(() =>
-      this.change(
-        label,
-        bodies.map((body) => ({
-          type: 'add',
-          kind: 'small',
-          body: valuesOf(body),
-          traits: traitsOf(ASTEROID_LAW, this.scale.mode, 0, 'added'),
-          matter: matterOf(body),
-        })),
-        (members) => members,
-      ),
-    );
+  addSwarm(label: string | null, bodies: readonly KnownBody[]): Promise<void> {
+    return this.enqueue(async () => {
+      const changes = bodies.map((body): BodyChange => ({
+        type: 'add',
+        kind: 'small',
+        body: valuesOf(body),
+        traits: traitsOf(ASTEROID_LAW, this.scale.mode, 0, 'added'),
+        matter: matterOf(body),
+      }));
+      if (label === null) await this.simulation.edit(changes);
+      else await this.change(label, changes, (members) => members);
+    });
   }
 
   /** The size on screen of a new body. The one of a moon depends on its planet. */

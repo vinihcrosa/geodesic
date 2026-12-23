@@ -20,7 +20,7 @@ Every image comes from the application.
 
 **Ready to watch:** [the Sun becomes a black hole](https://vinihcrosa.github.io/geodesic/?scene=system&sun=black-hole), [the impact that made the Moon](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=giant-impact), [the end of the dinosaurs](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=asteroid), [a planet is destroyed](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=destruction), [a rain of asteroids](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=rain), [a broken comet](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=comet), [a star that passes by](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=star) and [a black hole that crosses the solar system](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=black-hole).
 
-**[The heart of the galaxy](https://vinihcrosa.github.io/geodesic/?scene=black-hole):** a black hole of 4.3 million Suns with its disk, worlds and 10,000 asteroids, and three experiments: [a star flies by](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=flyby), [nothing comes back](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=capture) and [a star feeds the hole](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=disruption).
+**[The heart of the galaxy](https://vinihcrosa.github.io/geodesic/?scene=black-hole):** a black hole of 4.3 million Suns with its disk, worlds and 10,000 asteroids, and four experiments: [a star flies by](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=flyby), [nothing comes back](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=capture), [a star feeds the hole](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=disruption) and [everything at once](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=everything).
 
 **Next to a black hole:** [an orbit that turns](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=precession), [the last stable orbit](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=last-orbit), [two clocks](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=clocks), [a star torn apart](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=torn-star) and [a disk that fades](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=disk).
 
@@ -129,6 +129,7 @@ npm run browser
 | `npm run check:collisions` | Checks in Chromium that giant impacts, the destruction of a planet and a hundred impacts within a second never freeze the page, and that their light and dust respect the quality level |
 | `npm run check:field` | Compares the gravity that the graphics card draws with the one of the C core, on both graphics interfaces |
 | `npm run check:saving` | Checks in Chromium that a saved scene opens again and continues with the same bits, and that wrong files explain their problem |
+| `npm run check:memory` | Opens scenes, changes them and measures the memory for an hour, or for `-- --minutes=5`. It is not part of `npm run check` |
 | `npm run screenshot` | Captures the running application, see `tools/screenshot.mjs` |
 
 ## Documentation

@@ -87,7 +87,6 @@ export function SceneView({
           return;
         }
         engine.current = started;
-        window.geodesicReady = true;
         showControls(started);
         setStatus('running');
       } catch (error) {
@@ -99,9 +98,16 @@ export function SceneView({
       abort.abort();
       engine.current?.dispose();
       engine.current = null;
-      window.geodesicReady = false;
     };
   }, [scene, options]);
+
+  // Only when the controls are on the page: a key pressed before them would do nothing.
+  useEffect(() => {
+    window.geodesicReady = status === 'running';
+    return () => {
+      window.geodesicReady = false;
+    };
+  }, [status]);
 
   const toggleOverlay = () => {
     engine.current?.setOverlay(!overlay);
