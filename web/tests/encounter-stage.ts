@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import type { Collision } from '../src/sim/messages';
 import type { KnownBody } from '../src/sim/systems';
 import { ENCOUNTERS, arrange } from '../src/universe/encounters';
+import type { RingSpec } from '../src/universe/ring';
 import type { SavedScene } from '../src/universe/saved-scene';
 import { World } from '../src/universe/world';
 import { FRAME, ManualWorker, defined, loadCoreFile } from './helpers';
@@ -13,6 +14,7 @@ export async function openWorld(
   saved?: SavedScene,
   patient = false,
   bodies?: readonly KnownBody[],
+  ring?: RingSpec,
 ) {
   const worker = new ManualWorker(await loadCoreFile());
   worker.patient = saved !== undefined || patient;
@@ -31,6 +33,7 @@ export async function openWorld(
     mode: 'cinematic',
     asteroids: bodies ? 0 : 60,
     bodies,
+    ring,
     saved,
     onProblem: (message) => {
       throw new Error(message);
