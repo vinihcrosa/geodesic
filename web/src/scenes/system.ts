@@ -15,6 +15,7 @@ import { TextureStore } from '../render/bodies/textures';
 import { createBackdrop } from '../render/lens/backdrop';
 import { LensedDisk } from '../render/lens/disk';
 import { Lens } from '../render/lens/lens';
+import { Sight } from '../render/lens/sight';
 import { createNoise } from '../render/noise-cube';
 import { numberParameter } from '../render/options';
 import { SETTINGS } from '../render/quality';
@@ -102,8 +103,10 @@ const LARGE_DISK = 8;
 interface Mark {
   x: number;
   y: number;
-  /** Radius in pixels. */
+  /** Radius in pixels, without the changes of a black hole that is in front. */
   size: number;
+  /** Radius that a name has to leave free: also the one of the shadow of a black hole. */
+  reach: number;
   /** Distance to the camera in AU. */
   distance: number;
   inFront: boolean;
@@ -194,7 +197,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh, recentPaths.mesh);
   stage.scene.add(holeMarks.mesh, holeDisks.mesh, lensedDisk.group);
   const createStar = (slot: number, body: KnownBody): Star => {
-    const model = new Star(noise, heatOf(body), slot);
+    const model = new Star(noise, new Sight(lens), heatOf(body), slot);
     starModels.set(slot, model);
     stage.scene.add(model.surface, model.corona);
     return model;
@@ -211,7 +214,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       : (look ?? id);
   // Uploads happen in the frame loop, which has not started yet.
   const uploads = setInterval(() => store.upload(), 4);
-  const globes = await Globes.load(bodies.map(lookOf), store, stage, noise, quality.segments);
+  const globes = await Globes.load(bodies.map(lookOf), store, stage, noise, quality.segments, lens);
   clearInterval(uploads);
   /** The asteroids whose shape a spacecraft measured, by the index of the body. */
   const rocks = bodies.map(({ id }) => {
@@ -276,7 +279,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     let shortest = CLICK_DISTANCE;
     marks.forEach((mark, i) => {
       if (!mark.inFront || mark.visibility < 0.3) return;
-      const distance = Math.max(Math.hypot(mark.x - x, mark.y - y) - mark.size, 0);
+      const distance = Math.max(Math.hypot(mark.x - x, mark.y - y) - mark.reach, 0);
       // Of the bodies under the pointer, the closest one to the camera hides the others.
       const hidden =
         distance === shortest && best >= 0 && mark.distance > (marks[best]?.distance ?? 0);
@@ -411,16 +414,25 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     x: 0,
     y: 0,
     size: 0,
+    reach: 0,
     distance: 1,
     inFront: false,
     visibility: 1,
   }));
   const relative = new Float64Array(3 * bodies.length);
+  /** Where each body is seen, after a black hole bent its light. */
+  const apparent = new Float64Array(3 * bodies.length);
   const projected = new Vector3();
   const place = (index: number): [number, number, number] => [
     relative[3 * index] ?? 0,
     relative[3 * index + 1] ?? 0,
     relative[3 * index + 2] ?? 0,
+  ];
+
+  const appearance = (index: number): [number, number, number] => [
+    apparent[3 * index] ?? 0,
+    apparent[3 * index + 1] ?? 0,
+    apparent[3 * index + 2] ?? 0,
   ];
 
   const pointCamera = () => {
@@ -461,17 +473,23 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     marks.forEach((mark, i) => {
       if (bodies[i]?.id === '') {
         mark.inFront = false;
-        mark.size = 0;
+        mark.size = mark.reach = 0;
         return;
       }
       projected.set(...place(i));
+      mark.size = (radii[i] ?? 0) / projected.length() / pixelAngle;
+      mark.reach = mark.size;
+      if (i === guide.hole) mark.reach = lens.paths.edge / pixelAngle;
+      else if (lens.on.value === 1 && lens.moves(projected, 0.05 * pixelAngle)) {
+        lens.see(projected, 0);
+      }
+      projected.toArray(apparent, 3 * i);
       mark.distance = projected.length();
       projected.applyMatrix4(stage.eye.matrixWorldInverse);
       mark.inFront = projected.z < 0;
       projected.applyMatrix4(stage.eye.projectionMatrix);
       mark.x = (projected.x * 0.5 + 0.5) * stage.width;
       mark.y = (0.5 - projected.y * 0.5) * stage.height;
-      mark.size = (radii[i] ?? 0) / mark.distance / pixelAngle;
       const parent = world.parents[i] ?? -1;
       if (parent < 0) {
         mark.visibility = 1;
@@ -583,7 +601,9 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     for (const { slot } of world.stars) {
       const axes = world.rotation.axes.subarray(9 * slot, 9 * slot + 9);
       const size = marks[slot]?.size ?? 0;
-      starModels.get(slot)?.place(place(slot), radii[slot] ?? 0, axes, size, sunAge, glare);
+      starModels
+        .get(slot)
+        ?.place(place(slot), radii[slot] ?? 0, axes, size, sunAge, glare, stage.pixelAngle);
     }
     // The asteroids share one light, the one where the camera is.
     receiveLight(0, 0, 0);
@@ -604,7 +624,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         // The one that bends light already has its shadow in the sky.
         if (seen && i === guide.hole) return;
         const radius = seen ? (radii[i] ?? 0) : SMALLEST_RADIUS * stage.pixelAngle * mark.distance;
-        spheres.add(...place(i), radius, seen ? [0, 0, 0] : (colors[i] ?? [1, 1, 1]), 1);
+        spheres.add(...appearance(i), radius, seen ? [0, 0, 0] : (colors[i] ?? [1, 1, 1]), 1);
         return;
       }
       const smallest = SMALLEST_RADIUS * mark.visibility * stage.pixelAngle * mark.distance;
@@ -615,7 +635,12 @@ async function create(context: SceneContext): Promise<SceneInstance> {
         const [r, g, b] = colors[i] ?? [1, 1, 1];
         const strength = body.kind === 'star' ? STAR_POINT : point;
         const radius = drawn ? smallest : Math.max(smallest, radii[i] ?? 0);
-        spheres.add(...place(i), radius, [r * strength, g * strength, b * strength], drawn ? 1 : 0);
+        spheres.add(
+          ...appearance(i),
+          radius,
+          [r * strength, g * strength, b * strength],
+          drawn ? 1 : 0,
+        );
       }
     });
     spheres.finish();
@@ -629,7 +654,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const [a, b, c] = body.axes;
       const lengths = [a * enlarged, b * enlarged, c * enlarged] as const;
       const center = place(i);
-      globe.place(center, world.rotation.axes, 9 * i, lengths, mark.size);
+      globe.place(center, world.rotation.axes, 9 * i, lengths, mark.size, stage.pixelAngle);
       const starSize = receiveLight(...center);
       globe.damage(world.aftermath.damageOf(world.roster.ids[i] ?? 0));
       globe.illuminate({
@@ -1140,11 +1165,11 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** True if a rectangle of the page touches the disk of a body that is in front of this one. */
   const covered = (i: number, left: number, top: number, right: number, bottom: number) =>
     marks.some((disk, j) => {
-      if (j === i || !disk.inFront || disk.size < LARGE_DISK) return false;
+      if (j === i || !disk.inFront || disk.reach < LARGE_DISK) return false;
       if (disk.distance >= (marks[i]?.distance ?? 0)) return false;
       const x = Math.min(Math.max(disk.x, left), right) - disk.x;
       const y = Math.min(Math.max(disk.y, top), bottom) - disk.y;
-      return Math.hypot(x, y) < disk.size;
+      return Math.hypot(x, y) < disk.reach;
     });
   const drawLabels = () => {
     labels.begin();
@@ -1165,8 +1190,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       const opacity = i === focus ? 1 : mark.visibility * 0.8;
       const text = bodies[i]?.name ?? '';
       // A large body in the center does not need its name on the image.
-      const kind = i !== focus ? 'body' : mark.size > 60 ? 'evident' : 'selected';
-      const { x, y, size } = mark;
+      const kind = i !== focus ? 'body' : mark.reach > 60 ? 'evident' : 'selected';
+      const { x, y, reach: size } = mark;
       const width = 7 * text.length + 8;
       // To the right, or to another side when there is already a name.
       const sides = [

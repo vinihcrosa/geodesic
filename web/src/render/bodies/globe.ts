@@ -5,6 +5,7 @@ import {
   SphereGeometry,
   Vector3,
   Vector4,
+  type BufferGeometry,
   type Data3DTexture,
   type Texture,
 } from 'three/webgpu';
@@ -15,14 +16,10 @@ import {
   float,
   mix,
   modelWorldMatrix,
-  normalWorld,
-  positionGeometry,
-  positionWorld,
   smoothstep,
   step,
   uniform,
   uniformArray,
-  varying,
   vec3,
   vec4,
 } from 'three/tsl';
@@ -37,6 +34,8 @@ import { RingProfile, Rings } from './rings';
 import { createMap, locateOnMap, type MapNode } from './sphere-map';
 import type { TextureStore } from './textures';
 import { Wounds } from './wounds';
+import type { Lens } from '../lens/lens';
+import { Sight, aimedSphere, geometryFor, type Copies, type Layer } from '../lens/sight';
 import type { Damage } from '../../universe/aftermath';
 
 /** Radius on the page, in pixels, from which the complete textures are loaded. */
@@ -54,7 +53,11 @@ const CLOUD_SHADOW = 0.85;
 
 /** Spheres with more triangles for larger bodies on screen, with the poles in z. */
 class Spheres {
-  private readonly levels: readonly { size: number; geometry: SphereGeometry }[];
+  private readonly levels: readonly {
+    readonly size: number;
+    readonly geometry: SphereGeometry;
+    readonly aimed: Copies;
+  }[];
 
   /** `most` is the number of segments around the largest spheres. */
   constructor(most: number) {
@@ -67,17 +70,21 @@ class Spheres {
     ).map(([size, segments]) => ({
       size,
       geometry: new SphereGeometry(1, segments, segments / 2).rotateX(Math.PI / 2),
+      aimed: aimedSphere(Math.min(segments, 192), Math.min(segments, 192) / 2),
     }));
   }
 
-  for(size: number): SphereGeometry {
+  /** `images` is how many a black hole makes of the body. See `Sight.aim`. */
+  for(size: number, images: 0 | 1 | 2 = 0): BufferGeometry {
     const level = this.levels.find((entry) => size <= entry.size) ?? this.levels[0];
     if (!level) throw new Error('No geometry');
-    return level.geometry;
+    return geometryFor(images, level.geometry, level.aimed);
   }
 
   dispose(): void {
-    for (const { geometry } of this.levels) geometry.dispose();
+    for (const { geometry, aimed } of this.levels) {
+      for (const each of [geometry, ...aimed]) each.dispose();
+    }
   }
 }
 
@@ -102,7 +109,7 @@ export interface FarMaps {
 
 /** A planet or moon: its surface, with textures that arrive as the camera approaches. */
 export class Globe {
-  readonly mesh: Mesh<SphereGeometry, MeshBasicNodeMaterial>;
+  readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
   readonly id: string;
   private readonly look: Appearance;
   private readonly material = new MeshBasicNodeMaterial();
@@ -114,6 +121,7 @@ export class Globe {
   private readonly profile: RingProfile | null;
   private readonly rings: Rings | null;
   private readonly wounds = new Wounds();
+  private readonly sight: Sight;
   private readonly noise: Data3DTexture;
   private readonly pole = uniform(new Vector3(0, 0, 1));
   /** Every map, with the texture used from far away and the name of the complete one. */
@@ -136,6 +144,7 @@ export class Globe {
   private detail: 'far' | 'loading' | 'near' = 'far';
   private unused = 0;
   private size = 0;
+  private images: 0 | 1 | 2 = 0;
 
   constructor(
     id: string,
@@ -143,8 +152,10 @@ export class Globe {
     spheres: Spheres,
     store: TextureStore,
     noise: Data3DTexture,
+    lens: Lens,
   ) {
     this.id = id;
+    this.sight = new Sight(lens);
     this.noise = noise;
     this.spheres = spheres;
     this.store = store;
@@ -162,12 +173,23 @@ export class Globe {
     if (far.clouds) this.cover = map('-clouds', far.clouds);
     if (far.lights) this.cities = map('-lights', far.lights);
     this.profile = far.rings ?? null;
-    this.material.colorNode = this.shade();
-    this.mesh = new Mesh(spheres.for(0), this.material);
+    const layer = this.sight.sphere();
+    this.material.vertexNode = layer.vertex;
+    this.material.colorNode = this.shade(layer);
+    this.mesh = new Mesh<BufferGeometry, MeshBasicNodeMaterial>(spheres.for(0), this.material);
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
     const small = spheres.for(0);
-    this.atmosphere = this.air && new Atmosphere(this.air, small, LIGHT, this.starColor);
+    this.atmosphere =
+      this.air &&
+      new Atmosphere(
+        this.air,
+        small,
+        LIGHT,
+        this.starColor,
+        this.sight.sphere(true),
+        this.sight.on,
+      );
     this.clouds =
       this.air &&
       this.cover &&
@@ -180,19 +202,24 @@ export class Globe {
         this.starInside,
         this.starColor,
         this.wounds,
+        this.sight.sphere(true),
       );
     this.rings =
       this.profile &&
-      new Rings(this.profile, {
-        brightness: LIGHT,
-        direction: this.starInside,
-        position: this.star,
-        size: this.starSize,
-        color: this.starColor,
-        pole: this.pole,
-        moons: this.shadowNodes,
-        moonCount: this.shadowCount,
-      });
+      new Rings(
+        this.profile,
+        {
+          brightness: LIGHT,
+          direction: this.starInside,
+          position: this.star,
+          size: this.starSize,
+          color: this.starColor,
+          pole: this.pole,
+          moons: this.shadowNodes,
+          moonCount: this.shadowCount,
+        },
+        this.sight,
+      );
     for (const layer of [this.clouds, this.atmosphere, this.rings]) {
       if (layer) this.mesh.add(layer.mesh);
     }
@@ -200,9 +227,17 @@ export class Globe {
 
   /**
    * Places the body. `axes` has the directions of its prime meridian, east and pole, and `radii`
-   * the visible length along each one.
+   * the visible length along each one. `size` is the visible radius in pixels of the page, and
+   * `pixelAngle` the angle of one of them.
    */
-  place(center: Triple, axes: ArrayLike<number>, first: number, radii: Triple, size: number) {
+  place(
+    center: Triple,
+    axes: ArrayLike<number>,
+    first: number,
+    radii: Triple,
+    size: number,
+    pixelAngle: number,
+  ) {
     const e = (i: number, k: number) => (axes[first + 3 * i + k] ?? 0) * (radii[i] ?? 0);
     this.matrix.set(
       ...([e(0, 0), e(1, 0), e(2, 0), center[0]] as const),
@@ -217,7 +252,8 @@ export class Globe {
     const [x, y, z] = center;
     const { value: pole } = this.pole;
     const height = (pole.x * x + pole.y * y + pole.z * z) / Math.hypot(x, y, z);
-    this.rings?.place(height, size);
+    this.images = this.sight.aim(this.matrix, radii[0], pixelAngle);
+    this.rings?.place(height, size, this.matrix, this.images);
   }
 
   /** Shows what impacts did to the surface. */
@@ -231,7 +267,9 @@ export class Globe {
     this.starColor.value.set(...color);
     this.inverse.copy(this.matrix).invert();
     this.starInside.value.copy(star).applyMatrix4(this.inverse).normalize();
-    const geometry = (this.mesh.geometry = this.spheres.for(this.size));
+    // Behind a black hole, a body looks much larger.
+    const wide = this.size * (1 + this.images);
+    const geometry = (this.mesh.geometry = this.spheres.for(wide, this.images));
     this.atmosphere?.place(this.matrix, star, geometry);
     this.clouds?.place(geometry);
     this.starSize.value = starSize;
@@ -277,10 +315,12 @@ export class Globe {
     }
   }
 
-  private shade() {
+  private shade(layer: Layer) {
     const { look, air, cover, cities, profile, wounds } = this;
     return Fn(() => {
-      const direction = varying(positionGeometry).normalize().toVar();
+      layer.hideWrong();
+      const direction = layer.own.normalize().toVar();
+      const positionWorld = layer.place;
       const point = locateOnMap(direction);
       const albedo = this.color.sample(point.uv).grad(point.dx, point.dy).rgb.toVar();
       /** Light of molten rock, and how the marks of impacts bend the ground. */
@@ -288,7 +328,7 @@ export class Globe {
       const bent = vec3(0).toVar();
       wounds.apply(this.noise, direction, albedo, bent, glow);
       const intact = wounds.intact(direction).toVar();
-      const ground = normalWorld.toVar();
+      const ground = layer.normal.toVar();
       const normal = ground.toVar();
       if (look.relief) {
         const slope = this.slope.sample(point.uv).grad(point.dx, point.dy).xy.mul(2).sub(1);
@@ -315,7 +355,7 @@ export class Globe {
           .normalize(),
       );
       const toStar = this.star.sub(positionWorld).normalize().toVar();
-      const toEye = positionWorld.negate().normalize().toVar();
+      const toEye = layer.toEye.toVar();
       const incidence = dot(normal, toStar).toVar();
       const day = dot(ground, toStar).toVar();
       const facing = dot(ground, toEye).clamp(0.02, 1).toVar();
@@ -427,6 +467,7 @@ export class Globes {
   private readonly store: TextureStore;
   private readonly stage: Stage;
   private readonly noise: Data3DTexture;
+  private readonly lens: Lens;
   /** The look that each place has or is waiting for. */
   private readonly wanted: (string | null)[];
   private readonly spares: Globe[] = [];
@@ -439,8 +480,9 @@ export class Globes {
     stage: Stage,
     noise: Data3DTexture,
     segments: number,
+    lens: Lens,
   ) {
-    const globes = new Globes(looks, store, stage, noise, segments);
+    const globes = new Globes(looks, store, stage, noise, segments, lens);
     await Promise.all(
       looks.map(async (look, i) => {
         if (look) globes.all[i] = await globes.create(look);
@@ -455,7 +497,9 @@ export class Globes {
     stage: Stage,
     noise: Data3DTexture,
     segments: number,
+    lens: Lens,
   ) {
+    this.lens = lens;
     this.store = store;
     this.stage = stage;
     this.noise = noise;
@@ -492,7 +536,7 @@ export class Globes {
 
   private async create(look: string): Promise<Globe> {
     const maps = await loadFar(look, this.store);
-    const globe = new Globe(look, maps, this.spheres, this.store, this.noise);
+    const globe = new Globe(look, maps, this.spheres, this.store, this.noise, this.lens);
     this.stage.scene.add(globe.mesh);
     return globe;
   }

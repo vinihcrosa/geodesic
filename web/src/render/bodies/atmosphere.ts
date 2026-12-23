@@ -7,21 +7,10 @@ import {
   OneFactor,
   OneMinusSrcAlphaFactor,
   Vector3,
-  type SphereGeometry,
+  type BufferGeometry,
 } from 'three/webgpu';
-import {
-  Fn,
-  Loop,
-  dot,
-  exp,
-  float,
-  int,
-  positionGeometry,
-  uniform,
-  varying,
-  vec3,
-  vec4,
-} from 'three/tsl';
+import { Fn, Loop, dot, exp, float, int, uniform, vec3, vec4 } from 'three/tsl';
+import type { Layer } from '../lens/sight';
 import { TOP, type Air } from './air';
 
 /** Points of each line of sight. With 7, a dark line appears at the edge of the Earth. */
@@ -74,7 +63,7 @@ export const starThroughAir = (
 
 /** The air around a body, drawn over it: blue sky, haze and the bright line of the horizon. */
 export class Atmosphere {
-  readonly mesh: Mesh<SphereGeometry, MeshBasicNodeMaterial>;
+  readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
   private readonly material = new MeshBasicNodeMaterial();
   private readonly radius: number;
   private readonly camera = uniform(new Vector3());
@@ -85,14 +74,24 @@ export class Atmosphere {
   private readonly outer = new Matrix4();
 
   /** `light` is the brightness of a white surface under the star, and `color` the one of its light. */
-  constructor(air: Air, geometry: SphereGeometry, light: number, color: Node<'vec3'>) {
+  constructor(
+    air: Air,
+    geometry: BufferGeometry,
+    light: number,
+    color: Node<'vec3'>,
+    layer: Layer,
+    bent: Node<'float'>,
+  ) {
     this.radius = 1 + TOP * air.scale;
     this.material.transparent = true;
     this.material.depthWrite = false;
     this.material.blending = CustomBlending;
     this.material.blendSrc = OneFactor;
     this.material.blendDst = OneMinusSrcAlphaFactor;
-    const result = this.scatter(air, color.mul(light * Math.PI)).toVar();
+    const result = this.scatter(air, color.mul(light * Math.PI), layer, bent)
+      .mul(layer.clear)
+      .toVar();
+    this.material.vertexNode = layer.vertex;
     this.material.colorNode = result.rgb;
     this.material.opacityNode = result.a;
     this.mesh = new Mesh(geometry, this.material);
@@ -102,7 +101,7 @@ export class Atmosphere {
   }
 
   /** `body` places the unit sphere, and `star` is the position of the star from the camera. */
-  place(body: Matrix4, star: Vector3, geometry: SphereGeometry): void {
+  place(body: Matrix4, star: Vector3, geometry: BufferGeometry): void {
     this.mesh.geometry = geometry;
     this.outer.makeScale(this.radius, this.radius, this.radius);
     this.mesh.matrix.copy(this.outer);
@@ -117,11 +116,15 @@ export class Atmosphere {
   }
 
   /** Light added in rgb, and part of the background that disappears in alpha. */
-  private scatter(air: Air, light: Node<'vec3'>) {
+  private scatter(air: Air, light: Node<'vec3'>, layer: Layer, bent: Node<'float'>) {
     return Fn(() => {
+      layer.hideWrong();
       // In units of the body, where the ground is a sphere of radius 1 even for flattened bodies.
-      const start = varying(positionGeometry).normalize().mul(this.radius).toVar();
-      const ray = start.sub(this.camera).normalize().toVar();
+      const start = layer.own.normalize().mul(this.radius).toVar();
+      const ray = bent
+        .greaterThan(0.5)
+        .select(layer.toEyeInside.negate(), start.sub(this.camera).normalize())
+        .toVar();
       const b = dot(start, ray).toVar();
       const inside = b
         .mul(b)

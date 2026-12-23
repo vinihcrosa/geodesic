@@ -1,5 +1,7 @@
 import type { SceneContext, SceneDefinition, SceneInstance } from '../render/scene';
 import { Star } from '../render/bodies/star';
+import { Lens } from '../render/lens/lens';
+import { Sight } from '../render/lens/sight';
 import { createNoise } from '../render/noise-cube';
 import { Stage } from '../render/stage';
 import { numberParameter } from '../render/options';
@@ -13,7 +15,10 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
   const stage = new Stage(renderer, 4);
   const age = numberParameter(options.parameters, 'age', 0, 0, 1e6);
   const noise = await createNoise();
-  const stars = TEMPERATURES.map((temperature, i) => new Star(noise, temperature, i));
+  const lens = new Lens();
+  const stars = TEMPERATURES.map(
+    (temperature, i) => new Star(noise, new Sight(lens), temperature, i),
+  );
   for (const { surface, corona } of stars) stage.scene.add(surface, corona);
   stage.eye.up.set(0, 0, 1);
   stage.eye.lookAt(1, 0, 0);
@@ -33,6 +38,7 @@ async function create({ renderer, options }: SceneContext): Promise<SceneInstanc
     dispose() {
       for (const star of stars) star.dispose();
       noise.dispose();
+      lens.dispose();
       stage.dispose();
     },
   };

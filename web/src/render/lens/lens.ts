@@ -16,6 +16,7 @@ import {
   If,
   Loop,
   abs,
+  acos,
   atan,
   cos,
   cross,
@@ -88,6 +89,19 @@ export interface Ray {
   readonly escapes: Float;
 }
 
+/** How the light of a place arrives. See `Lens.follow`. */
+export interface Light {
+  readonly place: Vec3;
+  readonly toEye: Vec3;
+  readonly path: Pick<Ray, 'eSquared' | 'cosine' | 'start' | 'turn'>;
+  /** Side of the hole where the light passes, and angle around the hole that it crosses. */
+  readonly side: Vec3;
+  readonly phi: Float;
+}
+
+/** The gas around a hole starts at the last stable orbit, in radii of the horizon. */
+const GAS_START = 3;
+
 const createTable = (data: Float32Array<ArrayBuffer>, width: number, height: number) => {
   const table = new DataTexture(data, width, height, RGBAFormat, FloatType);
   table.minFilter = table.magFilter = NearestFilter;
@@ -129,6 +143,9 @@ export class Lens {
   readonly lapse = uniform(1);
   /** Velocity of the camera from the hole, where the speed of light is 1. */
   readonly velocity = uniform(new Vector3());
+  /** Axis of the gas around the hole, and its outer edge, or zero. */
+  readonly gasAxis = uniform(new Vector3(0, 0, 1));
+  readonly gasEdge = uniform(0);
   readonly paths = new LightPaths();
   private readonly spans = uniform(new Vector2(1, 1));
   private readonly rays = createTable(this.paths.rays, RAY_WIDTH, 2);
@@ -436,13 +453,16 @@ export class Lens {
   /**
    * The light that arrives from a point, inside of a shader function. `point` is its place from the
    * camera in AU. `image` is 0 for the main image and 1 for the one of the light that goes around the
-   * other side. `place` is where it is seen, with its place along the light as the distance, and
+   * other side, or a condition for that one. `place` is where it is seen, with its place along the light as the distance, and
    * `toEye` the direction of the light when it leaves the point.
    *
    * Everything is calculated from the camera, because a body can be much smaller than the distance to
    * the hole, and those numbers have only seven digits.
    */
-  follow(point: Vec3, image: 0 | 1): { place: Vec3; toEye: Vec3 } {
+  follow(point: Vec3, image: 0 | 1 | Node<'bool'>): Light {
+    /** One of two values, chosen here when the image is always the same one. */
+    const choose = <T extends Float | Vec3>(main: T, other: T): T =>
+      image === 0 ? main : image === 1 ? other : (select(image, other, main) as unknown as T);
     const ex = this.axis;
     const distance = point.length().toVar();
     const direction = point.div(distance).toVar();
@@ -456,10 +476,10 @@ export class Lens {
     const across = near.mul(sine).toVar();
     const far = vec2(along, across).length().max(1).toVar();
     const angle = atan(across, along).toVar();
-    const phi = image === 0 ? angle : angle.negate().add(TURN).toVar();
+    const phi = choose(angle, angle.negate().add(TURN)).toVar();
     const eta = float(0).toVar();
     const seen = vec3(0).toVar();
-    if (image === 0) {
+    const findMain = () => {
       const straight = atan(sine, cosine).toVar();
       const ring = this.weakRing(along, front);
       const bending = ring.div(straight.add(sqrt(straight.mul(straight).add(ring))).mul(2));
@@ -482,10 +502,14 @@ export class Lens {
       eta.assign(straight.add(more));
       const outwards = ex.mul(sine).add(ey.mul(cosine));
       seen.assign(direction.mul(cos(more)).add(outwards.mul(sin(more))));
-    } else {
+    };
+    const findOther = () => {
       eta.assign(this.seenAt(far, phi));
       seen.assign(ex.mul(cos(eta).negate()).sub(ey.mul(sin(eta))));
-    }
+    };
+    if (image === 0) findMain();
+    else if (image === 1) findOther();
+    else If(image, findOther).Else(findMain);
     const values = this.readRay(eta).toVar();
     const eSquared = this.energy(sin(eta).max(1e-6), cos(eta)).toVar();
     const inverse = far.reciprocal().toVar();
@@ -514,13 +538,122 @@ export class Lens {
       .mul(select(before, 1, -1))
       .toVar();
     const [c, s] = [cos(phi).toVar(), sin(phi).toVar()];
-    const side = image === 0 ? ey : ey.negate();
+    const side = choose(ey, ey.negate()).toVar();
     const upwards = ex.mul(c).add(side.mul(s));
     const onwards = side.mul(c).sub(ex.mul(s));
     return {
       place: this.toCamera(seen).mul(order).mul(this.size).toVar(),
       toEye: upwards.mul(rise).sub(onwards.mul(slant)).toVar(),
+      path,
+      side,
+      phi,
     };
+  }
+
+  /**
+   * How far a direction is from the one where a place is seen, as a part of its angle from the hole.
+   * `point` is relative to the camera, and `second` a condition for the other image.
+   */
+  missOf(point: Vec3, direction: Vec3, second: Node<'bool'>): Float {
+    const near = point.length().div(this.size).toVar();
+    const cosine = dot(point, this.axis).div(point.length()).negate().clamp(-1, 1).toVar();
+    const along = this.radius.sub(near.mul(cosine)).toVar();
+    const across = near.mul(sqrt(cosine.mul(cosine).oneMinus())).toVar();
+    const angle = atan(across, along).toVar();
+    const phi = select(second, angle.negate().add(TURN), angle).toVar();
+    const eta = this.seenAt(vec2(along, across).length().max(1), phi).toVar();
+    const seen = acos(dot(this.toRest(direction), this.axis).negate().clamp(-1, 1));
+    return abs(seen.div(eta).sub(1));
+  }
+
+  /**
+   * Part of the light of something that passes the gas around the hole on its way to the camera. The
+   * gas is drawn before everything that is transparent, which then hides itself behind it.
+   */
+  behindGas({ path, side, phi }: Pick<Light, 'path' | 'side' | 'phi'>): Float {
+    return Fn(() => {
+      const left = float(1).toVar();
+      If(this.gasEdge.greaterThan(0), () => {
+        const node = cross(this.gasAxis, cross(this.axis, side)).toVar();
+        const sine = dot(node, side).toVar();
+        const first = atan(abs(sine), dot(node, this.axis).mul(select(sine.lessThan(0), -1, 1)));
+        for (const angle of [first.toVar(), first.add(Math.PI).toVar()]) {
+          const place = this.inverseRadius(path, angle).max(1e-6).reciprocal().toVar();
+          const thick = smoothstep(GAS_START, GAS_START * 1.12, place)
+            .mul(smoothstep(this.gasEdge, this.gasEdge.mul(0.7), place))
+            .mul(select(angle.lessThan(phi), 1, 0));
+          left.mulAssign(thick.oneMinus());
+        }
+      });
+      return left;
+    })();
+  }
+
+  /** The gas around the hole, up to a distance in horizon radii. Without gas, it is zero. */
+  hideBehind(axis: Triple, edge: number): void {
+    this.gasAxis.value.set(...axis);
+    this.gasEdge.value = edge;
+  }
+
+  /** The place of something from the hole: distance in horizon radii, angle around it, and on screen. */
+  private locate(point: Vector3) {
+    const distance = point.length();
+    const cosine = Math.min(Math.max(-point.dot(this.axis.value) / distance, -1), 1);
+    const near = distance / this.size.value;
+    const along = this.radius.value - near * cosine;
+    const across = near * Math.sqrt(1 - cosine * cosine);
+    const far = Math.max(Math.hypot(along, across), 1);
+    return { near, far, angle: Math.atan2(across, along) };
+  }
+
+  /**
+   * Moves a point relative to the camera to where its light arrives from, as `follow` does. Returns
+   * how much larger things are there, along the circle around the hole and across it.
+   */
+  see(point: Vector3, image: 0 | 1): { around: number; across: number } {
+    const { far, angle, near } = this.locate(point);
+    const phi = image === 0 ? angle : TURN - angle;
+    const eta = this.paths.find(far, phi);
+    const { value: axis } = this.axis;
+    const side = point.clone().addScaledVector(axis, -point.dot(axis));
+    if (side.lengthSq() < 1e-24 * point.lengthSq()) side.set(-axis.y, axis.x, 0).cross(axis);
+    side.setLength(image === 0 ? 1 : -1);
+    const step = Math.max(1e-3 * angle, 1e-5);
+    const next = this.paths.find(far, image === 0 ? phi + step : phi - step);
+    const width = Math.max(near, 1e-9);
+    // Sizes on screen compared with the ones without gravity.
+    const around = (Math.sin(eta) * width) / Math.max(far * Math.sin(angle), 1e-9);
+    const across = (Math.abs(next - eta) * width) / (step * far);
+    point.copy(axis).multiplyScalar(-Math.cos(eta)).addScaledVector(side, Math.sin(eta));
+    this.aberrate(point);
+    point.multiplyScalar(this.paths.order(eta, far, phi) * this.size.value);
+    return { around, across };
+  }
+
+  /** The same as the function for shaders, for a camera that moves. */
+  private aberrate(direction: Vector3): void {
+    const { value: velocity } = this.velocity;
+    const square = velocity.lengthSq();
+    if (square === 0) return;
+    const along = velocity.dot(direction);
+    const slow = Math.sqrt(1 - square);
+    direction
+      .multiplyScalar(slow)
+      .addScaledVector(velocity, along / (slow + 1) + 1)
+      .normalize();
+  }
+
+  /** Thickness of the second image of something with this radius, as an angle. */
+  secondSize(point: Vector3, radius: number): number {
+    const { far, angle } = this.locate(point);
+    const wide = Math.min(radius / this.size.value / far, 1);
+    const at = (phi: number) => this.paths.find(far, Math.min(Math.max(phi, 0.01), TURN - 0.01));
+    return Math.abs(at(TURN - angle - wide) - at(TURN - angle + wide));
+  }
+
+  /** True when something is seen at least at this angle from the place where it is. */
+  moves(point: Vector3, least: number): boolean {
+    return this.velocity.value.length() > least || this.shiftOf(point) > least;
   }
 
   /** Angle between where something is and where it is seen, in radians. `point` is as in `place`. */

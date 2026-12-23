@@ -110,7 +110,7 @@ The camera is in `web/src/universe/navigator.ts`, in double precision and withou
 | `U` | Hide or show the interface, for clean images |
 | `Esc` | Stop the journey |
 
-The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `azimuth` (angle of the camera, in a small world), `elevation`, `speed`, `paused=1`, `mode=real`, `colors=physical` (of the disk of a black hole), `temperature` (of the star, in kelvin), `encounter` (a ready-made scene, such as `giant-impact`), `count` (asteroids of `encounter=rain`, up to 1,500), `field` (views of gravity: `grid`, `sheet`, `lines` and `map`, with commas) and `lesson` (a small world that shows one idea: `one`, `two` or `orbit`, about gravity, from `web/src/universe/lessons.ts`, and `precession`, `last-orbit`, `clocks`, `torn-star` or `disk`, next to a black hole, from `web/src/universe/hole-scenes.ts`).
+The page address accepts `focus` (such as `mars`, `belt` or `asteroid-243`), `distance` (in radii of the body), `phase` (angle between the light and the camera), `azimuth` (angle of the camera, in a small world), `elevation`, `speed`, `paused=1`, `mode=real`, `colors=physical` (of the disk of a black hole), `temperature` (of the star, in kelvin), `encounter` (a ready-made scene, such as `giant-impact`), `count` (asteroids of `encounter=rain`, up to 1,500), `field` (views of gravity: `grid`, `sheet`, `lines` and `map`, with commas) and `lesson` (a small world that shows one idea: `one`, `two` or `orbit`, about gravity, from `web/src/universe/lessons.ts`, and `precession`, `last-orbit`, `clocks`, `torn-star`, `ring` or `disk`, next to a black hole, from `web/src/universe/hole-scenes.ts`).
 
 ## Interface
 

@@ -397,6 +397,13 @@ Approximations: differences of brightness are 5% smaller than the real ones on t
 
 **Color.** Light that falls towards the camera gains energy, and the sky becomes bluer and brighter near the hole, as if all of it had 6,500 K.
 
+**Bodies** (`sight.ts`). Planets, moons and stars are not drawn in the place where they are, but where their light arrives from. The vertices of each layer (ground, clouds, air, rings and corona) ask the lens the opposite question, twice: for the main image, and for the light that goes around the other side of the hole. Both are the same mesh and the same material, drawn two times. Their light, shadows and maps are calculated for the place where the body really is, and for the direction in which the light leaves it.
+
+- **A ring.** When the line behind the hole crosses a body, one point of it is seen as a whole ring. The grid of the body has its center there, with a tiny hole, and the same number of points in each direction from it. The two images then meet in the ring.
+- **Order.** The depth of everything is its place along the light, so a planet can be in front of the shadow and behind the disk in the same image. Layers that are transparent calculate which part of their light the gas hides.
+- **Names and clicks** use the same paths, calculated by the page.
+- **Far from the hole**, when a body would move by less than 0.08 pixels, it is drawn as usual, and so is everything in a scene without a black hole.
+
 **Movement of the camera.** A camera that follows a body has the velocity of that body from the hole. The sky moves towards the direction of the movement and is bluer there. For this, bodies are drawn where they were when their light left, so the one that the camera follows stays in front of it. Turning around a body with the pointer is not a movement in space and changes nothing. With reduced motion, the camera is always at rest.
 
 **From near and far.** The camera can go to 4 `rs` from the center. From closer, the shadow covers the whole page. A camera that follows a body can go to 1.8 `rs`.
@@ -412,6 +419,7 @@ Approximations: differences of brightness are 5% smaller than the real ones on t
 | Place of its second image, whose light goes around the other side | 0.43 at 1.8 `rs`, 0.22 at 3 `rs` and less from farther |
 | Distance to the hole of what a pixel sees | 0.035% |
 | Energy of the light of the gas of a disk, against the formula of Luminet (1979) | 0.002% |
+| Edges of a sphere in the page, behind the hole, next to it and in front of it, in six positions | 0.72 pixels of a page of 1,080 lines |
 | Radius of the shadow in the image, at 23 distances from 60 to 7 `rs` | 0.42% |
 | Change of that error between two images of the approach | 0.06% |
 
@@ -420,6 +428,8 @@ Approximations:
 - The hole does not rotate and has no charge. A rotating one would have an asymmetric shadow.
 - An enlarged black hole bends light as if it had the size that it has on screen. Its mass and the orbits do not change.
 - Bodies are drawn where they are now, and not where they were when their light left, unless the camera follows a moving one.
+- The light of a star reaches planets, and their shadows other planets, along straight lines.
+- The third image of a body, and the next ones, are not drawn. They would be thinner than a pixel, next to the edge of the shadow.
 - Bodies do not become dimmer or redder deep in the gravity of the hole. Closer than 3 `rs` that would be visible.
 
 ## Compatibility
