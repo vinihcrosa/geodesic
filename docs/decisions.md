@@ -500,3 +500,30 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 
 - The course of the scene of the torn star returns to the hole for the moment when the gas comes back.
 - A scene of its own starts with a disk of 200 Earths around the hole of the galaxy, just below the limit of Eddington, which fades in days.
+
+## 36. Results of Phase 6
+
+**Decision:** Phase 7 builds on this version. A black hole can be put in any scene, and what moves around it agrees with general relativity where the model claims it.
+
+| Limit | Required | Measured |
+|---|---|---|
+| Turn of an orbit in each revolution, from 2.1 to 3,000 `rs`, against an independent calculation | 0.1% | 0.008% |
+| Innermost stable orbit | 0.1% of 3 `rs` | 3.0007 `rs` |
+| Marginally bound orbit | 0.1% of 2 `rs` | 2.0000 `rs` |
+| Mercury | 42.98″ in a century | 42.9805″ |
+| Clocks, at rest and in orbits | 0.1% | 2.5e-8 |
+| Distance of a tidal disruption | 0.1% | 3.2e-6 |
+| Mass and momentum in captures, disruptions and disks | 1e-12 | 4.9e-13 |
+| Scenes next to a black hole | 60 FPS | 60.0 on both interfaces |
+| GPU, median, in those scenes | 12 ms | 6.6 ms on WebGPU and 8.3 ms on WebGL 2, in the worst case |
+| Physics | 8 ms | 0.6 ms in the median. Its 95% is up to 11.6 ms while a black hole tears Jupiter and its moons apart |
+
+| Finding | Consequence |
+|---|---|
+| The model has exact paths but a wrong pace, by 5.72% in the last stable orbit | [Decision 31](#31-the-clock-of-the-model-is-accepted-and-its-error-is-exact). The local clocks of bodies do not have this error |
+| An enlarged hole would capture what is far from it | [Decision 32](#32-a-black-hole-captures-with-its-real-size-and-the-image-moves-around-it) |
+| Something lasts seconds, and what follows lasts hours | The scene of the torn star has a course for the clock and the camera |
+| The physics cannot follow a visitor that tears five bodies in two hours at the usual pace | Time becomes slower on the page, which says it. It never stops for more than 0.3 s |
+| The check that compares every bit of the simulation with and without the views of gravity could compare two different moments | A step across an impact ends at a time that depends on how busy the computer is, also without views. The check now repeats both pages until they stop at the same time. The tolerance is still zero |
+
+**For the final image:** `World.disks` has everything that a disk needs, and the holes have their place, velocity, mass and radius in the lists of bodies. The scenes above leave between 5 and 8 ms of the graphics card for the final image on WebGPU, and between 3.5 and 5.5 ms on WebGL 2. The prototype of Phase 0 needs 6.8–7.7 ms and 13.3–13.6 ms for a full screen, sky included, so WebGL 2 needs fewer steps for each ray or fewer pixels.

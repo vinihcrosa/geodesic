@@ -183,7 +183,7 @@ The model belongs to one black hole and to bodies that are light next to it. `ge
 | Warning | When |
 |---|---|
 | Two black holes of similar mass | The lighter one has more than 1% of the mass of the other one, at any distance. Real ones would also lose energy with gravitational waves |
-| Something heavy close to a black hole | More than 1% of its mass, closer than 1,000 `rs`. The momentum is still conserved. The energy and the orbits are only similar to the real ones |
+| Something heavy close to a black hole | More than 1% of its mass, closer than 1,000 `rs`. The momentum is still conserved. The angular momentum changes by up to 3e-6 of it when a star of similar mass falls in. The energy and the orbits are only similar to the real ones |
 | Something massive and too fast | A kinetic energy at a large distance over 10% of `mc²`. The model is exact for the shape of the path at any energy, and its time is not |
 
 In this description, time belongs to a distant observer, so a falling body slows down as it approaches the horizon. The simulation captures it slightly outside the horizon and adds its mass and momentum to the black hole.
@@ -362,7 +362,7 @@ Another version of Geodesic can change an integrator. The initial state is then 
 | Innermost stable orbit | Within 0.1% of `3 rs` | 3.0007 `rs` |
 | Mass and momentum when a black hole captures a body, in 200 captures from any direction | Relative error below 1e-12 | Below 1e-14 |
 | Mass after 1,500 captures in some hours | Relative error below 1e-12 | 2.2e-16 |
-| Where a tide tears a body apart, against `R (M/m)^(1/3)`, in seven pairs from Ceres to the black hole of the galaxy | Within 0.1% | 2.1e-6 |
+| Where a tide tears a body apart, against `R (M/m)^(1/3)`, in seven pairs from Ceres to the black hole of the galaxy | Within 0.1% | 3.2e-6 |
 | Mass and momentum when 40 stars are torn apart | Relative error below 1e-12 | 1.8e-13 |
 | Angular momentum of the same stars | Relative error below 1e-12 | 2.8e-15 |
 | Mass of the hole, the stream and what left, after a close passage with captures | Relative error below 1e-12 | 6.5e-14 |
