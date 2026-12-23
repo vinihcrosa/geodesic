@@ -6,15 +6,15 @@ A gravity simulator for the browser: a living solar system, thousands of asteroi
 
 **[Open the simulator](https://vinihcrosa.github.io/geodesic/)**: nothing to install. It needs a computer with a recent browser.
 
-[![A black hole that bends the light of its disk, with worlds and asteroids around it](IMG_heart)](https://vinihcrosa.github.io/geodesic/?scene=black-hole)
+[![A black hole that bends the light of its disk, with worlds and asteroids around it](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-heart.jpg)](https://vinihcrosa.github.io/geodesic/?scene=black-hole)
 
 **[Fly to the black hole](https://vinihcrosa.github.io/geodesic/?scene=black-hole)** or **[watch one minute of it](https://github.com/vinihcrosa/geodesic/releases/download/v1.0.0/geodesic-1.0.mp4)** (video, 48 MB).
 
 | | |
 |---|---|
-| ![A star behind the black hole, whose light becomes a ring](IMG_ring) | ![Everything at once: impacts, a falling star, and the grid of gravity around the hole](IMG_everything) |
-| ![The impact that made the Moon](IMG_impact) | ![Saturn, with the shadow of its rings](IMG_saturn) |
-| ![The Earth in the grid of gravity](IMG_grid) | ![The Sun as a black hole, with a disk](IMG_sun) |
+| ![A star behind the black hole, whose light becomes a ring](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-ring.jpg) | ![Everything at once: impacts, a falling star, and the grid of gravity around the hole](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-everything.jpg) |
+| ![The impact that made the Moon](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-impact.jpg) | ![Saturn, with the shadow of its rings](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-saturn.jpg) |
+| ![The Earth in the grid of gravity](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-grid.jpg) | ![The Sun as a black hole, with a disk](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-sun.jpg) |
 | ![Vesta among its neighbors in the asteroid belt](https://raw.githubusercontent.com/vinihcrosa/geodesic/e59f118895ed807e347a86af20675e5ac73c55d8/pr-106/medium.jpg) | ![The Earth, with the interface](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/earth.jpg) |
 
 Every image comes from the application.
