@@ -188,7 +188,7 @@ async function checkScene(backend, last) {
       null,
       { timeout: 60_000 },
     );
-    expect('a ready-made scene starts', ready === 7, `${ready} of them`);
+    expect('a ready-made scene starts', ready === 8, `${ready} of them`);
     expect('the scenes about gravity are there too', lessons === 3, `${lessons} of them`);
     expect('no errors in the page', errors.length === 0, errors.join('; '));
     return true;

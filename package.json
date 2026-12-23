@@ -37,6 +37,7 @@
     "check:editing": "node tools/check-editing.mjs",
     "check:collisions": "node tools/check-collisions.mjs",
     "check:heart": "node tools/check-heart.mjs",
+    "check:holes": "node tools/check-holes.mjs",
     "check:tides": "node tools/check-tides.mjs",
     "check:disk": "node tools/check-disk.mjs",
     "check:saving": "node tools/check-saving.mjs",

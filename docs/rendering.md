@@ -310,6 +310,8 @@ Three circles can show the distances that matter, on the plane of the axis of th
 
 In cinematic scale, a black hole with less than 4.3 million solar masses is enlarged: its visible radius grows with the mass to the power of 0.08, from 0.027 AU for 2.5 Suns to 0.085 AU. From there, it has its real size in both scales.
 
+The user can make a hole 2 or 4 times larger than that, as an artistic choice. It multiplies the same law, so it does nothing in real scale.
+
 An enlarged hole also moves what is drawn around it, with the law of the moons: up to three horizon radii, the image is an enlarged copy of the real one, so the circles, the orbits and the bodies agree, and a body disappears exactly when it touches the horizon on screen. Farther away the distances are compressed, and everything is in its real place again after some AU. The order of the distances never changes. `holeFactor` in `web/src/universe/scale.ts` calculates it, and the user who places a body in the image uses its inverse.
 
 What falls inside the last stable orbit has an orange path, which stays for nine seconds after the capture (`recent-paths.ts`). A circle leaves the edge of the shadow at the moment of a capture. With reduced motion, it only fades.
@@ -384,7 +386,7 @@ Approximations: differences of brightness are 5% smaller than the real ones on t
 
 ## Black hole
 
-`web/src/render/lens/` bends the light of the main scene with the exact paths of general relativity around a hole that does not rotate. Lengths are in radii of the horizon (`rs`) as it is on screen. One black hole bends light at a time: the one that looks largest. Another one has to look 25% larger to take its place, so two similar holes do not alternate. The others are dark spheres.
+`web/src/render/lens/` bends the light of the main scene with the exact paths of general relativity around a hole that does not rotate. Lengths are in radii of the horizon (`rs`) as it is on screen. One black hole bends light at a time: the one that looks largest. Another one has to look 25% larger to take its place, so two similar holes do not alternate. The user can also choose one, which then keeps it (`World.bending`). The others are dark spheres, with a flat disk.
 
 **One curve for each pixel.** Light stays in a plane, so its path is one curve: the inverse of the distance to the hole, by the angle around it. Seen from the end at the sky, that curve depends on a single number, so one table has all of them (`pathTable`, 256×256, always the same). A pixel only has to know which curve it is, where on it the camera is (`start`) and where it is closest to the hole (`turn`). For a camera at a fixed distance, both depend only on the angle from the center of the hole. The page calculates them for 2,048 angles when that distance changes, in about 1.5 ms, with more of them next to the edge of the shadow.
 

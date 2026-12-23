@@ -176,6 +176,10 @@ A black hole is a massive body with the material `GEO_BLACK_HOLE`. Its radius al
 - All other attractions are Newtonian and are added to it.
 - The gravity of the views is the one of a body at rest: `GM/r² (1 - rs/r)²`, with the potential `-GM/r`.
 
+### In the place of a star
+
+"Replace with a black hole" changes a star into a black hole with the same mass, place and velocity (`World.collapse`). The orbits stay: the model differs from Newton by 2 parts in 100 million at the distance of the Earth. After a simulated year, no planet is farther than 4 parts in 10 million of its distance from where it would be around the Sun, and Mercury has the largest difference (`web/tests/hole-settings.test.ts`). The horizon has 2.95 km, and what changes is the light. A black hole can have any mass from the one of the lightest star, 0.075 Suns. No star so light becomes one in nature: the page allows it as an experiment.
+
 ### Where it is not exact
 
 The model belongs to one black hole and to bodies that are light next to it. `geo_check_validity` looks at the current state, and the page shows a warning while one of these is true:
@@ -230,10 +234,11 @@ Gas that comes back around a black hole hits itself, becomes hot and turns into 
 - **Its radius** is the one of the circular orbit with the mean angular momentum, in the [model of the black hole](#black-hole), and never less than `3 rs`.
 - **The rotation of the hole** receives the momentum of the gas that falls, with the limit of a capture. It is written when something changes the disk.
 - Up to 8 holes can have a disk. Two disks do not exist around one hole: when two holes become one, the disk of the lighter one falls with it. A scene can start with a disk, `geo_set_disk`.
-- **A disk that is always fed.** With `fed`, as much gas arrives from outside as falls into the hole, so the disk stays the same. That gas is not a part of the simulation: the hole does not become heavier with it, and its rotation does not change. New gas of the simulation is added as always. The main scene uses it, because without new gas a disk like that one would fade in some days.
+- **A disk that is always fed.** With `fed`, as much gas arrives from outside as falls into the hole, so the disk stays the same. That gas is not a part of the simulation: the hole does not become heavier with it, and its rotation does not change. New gas of the simulation is added as always. The main scene and the disks that the user adds use it, because without new gas a disk like that one would fade in some days.
 
 **Its light** is calculated by the page from those numbers, in `web/src/universe/accretion.ts`:
 
+- **The disks of the user** have three levels, which are parts of the limit of Eddington: 2% (faint), 30% (bright) and all of it (brightest). `diskFor` calculates the mass that gives this light with a mean radius of 6 `rs`. The level stays when the mass of the hole changes. The plane is the one of the planets, inclined as much as the camera needs to see the disk from at least 14 degrees above it.
 - **Luminosity:** 5.72% of the energy of the mass that falls, `(1 - sqrt(8/9)) m' c²`, which is what gas loses until the last stable orbit of a hole that does not rotate.
 - **The limit of Eddington,** 32,840 Suns for each solar mass of the hole: more light than that pushes the gas away. Above it, the light grows as `1 + ln(L / limit)`.
 - **Temperature:** the one of a thin disk, highest at 4.08 `rs`, from hundreds of thousands to millions of kelvin.
