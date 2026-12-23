@@ -23,6 +23,9 @@ const DISTANCES = [1.8, 3, 6, 20, 150, 3000];
 /** Angle covered by a pixel of a page of 1,080 lines, with the field of view of the application. */
 const PIXEL = (2 * Math.tan((20 * Math.PI) / 180)) / 1080;
 
+/** Axis of a disk, for the energy of its light. */
+const AXIS = [0.48, 0.64, 0.6] as const;
+
 export interface LightCheck {
   readonly distance: number;
   /** Largest differences with a direct integration of the paths, in pixels of 1,080 lines. */
@@ -31,6 +34,8 @@ export interface LightCheck {
   readonly second: number;
   /** The same for distances to the hole of what a pixel sees, as a part of them. */
   readonly radius: number;
+  /** The same for the energy of the light of gas that turns around the hole. */
+  readonly energy: number;
   readonly paths: number;
   readonly points: number;
 }
@@ -67,7 +72,10 @@ class LightReader {
     };
     const ray = lens.ray(data.xyz);
     const sky = ray.turn.mul(2).sub(ray.start);
-    this.ray = material(vec4(sky, ray.escapes, lens.inverseRadius(ray, data.w), 1));
+    const inverse = lens.inverseRadius(ray, data.w).toVar();
+    const radii = inverse.max(1e-3).reciprocal();
+    const shift = lens.gasShift(ray, vec3(...AXIS), radii, radii);
+    this.ray = material(Fn(() => vec4(sky, ray.escapes, inverse, shift))());
     this.images = [
       material(Fn(() => vec4(lens.follow(data.xyz, 0).place, 1))()),
       material(Fn(() => vec4(lens.follow(data.xyz, 1).place, 1))()),
@@ -112,7 +120,7 @@ async function compare(reader: LightReader, lens: Lens, renderer: WebGPURenderer
     lens.place([distance, 0, 0], 1);
     lens.update(renderer);
     const { edge } = lens.paths;
-    const worst = { sky: 0, main: 0, second: 0, radius: 0 };
+    const worst = { sky: 0, main: 0, second: 0, radius: 0, energy: 0 };
     const directions: number[][] = [];
     // A regular sequence that covers both axes (Roberts, 2018), with more light next to the edge.
     const spread = (i: number, step: number) => (i * step) % 1;
@@ -131,6 +139,14 @@ async function compare(reader: LightReader, lens: Lens, renderer: WebGPURenderer
       const sky = Math.abs((seen[4 * i] ?? 0) - (traced.escapeAngle ?? NaN)) / stretch;
       worst.sky = Math.max(worst.sky, sky / PIXEL);
       const u = traced.crossings[0] ?? 0;
+      if (u > 0.01 && u < 0.33) {
+        // Formula of Luminet (1979), with the impact parameter of the light around the axis. The
+        // hole is ahead, on +x, so gas on the side of +y that turns around +z comes closer.
+        const impact = (distance * Math.sin(eta)) / Math.sqrt(1 - 1 / distance);
+        const turn = Math.sqrt(0.5 * u ** 3) * impact * AXIS[2];
+        const energy = Math.sqrt((1 - 1.5 * u) / (1 - 1 / distance)) / (1 - turn);
+        worst.energy = Math.max(worst.energy, Math.abs((seen[4 * i + 3] ?? 0) / energy - 1));
+      }
       if (u > 0.01) worst.radius = Math.max(worst.radius, Math.abs((seen[4 * i + 2] ?? 0) / u - 1));
     });
 
@@ -190,13 +206,14 @@ async function create({ renderer }: SceneContext): Promise<SceneInstance> {
     .then((checks) => {
       const table = document.createElement('table');
       table.innerHTML =
-        '<tr><th>Camera (radii)</th><th>Sky (px)</th><th>Main image (px)</th><th>Second image (px)</th><th>Distance</th></tr>';
-      for (const { distance, sky, main, second, radius } of checks) {
+        '<tr><th>Camera (radii)</th><th>Sky (px)</th><th>Main image (px)</th><th>Second image (px)</th><th>Distance</th><th>Energy</th></tr>';
+      for (const { distance, sky, main, second, radius, energy } of checks) {
         const row = table.insertRow();
         for (const text of [
           String(distance),
           ...[sky, main, second].map((v) => v.toFixed(3)),
           `${(100 * radius).toFixed(3)}%`,
+          `${(100 * energy).toFixed(3)}%`,
         ]) {
           row.insertCell().textContent = text;
         }

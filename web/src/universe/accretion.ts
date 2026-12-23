@@ -65,6 +65,15 @@ export function temperatureOfDisk(mass: number, luminosity: number): number {
   return MOST_HEAT * (flux / STEFAN) ** 0.25;
 }
 
+/**
+ * Light on screen of a disk, from its part of the limit of Eddington. It always grows with it, but
+ * less than the real one, which changes too much for a screen.
+ */
+export const shownLight = (strength: number): number => {
+  const eased = strength ** 0.7;
+  return (2.2 * eased) / (1 + eased);
+};
+
 /** Describes a disk from what the simulation says. `whole` is the mass of the hole with it. */
 export function describeDisk(
   { id, mass, momentum, radius, rate }: DiskReading,
@@ -104,4 +113,22 @@ export function disksAt({ from, to, fraction }: TimelineView): readonly Disk[] {
     };
     return [describeDisk(now, mass[place] ?? 0)];
   });
+}
+
+/** How the colors of the disks are chosen. See "Disk of a black hole" in docs/rendering.md. */
+export type DiskColors = 'cinematic' | 'physical';
+
+/** Largest speed of the inner edge on screen, in radians for each second. */
+const FASTEST_TURN = 1.15;
+/** Turn of the last stable orbit while light crosses a horizon radius. */
+const EDGE_PACE = Math.sqrt(1 / (2 * DISK_EDGE ** 3));
+
+/**
+ * How much the image of a disk advances, in the time that light needs to cross the radius of the
+ * horizon. `days` is the simulated time. When the real speed would be too fast to be seen, the whole
+ * disk turns slower, and the relation between its radii stays the real one.
+ */
+export function turnDisk(days: number, seconds: number, radius: number): number {
+  const real = (Math.max(days, 0) * LIGHT_SPEED) / radius;
+  return Math.min(real, (FASTEST_TURN / EDGE_PACE) * seconds);
 }

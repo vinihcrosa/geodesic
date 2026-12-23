@@ -31,7 +31,7 @@ import {
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { Triple } from '../../sim/messages';
-import { DISK_EDGE, MOST_HEAT, type Disk } from '../../universe/accretion';
+import { DISK_EDGE, MOST_HEAT, shownLight, type Disk } from '../../universe/accretion';
 import { holeFactor } from '../../universe/scale';
 import { blackbody } from '../blackbody';
 
@@ -47,17 +47,8 @@ const HOTTEST = 8200;
 const CYCLE = 24;
 
 /**
- * Light on screen of a disk, from its part of the limit of Eddington. It always grows with it, but
- * less than the real one, which changes too much for a screen.
- */
-export const shownLight = (strength: number): number => {
-  const eased = strength ** 0.7;
-  return (2.2 * eased) / (1 + eased);
-};
-
-/**
- * The glowing gas around the black holes, with a simple image: a flat ring that shines more and is
- * whiter where the gas is hotter. The final image of black holes will replace it.
+ * The glowing gas around the black holes that do not bend light, because another one looks larger: a
+ * flat ring that shines more and is whiter where the gas is hotter.
  */
 export class HoleDisks {
   readonly mesh: Mesh<InstancedBufferGeometry, MeshBasicNodeMaterial>;

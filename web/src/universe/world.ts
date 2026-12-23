@@ -51,7 +51,7 @@ import {
   type SizeLaw,
 } from './scale';
 import { GravityControls } from './gravity-controls';
-import { disksAt, type Disk } from './accretion';
+import { disksAt, type Disk, type DiskColors } from './accretion';
 import { LocalClocks } from './local-clocks';
 import { Navigator, type Viewpoint } from './navigator';
 
@@ -206,6 +206,7 @@ export class World {
   readonly streams = new Streams();
   /** The gas that turns around black holes. */
   disks: readonly Disk[] = [];
+  diskColors: DiskColors = 'cinematic';
   /** Impacts that `aftermath` does not know yet. */
   private readonly fresh: Impact[] = [];
   /** The heaviest body, in the center of the system. */

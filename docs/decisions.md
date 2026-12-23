@@ -547,3 +547,17 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Cost:** the page calculates 2,048 values when the distance of the camera changes, which takes 1.5 ms of the main thread in those frames.
 
 **In the same change:** the camera can have a velocity, a black hole on screen stops the camera at 4 radii, and the circles around it became an option.
+
+## 38. The edges of the thin images of the disk are calculated, and no shift is reduced
+
+**Decision:** the disk is drawn over the bent sky as two layers, one for the first crossing of its plane and one for the second and third. The brighter side keeps its whole relativistic brightness in cinematic colors too. See [Disk of a black hole](rendering.md#disk-of-a-black-hole).
+
+**Why:**
+
+- The ring next to the shadow is where every error is visible. More samples for each pixel draw dots there, or cost too much. The angles where each image starts and ends are already in the lens, so the covered part of each pixel is known without samples.
+- *Interstellar* removed the difference between both sides because its public could find it confusing. Here it is the most important thing that the image teaches, and the brightness of the darker side is still visible. An option for less difference would only add a wrong image.
+- Layers can be placed among planets and asteroids, and cost nothing when there is no disk.
+
+**Alternatives rejected:** gas with thickness, calculated in steps along each path. It would look softer from the side, but needs tens of readings for each pixel on WebGL 2, and what the simulation knows is a thin disk.
+
+**In the same change:** the scene of the prototype is gone, with its shader. Its old address opens the scene of the disk. Its table of light paths stays, because the new ones start from it.

@@ -179,6 +179,7 @@ export const HOLE_SCENES: readonly Lesson[] = [
     summary: 'Gas shines before it falls, and a hole without new gas goes dark',
     explanation: [
       'A black hole gives no light. The gas around it does: here, as much as 200 Earths turns around a hole of 4.3 million Suns, rubs against itself and gets much hotter than the surface of the Sun.',
+      'The disk is flat. The arch above the shadow is its far side, whose light bends over the hole, and the arc below is its lower face. The gas turns at half the speed of light, so the side that comes towards you is much brighter than the one that goes away.',
       'Friction takes the gas slowly inwards. When it reaches the last stable orbit it falls, and nothing comes to replace it, so the disk becomes thinner and fades in some days.',
       'A star that comes too close would feed it again. The mass of the disk, its brightness and what falls into the hole are in the details of the hole.',
     ],
@@ -187,8 +188,8 @@ export const HOLE_SCENES: readonly Lesson[] = [
     speed: 0.25,
     focus: 0,
     azimuth: -90,
-    elevation: 24,
-    distance: 34 * HORIZON,
+    elevation: 10,
+    distance: 30 * HORIZON,
   },
 ];
 

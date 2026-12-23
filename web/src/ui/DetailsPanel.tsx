@@ -10,7 +10,7 @@ import {
   type BodyMotion,
   type Explorer,
 } from '../universe/explorer';
-import type { Disk } from '../universe/accretion';
+import type { Disk, DiskColors } from '../universe/accretion';
 import { holeOrbitSpeed } from '../universe/body-types';
 import type { ScaleMode } from '../universe/scale';
 import { BODY_NOTES } from './body-notes';
@@ -442,29 +442,76 @@ function HoleData({
         )}
       </dl>
       <HoleMarkSwitch explorer={explorer} />
-      {disk && <DiskData disk={disk} />}
+      {disk && <DiskData explorer={explorer} disk={disk} />}
     </>
   );
 }
 
 /** The gas that turns around a black hole and feeds it. */
-function DiskData({ disk }: { disk: Disk }) {
+function DiskData({ explorer, disk }: { explorer: Explorer; disk: Disk }) {
   const { mass, radius, rate, luminosity, strength } = disk;
   const limit =
     strength > 1.995
       ? `${round(strength, 2)} times`
       : `${round(100 * strength, strength < 0.0995 ? 2 : 3)}% of`;
   return (
-    <dl>
-      <Row label="Disk of gas" value={formatMass(mass, 3).kilograms} extra={formatSuns(mass)} />
-      <Row label="Disk radius" value={formatDistance(radius)} extra="where most of the gas is" />
-      <Row label="Feeds the hole" value={formatMass(rate / 24, 3).kilograms} extra="each hour" />
-      <Row
-        label="Brightness"
-        value={formatSuns(luminosity)}
-        extra={`${limit} the limit where light pushes the gas away`}
-      />
-    </dl>
+    <>
+      <dl>
+        <Row label="Disk of gas" value={formatMass(mass, 3).kilograms} extra={formatSuns(mass)} />
+        <Row label="Disk radius" value={formatDistance(radius)} extra="where most of the gas is" />
+        <Row label="Feeds the hole" value={formatMass(rate / 24, 3).kilograms} extra="each hour" />
+        <Row
+          label="Brightness"
+          value={formatSuns(luminosity)}
+          extra={`${limit} the limit where light pushes the gas away`}
+        />
+        <Row
+          label="Hottest gas"
+          value={`${round(disk.temperature, 2)} K`}
+          extra="before gravity and motion change its color"
+        />
+      </dl>
+      <DiskColorSwitch explorer={explorer} />
+    </>
+  );
+}
+
+const DISK_COLORS: Record<DiskColors, { title: string; explanation: string }> = {
+  cinematic: {
+    title: 'Cinematic colors',
+    explanation:
+      'Artistic: the gas is colder than in reality, so that its differences are visible, and its threads are invented. Real: the shape, the turn, and that the side that comes towards you is brighter and bluer.',
+  },
+  physical: {
+    title: 'Physical colors',
+    explanation:
+      'The color of the real temperature. Most of this light is ultraviolet or X-rays, so what the eye sees is blue and almost the same everywhere. The threads are still invented.',
+  },
+};
+
+/** Changes how the colors of the gas are chosen, and says what is not real. */
+function DiskColorSwitch({ explorer }: { explorer: Explorer }) {
+  const [colors, setColors] = useState(explorer.diskColors);
+  return (
+    <section className="disk-colors">
+      <div role="radiogroup" aria-label="Colors of the disk">
+        {(Object.keys(DISK_COLORS) as DiskColors[]).map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="radio"
+            aria-checked={name === colors}
+            onClick={() => {
+              explorer.colorDisks(name);
+              setColors(name);
+            }}
+          >
+            {DISK_COLORS[name].title}
+          </button>
+        ))}
+      </div>
+      <p aria-live="polite">{DISK_COLORS[colors].explanation}</p>
+    </section>
   );
 }
 

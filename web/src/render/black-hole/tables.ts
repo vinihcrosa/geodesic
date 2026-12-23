@@ -1,10 +1,10 @@
 /**
  * Precomputed tables for the deflection of light around a black hole.
  *
- * Adapted to TypeScript from black_hole/preprocess/functions.cc and black_hole/functions.glsl of
+ * Adapted to TypeScript from black_hole/preprocess/functions.cc of
  * https://github.com/ebruneton/black_hole_shader. Changes: Runge-Kutta integration with larger
- * steps, exact position of the closest approach, a larger table of inverse radii, and times stored in
- * a form that can be interpolated.
+ * steps, exact position of the closest approach, and times stored in a form that can be
+ * interpolated.
  *
  * Copyright (c) 2020 Eric Bruneton
  * All rights reserved.
@@ -37,15 +37,11 @@ import { CRITICAL_E_SQUARED, stepPath } from './geodesic';
 
 export const DEFLECTION_WIDTH = 512;
 export const DEFLECTION_HEIGHT = 512;
-export const INVERSE_RADIUS_WIDTH = 256;
-export const INVERSE_RADIUS_HEIGHT = 128;
 
 /** Two values for each texel. */
 export interface LightTables {
   /** Deflection angle and time (see `PathState`), by e² and u. */
   readonly deflection: Float32Array<ArrayBuffer>;
-  /** Inverse radius and time (see `PathState`), by e² and angle. */
-  readonly inverseRadius: Float32Array<ArrayBuffer>;
 }
 
 /** Largest angle step. Straighter and faster paths use smaller ones. */
@@ -110,27 +106,6 @@ function computeDeflection(): Float32Array<ArrayBuffer> {
   return table;
 }
 
-function computeInverseRadius(): Float32Array<ArrayBuffer> {
-  const width = INVERSE_RADIUS_WIDTH;
-  const height = INVERSE_RADIUS_HEIGHT;
-  const table = new Float32Array(width * height * 2);
-  for (let i = 0; i < width; i += 1) {
-    const eSquared = (1 / Math.min(Math.max(i / (width - 1), 0.001), 0.9999) - 1) / 6;
-    const e = Math.sqrt(eSquared);
-    const lastAngle = (1 + eSquared) / (1 / 3 + 2 * eSquared * e);
-    const substeps = Math.max(8, Math.ceil(lastAngle / (height - 1) / (STEP * 2)));
-    const h = lastAngle / (height - 1) / substeps;
-    const state = { u: 0, slope: e, time: 0 };
-    for (let k = 0; k < height; k += 1) {
-      const texel = (k * width + i) * 2;
-      table[texel] = state.u;
-      table[texel + 1] = state.time;
-      for (let step = 0; step < substeps && state.u < 1; step += 1) stepPath(state, e, h);
-    }
-  }
-  return table;
-}
-
 export function computeLightTables(): LightTables {
-  return { deflection: computeDeflection(), inverseRadius: computeInverseRadius() };
+  return { deflection: computeDeflection() };
 }

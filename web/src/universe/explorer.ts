@@ -3,7 +3,7 @@ import { GRAVITY } from '../sim/core';
 import { ORBIT_VALUES, WARNINGS, type Warning } from '../sim/messages';
 import { describeGroup } from '../sim/orbit-path';
 import type { KnownBody } from '../sim/systems';
-import type { Disk } from './accretion';
+import type { Disk, DiskColors } from './accretion';
 import { meanSpacing, planTour } from './belt-tour';
 import type { Captured } from './captures';
 import type { Lesson } from './lessons';
@@ -160,6 +160,14 @@ export class Explorer {
   /** What a black hole captured, or null when it was nothing. */
   captured(index: number): Captured | null {
     return this.world.captures.of(this.world.roster.ids[index] ?? 0);
+  }
+
+  get diskColors(): DiskColors {
+    return this.world.diskColors;
+  }
+
+  colorDisks(colors: DiskColors): void {
+    this.world.diskColors = colors;
   }
 
   /** The disk of a black hole, or null without one. */

@@ -38,7 +38,6 @@ describe('light tables', () => {
 
   test('have no invalid values', () => {
     expect(tables.deflection.every(Number.isFinite)).toBe(true);
-    expect(tables.inverseRadius.every(Number.isFinite)).toBe(true);
   });
 
   test('deflection at the closest approach matches direct integration', () => {

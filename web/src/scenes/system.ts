@@ -13,6 +13,7 @@ import { Globes } from '../render/bodies/globe';
 import { Star, SUN_TEMPERATURE, starlight } from '../render/bodies/star';
 import { TextureStore } from '../render/bodies/textures';
 import { createBackdrop } from '../render/lens/backdrop';
+import { LensedDisk } from '../render/lens/disk';
 import { Lens } from '../render/lens/lens';
 import { createNoise } from '../render/noise-cube';
 import { numberParameter } from '../render/options';
@@ -39,6 +40,7 @@ import { RIPPLE_LENGTH } from '../universe/captures';
 import { Course } from '../universe/course';
 import { ENCOUNTERS, arrange, type Encounter } from '../universe/encounters';
 import { GravityControls } from '../universe/gravity-controls';
+import { turnDisk } from '../universe/accretion';
 import { BELT, Explorer, SYSTEM } from '../universe/explorer';
 import { CameraInput } from '../universe/input';
 import { SMALL_WORLDS } from '../universe/hole-scenes';
@@ -173,6 +175,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen);
   const holeMarks = new HoleMarks(screen);
   const holeDisks = new HoleDisks();
+  const lensedDisk = new LensedDisk(lens, stage, noise);
+  if (parameters.get('colors') === 'physical') world.diskColors = 'physical';
   const recentPaths = new RecentPaths(screen);
   const sunTemperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
   /** The Sun keeps the one that was measured until it receives a large mass. */
@@ -188,7 +192,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   /** See Star.place. Negative before the first frame. */
   let glare = -1;
   stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh, recentPaths.mesh);
-  stage.scene.add(holeMarks.mesh, holeDisks.mesh);
+  stage.scene.add(holeMarks.mesh, holeDisks.mesh, lensedDisk.group);
   const createStar = (slot: number, body: KnownBody): Star => {
     const model = new Star(noise, heatOf(body), slot);
     starModels.set(slot, model);
@@ -597,6 +601,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (body.kind === 'black-hole') {
         // A dark sphere, or a point when it would be too small.
         const seen = mark.size > SMALLEST_RADIUS;
+        // The one that bends light already has its shadow in the sky.
+        if (seen && i === guide.hole) return;
         const radius = seen ? (radii[i] ?? 0) : SMALLEST_RADIUS * stage.pixelAngle * mark.distance;
         spheres.add(...place(i), radius, seen ? [0, 0, 0] : (colors[i] ?? [1, 1, 1]), 1);
         return;
@@ -882,12 +888,28 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     holeMarks.finish();
   };
 
+  /** Moment of the last image, age of the animation of the disk, and how physical its colors are. */
+  let diskMoment = world.simulation.timeline.time;
+  let diskAge = 0;
+  let physical = world.diskColors === 'physical' ? 1 : 0;
   /** The gas that turns around black holes. */
-  const drawDisks = () => {
+  const drawDisks = (seconds: number) => {
     holeDisks.begin();
+    const { time } = world.simulation.timeline;
+    const passed = time - diskMoment;
+    diskMoment = time;
+    const goal = world.diskColors === 'physical' ? 1 : 0;
+    physical += (goal - physical) * (1 - Math.exp(-5 * seconds));
+    lensedDisk.place(null, 1, 0, { physical });
     for (const disk of world.disks) {
       const i = world.roster.find(disk.hole);
       if (i < 0) continue;
+      if (i === guide.hole) {
+        const radius = bodies[i]?.radius ?? 1;
+        if (!motion.matches && passed > 0) diskAge += turnDisk(passed, seconds, radius);
+        lensedDisk.place(disk, radius, diskAge, { physical });
+        continue;
+      }
       const [real, seen] = [bodies[i]?.radius ?? 0, radii[i] ?? 0];
       holeDisks.add(disk, place(i), real, seen, motion.matches ? 0 : world.streams.now);
     }
@@ -1285,6 +1307,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     launchLines.dispose();
     holeMarks.dispose();
     holeDisks.dispose();
+    lensedDisk.dispose();
     recentPaths.dispose();
     globes.dispose();
     for (const rock of rocks) rock?.dispose();
@@ -1363,7 +1386,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       store.upload();
       drawBodies(frame.delta);
       drawHoles();
-      drawDisks();
+      drawDisks(frame.delta);
       drawRocks();
       drawBelt(frame.delta);
       drawGas();

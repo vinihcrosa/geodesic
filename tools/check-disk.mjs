@@ -1,9 +1,11 @@
 // Checks in Chromium, on both graphics interfaces, the disks of gas around black holes:
 //
 //   - a scene starts with a disk, which fades on screen and in the details of the hole;
+//   - the side that comes towards the camera is the bright one, also when the disk turns the other way;
 //   - the gas of a torn star comes back, and the dark hole starts to shine.
 //
 //   npm run check:disk
+import { readFile } from 'node:fs/promises';
 import { describeGpu, openPage, serveBuild } from './browser.mjs';
 
 const FREEZE = 100;
@@ -37,6 +39,45 @@ async function brightness(page) {
     // The opacity is always 255.
     return (bytes.reduce((sum, v) => sum + v, 0) / (bytes.length / 4) - 255) / 3;
   }, image);
+}
+
+/** Mean light of the disk to the left and to the right of the shadow. */
+async function sides(page) {
+  const image = (await page.screenshot()).toString('base64');
+  return page.evaluate(async (data) => {
+    const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
+    const bitmap = await createImageBitmap(blob);
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', {
+      willReadFrequently: true,
+    });
+    context.drawImage(bitmap, 0, 0);
+    const light = (x) => {
+      const { data: bytes } = context.getImageData(x, 430, 70, 60);
+      return (bytes.reduce((sum, v) => sum + v, 0) / (bytes.length / 4) - 255) / 3;
+    };
+    return { left: light(560), right: light(810) };
+  }, image);
+}
+
+/** Opens the same scene with a disk that turns the other way, from a file. */
+async function turnAround(page) {
+  await page.keyboard.press('Control+s');
+  const library = page.locator('.library');
+  await library.getByRole('textbox').fill('Disk');
+  await page.keyboard.press('Enter');
+  const waiting = page.waitForEvent('download');
+  await library.getByRole('button', { name: 'Save Disk as a file' }).click();
+  const scene = JSON.parse(await readFile(await (await waiting).path(), 'utf8'));
+  const { disks } = scene.snapshot;
+  for (const disk of disks) disk.momentum = disk.momentum.map((v) => -v);
+  await library.locator('input[type=file]').setInputFiles({
+    name: 'reversed.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(scene)),
+  });
+  await library.waitFor({ state: 'detached' });
+  await page.waitForTimeout(2500);
+  return disks.length;
 }
 
 const measure = (page, seconds) =>
@@ -90,6 +131,28 @@ async function check(backend) {
     expect(`${backend}: the details follow it`, (await details.innerText()) !== text);
   } finally {
     await fading.browser.close();
+  }
+
+  const turning = await open(backend, 'lesson=disk&elevation=6&paused=1');
+  try {
+    const { page } = turning;
+    const before = await sides(page);
+    const disks = await turnAround(page);
+    const after = await sides(page);
+    const words = ({ left, right }) => `left ${left.toFixed(0)}, right ${right.toFixed(0)}`;
+    expect(
+      `${backend}: the side that comes closer is brighter`,
+      before.left > 1.25 * before.right,
+      words(before),
+    );
+    expect(
+      `${backend}: with the opposite turn, it is the other one`,
+      // The disk is tilted, so each side is compared with itself.
+      disks === 1 && before.left > 1.25 * after.left && after.right > 1.25 * before.right,
+      words(after),
+    );
+  } finally {
+    await turning.browser.close();
   }
 
   // Forty seconds in each one, and the camera where the course of the scene ends.
