@@ -432,7 +432,7 @@ Approximations: differences of brightness are 5% smaller than the real ones on t
 | Quantity | Largest error, equal on WebGPU and WebGL 2 |
 |---|---|
 | Direction of the sky, from 1.8 to 3,000 `rs`, in pixels of a page of 1,080 lines | 0.10 |
-| Place of the main image of a body | 0.16 |
+| Place of the main image of a body, from 1.8 to 3,000 `rs` | 0.83 |
 | The same next to the camera, closer than a tenth of its distance to the hole | 3.9 from 6 `rs`, and 1.1 from farther |
 | Size of something small in both images | 8.3% |
 | Place of an asteroid, compared with a sphere at the same place | 0.16 |

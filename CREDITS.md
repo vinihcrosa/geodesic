@@ -63,18 +63,14 @@ Data and formulas, without copied code or files:
 | Runge-Kutta method of order 8 for small bodies near a black hole, in `core/src/near.c` | Dormand and Prince, coefficients of Hairer, Nørsett and Wanner, *Solving Ordinary Differential Equations I*, second edition (1993). The numbers come from the table of [SciPy](https://github.com/scipy/scipy/blob/v1.14.1/scipy/integrate/_ivp/dop853_coefficients.py) (BSD-3-Clause). The rest of the file is our own |
 | Color of black bodies, in `web/src/render/blackbody.ts` | Fit of the CIE 1931 functions by Wyman, Sloan and Shirley (2013) |
 | Amount of air along a path, in `web/src/render/bodies/atmosphere.ts` | Approximation of the Chapman function by Christian Schüler, GPU Pro 3 (2012). Written from the formula |
+| Temperature of a thin disk around a black hole, in `web/src/universe/accretion.ts` | Shakura and Sunyaev, [Astronomy and Astrophysics 24, 337 (1973)](https://ui.adsabs.harvard.edu/abs/1973A%26A....24..337S/abstract). Formula |
+| Shift of the light of that disk, in the check of `web/src/scenes/light.ts` | Luminet, [Astronomy and Astrophysics 75, 228 (1979)](https://ui.adsabs.harvard.edu/abs/1979A%26A....75..228L/abstract). Formula |
 | Size of the rings of Jupiter, Uranus and Neptune (their brightness is adjusted by hand), in `web/src/render/bodies/rings.ts` | [Planetary ring fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html), NASA Space Science Data Coordinated Archive |
 | Mean densities of asteroids, in `tools/data/asteroids.py` | Krasinsky, Pitjeva, Vasilyev and Yagudina, [Icarus 158, 98 (2002)](https://ui.adsabs.harvard.edu/abs/2002Icar..158...98K/abstract), as quoted in [Standard asteroid physical characteristics](https://en.wikipedia.org/wiki/Standard_asteroid_physical_characteristics) |
 | Simulation of color vision deficiencies, in `web/tests/gravity-ramp.test.ts` | Machado, Oliveira and Fernandes, [IEEE Transactions on Visualization and Computer Graphics 15, 1291 (2009)](https://doi.org/10.1109/TVCG.2009.113). Published matrices |
 | Random numbers | PCG (O'Neill) and mulberry32 (Ettinger) algorithms |
 
 Libraries installed by npm, such as Three.js and React, keep their licenses in their packages.
-
-## Planned sources
-
-| Source | Planned use | License or terms |
-|---|---|---|
-| [USGS small bodies](https://fdp.astrogeology.usgs.gov/fdp/smallbodies/) | Shapes of real asteroids | Confirmed per model before inclusion |
 
 ## Reference only
 
