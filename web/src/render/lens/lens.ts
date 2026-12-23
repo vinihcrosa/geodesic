@@ -303,6 +303,19 @@ export class Lens {
     return mix(mix(texel.x, texel.y, fx), mix(texel.z, texel.w, fx), y.sub(j)).mul(e);
   }
 
+  /**
+   * Energy of the light of gas that turns in a circle around `normal`, when it arrives at a camera
+   * at rest, compared with the one that left the gas. The light keeps the angular momentum of its
+   * path. `radii` is the real distance to the hole, and `shown` the one on screen.
+   */
+  gasShift(ray: Pick<Ray, 'ez' | 'eSquared'>, normal: Vec3, radii: Float, shown: Float): Float {
+    const speed = sqrt(radii.mul(2).reciprocal());
+    const towards = dot(ray.ez, normal).negate().div(sqrt(ray.eSquared).mul(shown));
+    return sqrt(float(1).sub(float(1.5).div(radii)))
+      .div(float(1).sub(speed.mul(towards)))
+      .div(this.lapse);
+  }
+
   // ----------------------------------------------------------------- places
 
   /**

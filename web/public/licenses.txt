@@ -4,7 +4,7 @@ Full list with changes: https://github.com/vinihcrosa/geodesic/blob/main/CREDITS
 --------------------------------------------------------------------------------
 Black hole shader, by Eric Bruneton
 https://github.com/ebruneton/black_hole_shader
-Adapted to TypeScript and TSL.
+Adapted to TypeScript.
 
 Copyright (c) 2020 Eric Bruneton
 All rights reserved.

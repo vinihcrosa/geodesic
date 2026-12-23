@@ -5,12 +5,14 @@ import {
   describeDisk,
   heatAt,
   lightOf,
+  shownLight,
   temperatureOfDisk,
+  turnDisk,
 } from '../src/universe/accretion';
 import { FIRST_DISK, HOLE_SCENES } from '../src/universe/hole-scenes';
 import { readScene, writeScene } from '../src/universe/saved-scene';
 import { ROOM } from '../src/universe/world';
-import { axesOf, shownLight } from '../src/render/technical/hole-disks';
+import { axesOf } from '../src/render/technical/hole-disks';
 import { openWorld } from './encounter-stage';
 import { defined } from './helpers';
 
@@ -166,4 +168,22 @@ describe('the disk of a black hole', () => {
     expect(change((s) => (defined(s.disks?.[0]).mass = 1e9))).toThrow('disks[0].mass');
     expect(change((s) => (defined(s.disks?.[0]).id = 999))).toThrow('disks[0].id');
   }, 60_000);
+});
+
+describe('the turn of the image', () => {
+  const radius = horizonRadius(4.3e6);
+
+  it('is the real one at a slow pace', () => {
+    // General relativity gives 32.6 minutes for a turn of the last stable orbit.
+    const turn = 2 * Math.PI * Math.sqrt(2 * 27);
+    const minute = 1 / 1440;
+    expect(turnDisk(minute / 60, 1 / 60, radius)).toBeCloseTo(turn / 32.6 / 60, 4);
+  });
+
+  it('has a limit, and never goes back', () => {
+    const second = Array.from({ length: 60 }, () => turnDisk(0.25 / 60, 1 / 60, radius));
+    const angle = second.reduce((sum, v) => sum + v, 0) * Math.sqrt(1 / 54);
+    expect(angle).toBeCloseTo(1.15, 6);
+    expect(turnDisk(-1, 1 / 60, radius)).toBe(0);
+  });
 });

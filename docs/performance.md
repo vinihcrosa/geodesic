@@ -399,7 +399,20 @@ The lens of the main scene alone, with the camera at 20 horizon radii in front o
 | WebGPU | 60.0 | 4.3, 4.9, 5.2 | 1.9, 3.1 |
 | WebGL 2 | 60.0 | 7.2, 9.8, 10.8 | 1.8, 3.1 |
 
+### Bright disk
+
+The scene of the disk (`--params="lesson=disk"`), with all its images:
+
+| Interface | FPS | GPU, median, p95, p99 (ms) | Main thread, median, p95 (ms) |
+|---|---|---|---|
+| WebGPU | 60.0 | 6.5, 7.4, 8.3 | 2.1, 2.6 |
+| WebGL 2 | 60.0 | 6.7, 7.1, 7.6 | 2.2, 2.7 |
+| WebGPU, from 9 `rs`, where the disk fills the page | 60.0 | 6.9, 9.0, 9.8 | 2.0, 2.5 |
+| WebGL 2, from 9 `rs` | 60.0 | 6.8, 8.7, 9.3 | 2.0, 2.6 |
+
 ### Black hole prototype
+
+This version was replaced in Phase 7, and its scene no longer exists.
 
 Full resolution, 100% on each axis. The camera makes a full turn between 30 and 9 `rs`.
 

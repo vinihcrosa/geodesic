@@ -32,12 +32,6 @@ export const scenes: readonly SceneEntry[] = [
     load: async () => (await import('./technical')).stressScene,
   },
   {
-    id: 'black-hole',
-    title: 'Black hole',
-    summary: 'Curved light, the shadow, the photon ring and an accretion disk',
-    load: async () => (await import('./black-hole')).blackHoleScene,
-  },
-  {
     id: 'stars',
     title: 'Stars',
     summary: 'Six stars from 3,000 to 28,000 K, to compare their colors',

@@ -2,6 +2,7 @@
 //
 //   - the directions in the sky, the distances to the hole and the places where bodies are seen are
 //     the ones of a direct integration of the light paths, which shares nothing with the shaders;
+//   - the energy of the light of a disk is the one of the formula of Luminet (1979);
 //   - the shadow of the final image has the size of the formula of Synge, from 60 to 2 radii of the
 //     horizon, and it grows without jumps while the camera approaches.
 //
@@ -69,13 +70,13 @@ async function check(backend) {
     );
     const checks = JSON.parse(await handle.jsonValue());
     expect(`${backend}: the comparison ran`, checks.length === 6, `${checks.length} distances`);
-    for (const { distance, sky, main, second, radius, paths, points } of checks) {
+    for (const { distance, sky, main, second, radius, energy, paths, points } of checks) {
       const worst = Math.max(sky, main, second);
       const numbers = [sky, main, second].map((v) => v.toFixed(2)).join(' / ');
       expect(
         `${backend}: light paths from ${distance} radii`,
-        worst < PIXELS && radius < DISTANCE,
-        `${paths} paths and ${points} places; sky, main and second image: ${numbers} px; distances: ${(100 * radius).toFixed(3)}%`,
+        worst < PIXELS && radius < DISTANCE && energy < DISTANCE,
+        `${paths} paths and ${points} places; sky, main and second image: ${numbers} px; distances: ${(100 * radius).toFixed(3)}%, energy: ${(100 * energy).toFixed(3)}%`,
       );
     }
 

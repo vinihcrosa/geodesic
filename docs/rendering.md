@@ -327,13 +327,37 @@ The physics gives 3,000 points. `web/src/render/stream/` draws them as one conti
 
 ## Disk of a black hole
 
-`web/src/render/technical/hole-disks.ts` draws a flat ring that adds its light, from the last stable orbit outwards, on the plane in which the gas turns. It is a simple image, which Phase 7 replaces with bent light. Everything it uses is in `Disk`, in `web/src/universe/accretion.ts`: the mass, the radii, the axis, what falls each day, the luminosity, that luminosity as a part of the limit of Eddington, and the temperature. `World.disks` has them for the moment on screen.
+`web/src/render/lens/disk.ts` draws the gas around the hole that bends light, with every image that light makes of it. Everything it uses is in `Disk`, in `web/src/universe/accretion.ts`: the mass, the radii, the axis, what falls each day, the luminosity, that luminosity as a part of the limit of Eddington, and the temperature. `World.disks` has them for the moment on screen. The disk of any other hole is a flat ring (`web/src/render/technical/hole-disks.ts`).
 
-- **Where it shines.** The heat of each radius is the one of a thin disk. Its light would fall with the fourth power of the heat, and here it falls with 3.6.
-- **How much.** With `s`, the part of the limit of Eddington, the light on screen is `2.2 s^0.7 / (1 + s^0.7)`. It always grows when the real one does, but the real one changes by a million times.
-- **The color is an illustration.** At its real temperature, the whole disk would be the same blue. The hottest place has 8,200 K on screen, and the others are colder in the right proportion.
-- **The arms** only show that the gas turns, faster on the inside. A real turn takes seconds or minutes, much less than a second at the pace of the scenes. They stop in a pause and with reduced motion.
+**Its images.** The disk is a plane without thickness. The light of a pixel crosses that plane every half turn around the hole, and [the curve of that pixel](#black-hole) says at which distance.
+
+| Crossing | What it shows |
+|---|---|
+| First | The disk in front of the hole, and its far side, as an arch above the shadow |
+| Second | The other face of the disk, as a ring against the edge of the shadow |
+| Third | A ring thinner than a pixel in most views |
+
+The second and third images can be thinner than a pixel. Their edges are not found by samples: the opposite question of the lens gives the angle where each one starts and ends, so the part of the pixel that they cover is exact. The fourth crossing would be 23 times thinner than the third, and is not drawn.
+
+**What is physical, in both kinds of colors:**
+
+- **Where it starts.** At the last stable orbit, 3 `rs`. Gas that is closer falls too fast to shine.
+- **How hot each radius is.** The one of a thin disk (Shakura and Sunyaev, 1973).
+- **Brightness and color of each side.** Gas next to the hole turns at 0.4–0.5 of the speed of light. The light of the side that comes closer has more energy, and all of it loses some while it climbs away from the hole. The brightness changes with the fourth power of that energy. It has the formula of Luminet (1979), and the application agrees with it within 0.002%.
+- **The direction of the turn**, from the momentum of the gas in the simulation.
+
+**What is chosen for the image:**
+
+| | Cinematic colors (default) | Physical colors (`colors=physical`) |
+|---|---|---|
+| Temperature | The hottest gas has 6,400 K at the limit of Eddington, and the rest is colder in the right proportion | The one of the simulation, in general much hotter, which is blue everywhere |
+| Fall of the brightness to the outside | With the power 2.6 of the heat, instead of 4, so the outer gas is visible | The part of the light that eyes see |
+
+- **How much light.** With `s`, the part of the limit of Eddington, it is `2.2 s^0.7 / (1 + s^0.7)` in both. It always grows when the real one does, but the real one changes by a million times.
+- **Texture of the gas.** It is invented. It turns with the speed of the orbit at each radius, so it would be wound up for ever. Two patterns with a limited life take turns, each time with another part of a volume of noise, so there is no repetition and no seam around the disk. Details that are smaller than a pixel disappear before they can flicker.
+- **Speed.** A disk around a large hole turns at its real speed, 33 minutes for a turn at 3 `rs` with 4.3 million Suns. When that would be faster than 1.15 radians for each second on screen, the whole disk becomes slower, with the right relation between its radii.
 - **The outer edge** is soft, at 2.2 times the mean radius of the gas and at most 80 horizon radii. Around an enlarged hole, distances follow `holeFactor`, like everything else.
+- **No thickness and no scattered light.** From exactly the side only the bent images are visible. The disk does not illuminate itself with bent light.
 
 ## Technical view
 
@@ -352,7 +376,7 @@ The physics gives 3,000 points. `web/src/render/stream/` draws them as one conti
 - **The Milky Way** is NASA's Deep Star Maps 2020, in `milky-way.webp`. `tools/assets/milky_way.py` removes the noise of its faint stars and the uniform glow, and stores cube roots, so that 8 bits are enough for dark areas.
 - **The stars** are 65,000 real ones, up to magnitude 8.5. The 9,096 brightest come from the Yale Bright Star Catalogue and the rest from the points of the Deep Star Maps. The map is white for every star brighter than magnitude 4.5, so only the catalog can give them a high dynamic range. `tools/assets/stars.py` joins both.
 
-A picture of the stars would lose sharpness, and stars would flicker when gravity stretches it. Instead, `star-catalog.ts` puts the stars in the cells of six grids over a cube, with one star per cell at most. To color any direction, the shader reads one cell of each grid and calculates the distance to its star. A star is always as large as a pixel of the screen, and gravity changes only its brightness. The black hole prototype uses this sky, with several images of the same star.
+A picture of the stars would lose sharpness, and stars would flicker when gravity stretches it. Instead, `star-catalog.ts` puts the stars in the cells of six grids over a cube, with one star per cell at most. To color any direction, the shader reads one cell of each grid and calculates the distance to its star. A star is always as large as a pixel of the screen, and gravity changes only its brightness. The sky around a black hole is this one, with several images of the same star.
 
 Approximations: differences of brightness are 5% smaller than the real ones on the scale of magnitudes, and bright stars are up to 2.6 times wider, as in photographs. The Milky Way is brighter than the eye sees it. About 12% of the stars, almost all fainter than magnitude 6 and next to others, do not fit in the grids. The magnitudes under 6.5 are estimated from the order of brightness. The sky does not change with the place of the camera, because the stars are too far away.
 
@@ -387,6 +411,7 @@ Approximations: differences of brightness are 5% smaller than the real ones on t
 | Place of the main image of a body | 0.16 |
 | Place of its second image, whose light goes around the other side | 0.43 at 1.8 `rs`, 0.22 at 3 `rs` and less from farther |
 | Distance to the hole of what a pixel sees | 0.035% |
+| Energy of the light of the gas of a disk, against the formula of Luminet (1979) | 0.002% |
 | Radius of the shadow in the image, at 23 distances from 60 to 7 `rs` | 0.42% |
 | Change of that error between two images of the approach | 0.06% |
 
@@ -396,32 +421,6 @@ Approximations:
 - An enlarged black hole bends light as if it had the size that it has on screen. Its mass and the orbits do not change.
 - Bodies are drawn where they are now, and not where they were when their light left, unless the camera follows a moving one.
 - Bodies do not become dimmer or redder deep in the gravity of the hole. Closer than 3 `rs` that would be visible.
-
-### Phase 0 prototype
-
-The scene `black-hole` still shows the first version. Its code is in `web/src/render/black-hole/`. Lengths are in Schwarzschild radii (`rs`).
-
-1. `tables.ts` integrates light paths when the scene opens, in about 0.2 s, and stores two tables: total deflection (512×512) and inverse radius along the path (256×128).
-2. For each pixel, `shader.ts` reads where the light came from and where it crossed the disk, for up to two crossings.
-3. The size of each pixel on the sky and on the disk is calculated from neighboring paths, not from differences between screen pixels. Those differences are wrong where the image jumps from one crossing to another, and drew dashed lines there.
-4. Rings thinner than a pixel, next to the edge of the shadow, receive ten samples. Other pixels receive one.
-
-Its accuracy, against `geodesic.ts`:
-
-| Quantity | Largest error on WebGPU and WebGL 2, from 6, 8 and 20 `rs` |
-|---|---|
-| Shadow edge, against `3√3/2 rs` | 0.002% |
-| Direction of the sky, 99% of the samples | 0.0003 rad |
-| Radius where light crosses the disk, 99% of the samples | 0.015% |
-
-Approximations:
-
-- The camera is at rest at its position. Movement of the user does not cause aberration or color shift.
-- The disk has no thickness, so it disappears when seen exactly from the side. It goes from 3 to 13 `rs`, with matter in circular orbits, and its light does not illuminate anything.
-- The third and later crossings of the disk are not drawn. They would be a much thinner ring at the edge of the shadow.
-- The disk texture is invented. It turns at the orbital speed of each radius and is renewed periodically, before it is stretched too much.
-- The disk temperature is a choice for appearance. Real disks around black holes with the mass of a star are much hotter and shine mostly in X-rays.
-- Starlight changes brightness and color due to gravity as if all of it came from stars at 6500 K.
 
 ## Compatibility
 

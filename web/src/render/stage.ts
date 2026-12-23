@@ -10,6 +10,9 @@ import {
 } from 'three/webgpu';
 import {
   Fn,
+  cameraFar,
+  cameraNear,
+  cameraViewMatrix,
   interleavedGradientNoise,
   luminance,
   mix,
@@ -18,6 +21,8 @@ import {
   screenCoordinate,
   uniform,
   vec4,
+  viewZToLogarithmicDepth,
+  viewZToReversedPerspectiveDepth,
 } from 'three/tsl';
 import { createGlow, type Glow } from './glow';
 import { pointLight } from './sky';
@@ -129,6 +134,15 @@ export class Stage {
     this.eye.updateProjectionMatrix();
     this.screen.pixelAngle.value = this.pixelAngle / ratio;
     this.screen.pointLight.value = pointLight(this.renderer);
+  }
+
+  /** Value for the depth of something at a distance from the camera, in some direction. */
+  depthOf(direction: Node<'vec3'>, distance: Node<'float'>): Node<'float'> {
+    const z = cameraViewMatrix.mul(vec4(direction.mul(distance), 0)).z.min(cameraNear.negate());
+    if (this.renderer.reversedDepthBuffer) {
+      return viewZToReversedPerspectiveDepth(z, cameraNear, cameraFar);
+    }
+    return viewZToLogarithmicDepth(z, cameraNear, cameraFar);
   }
 
   /** Angle covered by one pixel of the page at its center, in radians. */
