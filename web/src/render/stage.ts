@@ -1,9 +1,11 @@
 import {
   AgXToneMapping,
+  InstancedBufferGeometry,
   PerspectiveCamera,
   RenderPipeline,
   Scene,
   Vector2,
+  type Mesh,
   type Node,
   type Object3D,
   type WebGPURenderer,
@@ -102,9 +104,26 @@ export class Stage {
     })();
   }
 
-  /** Creates the shaders before the first frame, without blocking the page. */
+  /**
+   * Creates the shaders before the first frame, without blocking the page, and draws once.
+   *
+   * On WebGL 2 the driver only translates a shader for its first draw, and the image waits for it.
+   * What is still empty, such as the light of impacts and the gas of stars, would stop the image
+   * for 0.15 to 0.3 s when it appears. So it takes part in this draw, which nobody sees, with one
+   * copy whose values are all zero and that has no size.
+   */
   async prepare(): Promise<void> {
     await this.image.compileAsync(this.renderer);
+    const empty: InstancedBufferGeometry[] = [];
+    this.scene.traverseVisible((object) => {
+      const { geometry } = object as Partial<Mesh>;
+      if (geometry instanceof InstancedBufferGeometry && geometry.instanceCount === 0) {
+        empty.push(geometry);
+      }
+    });
+    for (const geometry of empty) geometry.instanceCount = 1;
+    this.render();
+    for (const geometry of empty) geometry.instanceCount = 0;
   }
 
   /**

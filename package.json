@@ -28,6 +28,7 @@
     "browser": "playwright-core install --no-shell chromium",
     "check": "node tools/check.mjs",
     "check:black-hole": "node tools/check-black-hole.mjs",
+    "check:memory": "node tools/check-memory.mjs",
     "check:simulation": "node tools/check-simulation.mjs",
     "check:scales": "node tools/check-scales.mjs",
     "check:camera": "node tools/check-camera.mjs",

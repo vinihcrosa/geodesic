@@ -125,8 +125,11 @@ export async function startEngine(
     }
   };
 
-  const createSession = async (previous: unknown): Promise<Session> => {
-    const renderer = await createRenderer(options.backend);
+  // These two live longer than a scene: what a scene leaves to the next one keeps the first, and
+  // Three.js keeps renderers. Inside `createSession` they would also keep the scene in memory, and
+  // through it all the scenes before it.
+  const showProblem = (message: string | null) => events.onProblem?.(message);
+  const watchDevice = (renderer: Session['renderer']) => {
     let lost = false;
     renderer.onDeviceLost = (info) => {
       if (lost || disposed) return;
@@ -134,13 +137,18 @@ export async function startEngine(
       console.warn(`${info.api} was lost: ${info.message}`);
       void recover();
     };
+  };
+
+  const createSession = async (previous: unknown): Promise<Session> => {
+    const renderer = await createRenderer(options.backend);
+    watchDevice(renderer);
     let scene: SceneInstance;
     try {
       scene = await definition.create({
         renderer,
         options,
         previous,
-        showProblem: (message) => events.onProblem?.(message),
+        showProblem,
         replace,
       });
     } catch (error) {

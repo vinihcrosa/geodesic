@@ -30,7 +30,7 @@ import {
 import type { Lens } from '../lens/lens';
 
 /** A segment whose ends are seen on different sides of the hole would cross its shadow. */
-const SAME_SIDE = 0.35;
+export const SAME_SIDE = 0.35;
 
 /** Sizes shared by everything that is measured in pixels. */
 export interface ScreenUniforms {

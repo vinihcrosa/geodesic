@@ -5,6 +5,7 @@ import { Deformation } from '../../universe/deformation';
 import { GravityField, SOURCE_VALUES } from '../../universe/gravity';
 import type { GravityControls } from '../../universe/gravity-controls';
 import type { World } from '../../universe/world';
+import type { Lens } from '../lens/lens';
 import type { Stage } from '../stage';
 import { FieldNodes } from './field';
 import { DeformationNodes, FieldGrid } from './grid';
@@ -75,6 +76,7 @@ export class GravityViews {
     controls: GravityControls,
     /** Most lines at the same time. */
     room: number,
+    lens: Lens,
   ) {
     this.world = world;
     this.stage = stage;
@@ -82,12 +84,12 @@ export class GravityViews {
     this.controls = controls;
     this.field = new GravityField(world);
     this.nodes = new FieldNodes(this.field.room);
-    this.lines = new FieldLines(room, this.nodes, stage.screen);
+    this.lines = new FieldLines(room, this.nodes, stage.screen, lens);
     this.plane = new FieldPlane(this.nodes, stage.screen);
     // For a moment, a body that disappeared still has its well.
     this.wells = new DeformationNodes(this.field.room + 8);
-    this.grid = new FieldGrid('volume', this.nodes, this.wells, stage.screen);
-    this.sheet = new FieldGrid('sheet', this.nodes, this.wells, stage.screen);
+    this.grid = new FieldGrid('volume', this.nodes, this.wells, stage.screen, lens);
+    this.sheet = new FieldGrid('sheet', this.nodes, this.wells, stage.screen, null);
   }
 
   private get meshes() {

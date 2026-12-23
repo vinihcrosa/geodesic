@@ -1,6 +1,21 @@
 import { BufferAttribute, InstancedBufferGeometry, type Node } from 'three/webgpu';
-import { cameraProjectionMatrix, cameraViewMatrix, normalize, vec2, vec4 } from 'three/tsl';
-import type { ScreenUniforms } from '../technical/ribbons';
+import {
+  If,
+  cameraProjectionMatrix,
+  cameraViewMatrix,
+  dot,
+  float,
+  max,
+  min,
+  mix,
+  normalize,
+  smoothstep,
+  step,
+  vec2,
+  vec4,
+} from 'three/tsl';
+import type { Lens } from '../lens/lens';
+import { SAME_SIDE, type ScreenUniforms } from '../technical/ribbons';
 
 /**
  * Lines whose points the vertex shader calculates. Each instance is one line of `points` points, and
@@ -45,3 +60,29 @@ export function sideOf(
   const offset = across.mul(distance).mul(2).div(screen.size).mul(clip.w);
   return vec4(clip.xy.add(offset), clip.zw);
 }
+
+type Point = ReturnType<Node<'vec3'>['toVar']>;
+
+/**
+ * Moves three points of a line, one after the other, to where the light around a black hole shows
+ * them. Returns how much of the line is visible at the second one: nothing inside of the hole, behind
+ * its gas, or where the next point is seen on the other side of the shadow. Call it inside of `Fn`.
+ */
+export function bendLine(lens: Lens, before: Point, here: Point, after: Point): Node<'float'> {
+  const clear = float(1).toVar();
+  If(lens.on.greaterThan(0.5), () => {
+    const [a, b, c] = [lens.follow(before, 0), lens.follow(here, 0), lens.follow(after, 0)];
+    const behind = step(Math.PI / 2, max(max(a.phi, b.phi), c.phi));
+    const together = step(SAME_SIDE, min(dot(a.side, b.side), dot(b.side, c.side)));
+    clear.assign(mix(float(1), together, behind).mul(smoothstep(1.02, 1.8, b.far)));
+    clear.mulAssign(lens.behindGas(b));
+    before.assign(a.place);
+    here.assign(b.place);
+    after.assign(c.place);
+  });
+  return clear;
+}
+
+/** Lines do not cover the shadow of the hole. `direction` goes from the camera to the line. */
+export const besideShadow = (lens: Lens, direction: Node<'vec3'>): Node<'float'> =>
+  mix(float(1), lens.outside(normalize(direction)), lens.on);

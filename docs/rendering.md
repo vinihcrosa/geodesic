@@ -61,6 +61,8 @@ In every level, `web/src/render/adaptive-resolution.ts` changes the resolution b
 
 Stars always cover the same number of pixels, so a lower resolution makes them larger. Their brightness is corrected to keep the same total light, or the sky would change with the resolution. The interface is part of the page and always uses all the pixels of the screen.
 
+**The first image is prepared completely.** `Stage.prepare()` creates every shader and then draws once, before the image is on the page. What is still empty takes part with one copy without size: the light of impacts, the gas of torn stars, paths and marks. On WebGL 2 the driver translates a shader for its first draw and the image waits for it. Before, the first impact on a computer that had never seen the page stopped the image for 0.13–0.17 s, and 0.3 s when other programs were working. `npm run check:collisions` measures that first impact with shaders that no cache knows.
+
 `npm run check:quality` checks this in Chromium with an artificial load.
 
 ## Materials
@@ -303,6 +305,8 @@ Between two bodies whose masses differ less than 20 times, a mark shows the plac
 ### Black hole
 
 `attract` and `attraction` know a black hole by its radius, because no other body is as small as its own horizon. Its well has a limit of 40 radii (`wellWidth`): the potential of the horizon is the same for every mass and would give 236 radii, wider than the whole inner system. So the wells of two black holes can only be compared by the size of their horizons, and the page still says that the grid is not real space.
+
+**The grid in space and the lines follow the bent light.** Each of their points moves to where the light around the hole shows it, as every other thin object (`bendLine` in `render/gravity/strips.ts`). They end at the edge of the shadow, and a line whose next point is seen on the other side of the hole is cut there, so nothing crosses the darkness. Only the first image is drawn: a second image of a drawing would explain nothing. **The map and the sheet stay straight**, because they are diagrams over the image and not things in space.
 
 ## Marks and scale of a black hole
 

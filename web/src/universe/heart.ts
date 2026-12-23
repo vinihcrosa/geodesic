@@ -1,4 +1,5 @@
 import { GRAVITY, LIGHT_SPEED, horizonRadius } from '../sim/core';
+import { createRandom } from '../random';
 import type { Triple } from '../sim/messages';
 import type { KnownBody } from '../sim/systems';
 import { holeOrbitBetween, holeOrbitSpeed } from './body-types';
@@ -47,6 +48,31 @@ const RING: RingSpec = {
   center: 'added-black-hole',
   mass: HEART_MASS,
 };
+
+type World = (typeof WORLDS)[number];
+/**
+ * A place in the orbit of a world, `ahead` radians in front of it, on the way back. Everything there
+ * meets the world after half of that angle, with twice its speed. `out` and `up` move the orbit, in
+ * radii of the horizon.
+ */
+function meeting([, , radii, degrees, tilt]: World, ahead: number, out = 0, up = 0) {
+  const angle = degrees * DEGREE;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const [flat, high] = [Math.cos(tilt), Math.sin(tilt)];
+  const [first, second] = [[c, s, 0] as const, [-s * flat, c * flat, high] as const];
+  const normal = [s * high, -c * high, flat] as const;
+  const far = (radii + out) * HORIZON;
+  const speed = holeOrbitSpeed(far, HEART_MASS);
+  const [cos, sin] = [Math.cos(ahead), Math.sin(ahead)];
+  const mix = (a: number, b: number, n: number) =>
+    [0, 1, 2].map(
+      (k) => a * (first[k] ?? 0) + b * (second[k] ?? 0) + n * (normal[k] ?? 0),
+    ) as unknown as Triple;
+  return {
+    position: mix(far * cos, far * sin, up * HORIZON),
+    velocity: mix(speed * sin, -speed * cos, 0),
+  };
+}
 
 /** A body in a circular orbit. */
 function orbiting([type, name, radii, degrees, tilt]: (typeof WORLDS)[number]): KnownBody {
@@ -173,6 +199,10 @@ const TRUTH: Truth = {
 const START = { azimuth: AZIMUTH, elevation: ELEVATION, distance: DISTANCE * HORIZON } as const;
 /** Simulated days for each second. */
 const PACE = 0.01;
+/** Asteroids that turn the wrong way in the scene with everything. */
+const SWARM = 300;
+/** They have 50 m and not 10 km: at this speed, a larger one covers the planet with its light. */
+const SMALLER = 0.005;
 
 /** Moments in real seconds at the pace of the scene, with angles in degrees and distances in radii. */
 const INTRODUCTION: readonly Moment[] = (
@@ -307,7 +337,59 @@ export const HEART_SCENES: readonly Lesson[] = [
       [4, 0.02, 48],
     ]),
   },
+  {
+    ...shared,
+    id: 'everything',
+    name: 'Everything at once',
+    summary: 'A rain of asteroids, two worlds that meet, and a star that is torn apart',
+    explanation: [
+      'Some asteroids and a small world go around the hole the wrong way. They meet Goliath and Haven at a quarter of the speed of light.',
+      'At the same time the hole tears a star apart. The grid shows the gravity of everything, and the hole bends the light of all of it.',
+      'Nothing here is prepared in advance: it is the same simulation as in the other scenes, with everything that it can do. It is also the benchmark of this application.',
+    ],
+    bodies: [
+      { ...HOLE, disk: DISK },
+      ...FAMILY,
+      visitor('mars', 'Stray', meeting(WORLDS[2], 2.2)),
+      create(
+        'sun',
+        'Doomed star',
+        TORN_SIDE.map((v) => v * 30 * HORIZON) as unknown as Triple,
+        RIGHT.map(
+          (v) => -v * holeOrbitBetween(DISRUPTED[1] * HORIZON, 30 * HORIZON, HEART_MASS),
+        ) as unknown as Triple,
+      ),
+    ],
+    ring: RING,
+    swarm: createSwarm(),
+    views: 'grid',
+    speed: PACE,
+    course: (
+      [
+        [0, AZIMUTH - 12, 9, 44],
+        [18, AZIMUTH + 16, 11, 36],
+        [40, AZIMUTH + 50, 14, 40],
+      ] as const
+    ).map(([time, azimuth, elevation, radii]) => ({
+      time: time * PACE,
+      speed: PACE,
+      azimuth,
+      elevation,
+      distance: radii * HORIZON,
+    })),
+  },
 ];
+
+/** Rocks of 50 m that reach Goliath during half a minute. */
+function createSwarm(): readonly KnownBody[] {
+  const random = createRandom(23);
+  return Array.from({ length: SWARM }, (_, i) => {
+    const ahead = 0.3 + ((i + random()) / SWARM) * 7.5;
+    const [out, up] = [1.6 * random() - 0.8, 1.2 * random() - 0.6];
+    const body = visitor('small-asteroid', `Stray ${i + 1}`, meeting(WORLDS[1], ahead, out, up));
+    return { ...body, mass: body.mass * SMALLER ** 3, radius: body.radius * SMALLER };
+  });
+}
 
 /** Time of a circular orbit far from the hole, in days. */
 export const orbitTime = (radii: number): number =>

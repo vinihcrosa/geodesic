@@ -48,6 +48,8 @@ export interface Lesson {
   readonly marks?: boolean;
   /** Asteroids around the first body. */
   readonly ring?: RingSpec;
+  /** Asteroids that arrive one after the other, drawn as fragments. */
+  readonly swarm?: readonly KnownBody[];
   /** The scale that shows it, when it is not the cinematic one. */
   readonly mode?: ScaleMode;
   /** How the pace and the camera change by themselves while time passes. */

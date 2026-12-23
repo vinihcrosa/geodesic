@@ -156,6 +156,7 @@ const EXPERIMENTS = [
   ['A star flies by', async (page) => (await minutes(page)) >= 285, 40],
   ['Nothing comes back', gone('White dwarf'), 45],
   ['A star feeds the hole', async (page) => (await layer(page, 'disk')) > 1, 100],
+  ['Everything at once', async (page) => (await layer(page, 'impacts')) > 100, 60],
 ];
 
 try {

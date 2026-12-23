@@ -618,3 +618,22 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 - **The levels of the disk are parts of the limit of Eddington,** and not a mass. The same words give a sensible image for 1 Sun and for 4.3 million. The disk is always fed, because the one of a small hole would otherwise disappear in less than a second.
 - **Only one hole bends light.** Light between two holes has no exact path to look up: each pixel would need a numerical integration, which does not fit in a frame at 60 FPS on both graphics interfaces. The automatic choice is the largest on screen, and the user can choose another one. The page says this, and the limits of the physics, next to the choice.
 - **Realistic mergers** stay out: two holes that meet become one, without waves.
+
+## 43. The complete benchmark is a scene that anybody can open
+
+**Decision:** `?scene=system&lesson=everything` has collisions, the light and dust of impacts, a star that is torn apart, 10,000 asteroids, the disk, the bent light and the views of gravity at the same time. `npm run benchmark -- --scene=system --params="lesson=everything&field=grid,lines"` measures it, and it is also the fourth experiment of the main scene.
+
+**Why:**
+
+- **The parts were fast alone, and the target is about all of them together.** A list of small benchmarks does not find what two features cost when they meet.
+- **It repeats.** The bodies come from the scene and not from the clock of the page, so the same impacts happen at the same simulated moments in each run.
+- **A benchmark that nobody can see says little.** As an experiment, it shows what the numbers are about, and any visitor can judge it on another computer.
+
+**The asteroids of the rain have 50 m and not 10 km.** They hit at a quarter of the speed of light, and the light of larger ones covers the planet for the whole scene.
+
+**The grid and the lines of gravity bend with the light.** With all the views together, straight lines crossed the shadow, and seemed to come out of a hole that nothing leaves. The map and the sheet are diagrams and stay straight.
+
+**Two errors that only appeared here:**
+
+- **Each scene kept the one before it in memory**, 67 MB for each saved scene or change of quality. `npm run check:memory` finds it in five minutes, and proves the absence of a slow one in an hour.
+- **`check:collisions` and `check:interface` failed at times on a busy computer, and both were right to complain.** The first impact waited for the driver to translate its shader on WebGL 2. The page also said that it was ready a moment before its controls existed. No limit of the checks changed. The first check now starts to measure before the impact, with shaders that the system has never seen. Before, it started after it and usually missed the pause.
