@@ -221,6 +221,7 @@ geo_status geo_copy(geo_simulation *target, const geo_simulation *source) {
     detector_copy(&target->contacts, &source->contacts);
     target->mass_limit = source->mass_limit;
     target->losses = source->losses;
+    memcpy(target->disks, source->disks, sizeof target->disks);
     memcpy(target->clocks, source->clocks, sizeof target->clocks);
     target->clock_time = source->clock_time;
     target->report_count = source->report_count;

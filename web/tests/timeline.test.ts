@@ -20,6 +20,7 @@ function createStates(times: number[], bodies = LIST): TimedState[] {
     angularMomentum: [0, 0, 0],
     collisions: [],
     clocks: [],
+    disks: [],
     buffer: new ArrayBuffer(8),
     values: new Float64Array(1),
   }));

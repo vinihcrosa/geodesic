@@ -1,4 +1,4 @@
-import type { BodyList, ClockReading, Collision, Triple } from './messages';
+import type { BodyList, ClockReading, Collision, DiskReading, Triple } from './messages';
 
 /** A state of the simulation, stored in a buffer that is used again later. */
 export interface TimedState {
@@ -18,6 +18,7 @@ export interface TimedState {
   readonly warnings: number;
   readonly collisions: readonly Collision[];
   readonly clocks: readonly ClockReading[];
+  readonly disks: readonly DiskReading[];
   readonly buffer: ArrayBuffer;
   /** Positions and velocities, see `StateMessage.buffer`. */
   readonly values: Float64Array;

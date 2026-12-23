@@ -254,6 +254,7 @@ export class SimulationClient {
       angularMomentum: message.angularMomentum,
       collisions: message.collisions,
       clocks: message.clocks,
+      disks: message.disks,
       buffer: message.buffer,
       values: new Float64Array(message.buffer),
     });

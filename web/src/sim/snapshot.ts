@@ -12,7 +12,16 @@ import {
   type CoreMemory,
   type Kind,
 } from './core';
-import type { ClockReading, FragmentLimits, LocalClock, SystemDescription } from './messages';
+import {
+  MATERIALS,
+  type BodyGroup,
+  type ClockReading,
+  type DiskReading,
+  type FragmentLimits,
+  type HoleDisk,
+  type LocalClock,
+  type SystemDescription,
+} from './messages';
 
 /** Numbers of a flattened shape: its radius, J2, J4 and the pole. The radius of a sphere is 0. */
 export const SHAPE_VALUES = 6;
@@ -56,6 +65,8 @@ export interface Snapshot extends Settings {
   readonly shapes: Float64Array<ArrayBuffer>;
   /** Files from before the clocks do not have them. */
   readonly clocks?: readonly LocalClock[] | undefined;
+  /** Files from before the disks do not have them. */
+  readonly disks?: readonly HoleDisk[] | undefined;
 }
 
 /** Checks a status of the core and turns errors into exceptions. */
@@ -106,6 +117,39 @@ export function writeClock(
   check(core.geo_set_clock(simulation, place, memory.scratch));
 }
 
+const HOLE = MATERIALS.indexOf('hole');
+
+/** Reads the disks of the black holes among the massive bodies. */
+export function readDisks(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+  { ids, material }: Pick<BodyGroup, 'ids' | 'material'>,
+): readonly DiskReading[] {
+  const { scratch } = memory;
+  const disks: DiskReading[] = [];
+  ids.forEach((id, i) => {
+    if (material[i] !== HOLE) return;
+    check(core.geo_get_disk(simulation, id, scratch));
+    const value = (k: number) => memory.read(scratch, k);
+    if (!(value(0) > 0)) return;
+    const momentum = [value(1), value(2), value(3)] as const;
+    disks.push({ id, mass: value(0), momentum, radius: value(4), rate: value(5) });
+  });
+  return disks;
+}
+
+/** Gives a disk to a black hole, instead of the one that it has. */
+export function writeDisk(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+  { id, mass, momentum }: HoleDisk,
+): void {
+  memory.write(memory.scratch, [mass, ...momentum, 0, 0]);
+  check(core.geo_set_disk(simulation, id, memory.scratch));
+}
+
 /** Restarts a simulation and reads all of it. */
 export function readSnapshot(
   core: CoreExports,
@@ -142,6 +186,11 @@ export function readSnapshot(
       since,
       until,
       delay,
+    })),
+    disks: readDisks(core, memory, simulation, massive).map(({ id, mass, momentum }) => ({
+      id,
+      mass,
+      momentum,
     })),
   };
 }
@@ -216,6 +265,7 @@ export function writeSnapshot(
     });
   }
   for (const clock of snapshot.clocks ?? []) writeClock(core, memory, simulation, clock);
+  for (const disk of snapshot.disks ?? []) writeDisk(core, memory, simulation, disk);
 }
 
 /** Applies the settings, the last ones that a new simulation needs. */

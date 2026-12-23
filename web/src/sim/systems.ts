@@ -84,12 +84,13 @@ export function describeSystem(
   matter?: readonly BodyMatter[],
 ): SystemDescription {
   return {
-    massive: massive.map(({ position, velocity, mass, radius, shape }) => ({
+    massive: massive.map(({ position, velocity, mass, radius, shape, disk }) => ({
       position,
       velocity,
       mass,
       radius,
       shape,
+      disk,
     })),
     smallOrbits,
     smallStep: 1,

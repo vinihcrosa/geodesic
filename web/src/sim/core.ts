@@ -1,5 +1,5 @@
 /** Interface version this application was written for. Must match geodesic.h. */
-const INTERFACE_VERSION = 17;
+const INTERFACE_VERSION = 18;
 
 /** Gravitational constant in AU, days and solar masses. Must match GEO_G. */
 export const GRAVITY = 2.9591220828559115e-4;
@@ -30,6 +30,8 @@ export const MATTER_BYTES = 32;
 export const COLLISION_BYTES = 208;
 /** As GEO_MAX_CLOCKS. */
 export const MAX_CLOCKS = 4;
+/** As GEO_MAX_DISKS. */
+export const MAX_DISKS = 8;
 /** As GEO_MAX_REPORTS. */
 export const MAX_REPORTS = 256;
 
@@ -106,6 +108,9 @@ export interface CoreExports {
   readonly geo_check_validity: (simulation: number) => number;
   readonly geo_set_clock: (simulation: number, place: number, clock: number) => number;
   readonly geo_get_clock: (simulation: number, place: number, clock: number) => number;
+  readonly geo_set_disk: (simulation: number, id: number, disk: number) => number;
+  readonly geo_get_disk: (simulation: number, id: number, disk: number) => number;
+  readonly geo_disk_momentum: (holeMass: number, radius: number) => number;
   readonly geo_calculate_field: (
     simulation: number,
     count: number,

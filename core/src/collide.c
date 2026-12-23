@@ -1,5 +1,6 @@
 #include "collide.h"
 
+#include "hole.h"
 #include "memory.h"
 #include "simulation.h"
 #include "tide.h"
@@ -472,6 +473,88 @@ static bool find_contact(const geo_simulation *s, body_place first, body_place s
     return false;
 }
 
+/* The distance at which gas that comes back is part of the disk, compared with where the star was
+ * torn apart, and with all of the star outside of it. */
+#define SETTLING 1.05
+
+/*
+ * A part of a stream has the mean density of the star, so its own tidal distance is the one of the
+ * star. All of it was closer than this when it was torn apart.
+ */
+static double settling_distance(const geo_simulation *s, int32_t hole, int32_t gas) {
+    const double *radius = s->sets[GEO_SMALL].fields[GEO_RADIUS];
+    const double part = s->sets[GEO_SMALL].fields[GEO_MASS][gas];
+    if (!(part > 0.0)) {
+        return 0.0;
+    }
+    const double tide = cbrt(s->sets[GEO_MASSIVE].fields[GEO_MASS][hole] / part);
+    return SETTLING * radius[gas] * (tide + cbrt((double)s->fragments.stream));
+}
+
+/*
+ * First moment from t0 to t1 when gas falls into a hole or settles in its disk. The gas starts
+ * close to the hole, on its way in or out. It only settles when it comes back: from outside, or,
+ * if its whole orbit is that small, when it is farthest and starts to fall again.
+ */
+static bool find_settling(const geo_simulation *s, body_place hole, body_place gas, double limit,
+                          double t0, double t1, double *found) {
+    const double mass = s->sets[GEO_MASSIVE].fields[GEO_MASS][hole.index];
+    path a = path_from(s, hole, t0);
+    path b = path_from(s, gas, t0);
+    double time = t0;
+    relative_motion m = motion_at(&a, &b, time);
+    while (time < t1) {
+        const double end_a = curve_end(&a);
+        const double end_b = curve_end(&b);
+        const double next = fmin(fmin(end_a, end_b), t1);
+        if (next > time) {
+            const relative_motion m1 = motion_at(&a, &b, next);
+            double moment = next;
+            const bool returns = m.distance > limit ? search_curve(&a, &b, limit, time, &m, next,
+                                                                   &m1, CURVE_DIVISIONS, &moment)
+                                                    : m.approach >= 0.0 && m1.approach < 0.0;
+            if (returns) {
+                double p[6];
+                double q[6];
+                locate(&a, moment, p);
+                locate(&b, moment, q);
+                for (int32_t f = 0; f < 6; ++f) {
+                    q[f] -= p[f];
+                }
+                if (can_settle(mass, q, q + 3)) {
+                    *found = moment;
+                    return true;
+                }
+            }
+            m = m1;
+            time = next;
+        }
+        a.curve += end_a <= next;
+        b.curve += end_b <= next;
+    }
+    return false;
+}
+
+/* Gas next to a massive body: it falls into it or, around a hole, it can become a disk before. */
+static void examine_gas(geo_simulation *s, body_place center, body_place gas, double settling,
+                        double t0, double t1) {
+    contact c = {.bodies = {center, gas}};
+    double settled;
+    bool touches = find_contact(s, center, gas, t0, t1, &c.time);
+    if (settling > 0.0 &&
+        find_settling(s, center, gas, settling, t0, touches ? c.time : t1, &settled)) {
+        c.time = settled;
+        touches = true;
+    }
+    if (touches) {
+        for (int32_t k = 0; k < 2; ++k) {
+            const path p = path_from(s, c.bodies[k], c.time);
+            locate(&p, c.time, c.states[k]);
+        }
+        add_contact(&s->contacts, &c);
+    }
+}
+
 static void examine(geo_simulation *s, body_place a, body_place b, double t0, double t1) {
     /* Fragments start next to each other, and hundreds of them would never stop touching. */
     if (is_fragment(s, a) && is_fragment(s, b)) {
@@ -837,13 +920,24 @@ static void sweep_massive(geo_simulation *s, const sorted_boxes *sorted, int32_t
     const double movement = enclose_massive(s, massive, t0, t1, center);
     const double own = s->sets[GEO_MASSIVE].contact[massive];
     const double tide = groups->weakest * cbrt(s->sets[GEO_MASSIVE].fields[GEO_MASS][massive]);
+    const bool disk = s->collisions == GEO_RESOLVE_COLLISIONS &&
+                      is_hole(&s->sets[GEO_MASSIVE], massive) &&
+                      has_disk_room(s, s->sets[GEO_MASSIVE].ids[massive]);
+    double settling = 0.0;
     for (int32_t g = 0; g < groups->gas; ++g) {
         const int32_t i = d->gas[g];
-        const double reach = movement + own + size[i];
+        /* Neighbors in the list are parts of the same star. */
+        const double *const *gas = (const double *const *)s->sets[GEO_SMALL].fields;
+        const int32_t last = g > 0 ? d->gas[g - 1] : i;
+        if (disk && (g == 0 || gas[GEO_MASS][i] != gas[GEO_MASS][last] ||
+                     gas[GEO_RADIUS][i] != gas[GEO_RADIUS][last])) {
+            settling = settling_distance(s, massive, i);
+        }
+        const double reach = movement + fmax(own + size[i], settling);
         if (d->low[0][i] - reach <= center[0] && center[0] <= d->high[0][i] + reach &&
             d->low[1][i] - reach <= center[1] && center[1] <= d->high[1][i] + reach &&
             d->low[2][i] - reach <= center[2] && center[2] <= d->high[2][i] + reach) {
-            examine(s, place, (body_place){GEO_SMALL, i}, t0, t1);
+            examine_gas(s, place, (body_place){GEO_SMALL, i}, settling, t0, t1);
         }
     }
     for (int32_t g = 0; g < groups->guests; ++g) {

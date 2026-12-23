@@ -102,6 +102,12 @@ export function formatLightTime(distance: number): string {
     : `${formatNumber(minutes / 60, 3)} light-hours`;
 }
 
+/** A mass or a brightness compared with the Sun. */
+export function formatSuns(value: number): string {
+  const far = value >= 1e5 || (value > 0 && value < 0.001);
+  return `${far ? formatScientific(value, 3) : formatNumber(value, 3)} Suns`;
+}
+
 /** A speed given in AU per day. */
 export function formatSpeed(speed: number): string {
   return `${((speed * KILOMETERS_PER_AU) / SECONDS_PER_DAY).toFixed(3)} km/s`;

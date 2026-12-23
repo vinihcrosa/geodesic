@@ -3,6 +3,7 @@
 #define GEODESIC_SRC_SIMULATION_H
 
 #include "collide.h"
+#include "disk.h"
 #include "geodesic/geodesic.h"
 #include "ias15.h"
 #include "impact.h"
@@ -52,6 +53,7 @@ struct geo_simulation {
     geo_fragment_limits fragments;
     piece *pieces; /* room for the ones of an impact */
     geo_losses losses;
+    hole_disk disks[GEO_MAX_DISKS];
     geo_clock clocks[GEO_MAX_CLOCKS];
     double clock_time; /* the clocks are right until this moment */
 };

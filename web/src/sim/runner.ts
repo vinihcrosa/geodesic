@@ -39,9 +39,11 @@ import {
   check,
   isSnapshot,
   readClocks,
+  readDisks,
   readSnapshot,
   settingsOf,
   writeClock,
+  writeDisk,
   writeSnapshot,
   type Snapshot,
 } from './snapshot';
@@ -86,6 +88,21 @@ function setShape(
   }
   memory.write(memory.scratch, [shape.radius, shape.j2, shape.j4, ...shape.pole]);
   check(core.geo_set_shape(simulation, id, memory.scratch));
+}
+
+/** Gives its disk to a new black hole, whose mass already includes it. */
+function setDisk(
+  core: CoreExports,
+  memory: CoreMemory,
+  simulation: number,
+  id: number,
+  body: BodyValues,
+): void {
+  if (!body.disk) return;
+  const { mass, radius, axis } = body.disk;
+  const size = mass * core.geo_disk_momentum(body.mass, radius);
+  const momentum: Triple = [axis[0] * size, axis[1] * size, axis[2] * size];
+  writeDisk(core, memory, simulation, { id, mass, momentum });
 }
 
 /** Tells with which radii some bodies with consecutive identifiers collide. */
@@ -212,6 +229,7 @@ export function buildSystem(
     }
     setTraits(core, memory, simulation, 1, system.traits ?? []);
     setMatter(core, memory, simulation, 1, system.matter ?? []);
+    system.massive.forEach((body, i) => setDisk(core, memory, simulation, i + 1, body));
     applySettings(core, memory, simulation, settingsOf(system));
 
     return simulation;
@@ -401,6 +419,7 @@ export class SimulationRunner {
       warnings: check(core.geo_check_validity(simulation)),
       collisions,
       clocks: readClocks(core, memory, simulation),
+      disks: readDisks(core, memory, simulation, massive),
       buffersCreated: this.buffersCreated,
       buffer,
     };
@@ -557,6 +576,7 @@ export class SimulationRunner {
         if (kind === MASSIVE) setShape(core, memory, simulation, id, change.body);
         if (change.traits) setTraits(core, memory, simulation, id, [change.traits]);
         if (change.matter) setMatter(core, memory, simulation, id, [change.matter]);
+        if (kind === MASSIVE) setDisk(core, memory, simulation, id, change.body);
         added.push(id);
       }
     }

@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Version of this interface. It changes when an exported function changes. */
-#define GEO_INTERFACE_VERSION 17
+#define GEO_INTERFACE_VERSION 18
 
 /* ---------------------------------------------------- units and constants */
 
@@ -207,6 +207,11 @@ typedef enum {
      * is the body that it would happen to.
      */
     GEO_TORN = 7,
+    /*
+     * The second body was gas of a stream that came back, and is now in the disk of the first one,
+     * a black hole. Its mass belongs to the body of the hole from here on, see geo_disk.
+     */
+    GEO_SETTLED = 8,
 } geo_outcome;
 
 /*
@@ -237,7 +242,7 @@ typedef struct {
     int32_t outcome; /* a geo_outcome */
     /*
      * The pieces have consecutive identifiers. They belong to one of both bodies. When a hole
-     * captures parts of a stream, `piece_count` is how many of them are together in this report.
+     * takes parts of a stream, `piece_count` is how many of them are together in this report.
      */
     int32_t piece_count;
     int32_t first_piece;
@@ -482,6 +487,35 @@ typedef enum {
 
 /* The warnings of the current state, or an error. */
 GEO_API int32_t geo_check_validity(geo_simulation *simulation);
+
+/* Disks that can exist at the same time. The gas of other holes falls straight into them. */
+#define GEO_MAX_DISKS 8
+
+/*
+ * A simplified disk of gas around a black hole. Its mass is a part of the one of the body of the
+ * hole, so mass - disk.mass is inside the horizon. It falls into the hole slowly, and faster if
+ * there is more of it closer. See "Disk" in docs/physics.md.
+ */
+typedef struct {
+    double mass;        /* solar masses */
+    double momentum[3]; /* angular, around the hole, in solar mass * AU^2 / day */
+    /* Only results, which geo_set_disk ignores: the radius of a circular orbit with the mean
+     * angular momentum of the gas, in AU, and what falls into the hole, in solar masses per day. */
+    double radius;
+    double rate;
+} geo_disk;
+
+/*
+ * Gives a disk to a black hole, or takes it away when its mass is zero. The mass of the body does
+ * not change, and cannot be less than the one of the disk.
+ */
+GEO_API geo_status geo_set_disk(geo_simulation *simulation, int32_t id, const geo_disk *disk);
+
+/* The current disk of a black hole. Every value is zero without one. */
+GEO_API geo_status geo_get_disk(const geo_simulation *simulation, int32_t id, geo_disk *disk);
+
+/* Angular momentum of each unit of mass in a circular orbit around a black hole, in AU^2 / day. */
+GEO_API double geo_disk_momentum(double hole_mass, double radius);
 
 /* Clocks that a simulation can follow at the same time. */
 #define GEO_MAX_CLOCKS 4

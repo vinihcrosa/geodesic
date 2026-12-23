@@ -32,6 +32,13 @@ const RIPPER_HORIZON = horizonRadius(RIPPER);
 export const DOOMED_ORBIT = [46, 2.42] as const;
 const SECOND = 1 / 86_400;
 
+/** A disk almost as bright as it can be, of 200 times the mass of the Earth. */
+export const FIRST_DISK = {
+  mass: 6.5e-4,
+  radius: 6 * HORIZON,
+  axis: [0.17, -0.1, Math.sqrt(1 - 0.17 ** 2 - 0.1 ** 2)],
+} as const;
+
 /** Small worlds with a black hole, each about one thing that Newton did not expect. */
 export const HOLE_SCENES: readonly Lesson[] = [
   {
@@ -120,7 +127,7 @@ export const HOLE_SCENES: readonly Lesson[] = [
     explanation: [
       'A white dwarf, a dead star as small as the Earth and with the mass of 200,000 of them, falls towards a black hole of 5,000 Suns. It starts at its real speed: these seconds are seconds.',
       'Closer than 12 radii of the horizon, the hole pulls the near side of the star so much more than the far side that its own gravity cannot hold it. This is why astronomers sometimes see a dark galaxy light up for months.',
-      'A third of the gas goes straight into the hole. Another part is thrown out and never returns. The rest comes back during hours, and will feed the hole.',
+      'A third of the gas goes straight into the hole. Another part is thrown out and never returns. The rest comes back after a quarter of an hour. Its streams hit each other, and it collects in a hot disk, and the dark hole lights up. The next scene shows how a disk fades.',
     ],
     bodies: [
       create('medium-hole', 'Black hole', [0, 0, 0]),
@@ -151,14 +158,35 @@ export const HOLE_SCENES: readonly Lesson[] = [
         [60, 8, 390],
         [120, 14, 700],
         [300, 30, 1450],
-        [900, 60, 3200],
-        [1800, 60, 4600],
+        [600, 60, 900],
+        [900, 40, 130],
+        [1200, 26, 76],
+        [3000, 60, 64],
+        [8000, 200, 64],
+        [30_000, 600, 64],
       ] as const
     ).map(([time, pace, radii]) => ({
       time: time * SECOND,
       speed: pace * SECOND,
       distance: radii * RIPPER_HORIZON,
     })),
+  },
+  {
+    id: 'disk',
+    name: 'A disk that fades',
+    summary: 'Gas shines before it falls, and a hole without new gas goes dark',
+    explanation: [
+      'A black hole gives no light. The gas around it does: here, as much as 200 Earths turns around a hole of 4.3 million Suns, rubs against itself and gets much hotter than the surface of the Sun.',
+      'Friction takes the gas slowly inwards. When it reaches the last stable orbit it falls, and nothing comes to replace it, so the disk becomes thinner and fades in some days.',
+      'A star that comes too close would feed it again. The mass of the disk, its brightness and what falls into the hole are in the details of the hole.',
+    ],
+    bodies: [{ ...create('giant-hole', 'Black hole', [0, 0, 0]), disk: FIRST_DISK }],
+    views: '',
+    speed: 0.25,
+    focus: 0,
+    azimuth: -90,
+    elevation: 24,
+    distance: 34 * HORIZON,
   },
 ];
 
