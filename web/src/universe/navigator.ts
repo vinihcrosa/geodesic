@@ -13,6 +13,8 @@ export interface Surroundings {
   readonly air?: ArrayLike<number>;
   /** Longest distance from the center of each body to its surface, in radii. */
   readonly reach?: ArrayLike<number>;
+  /** Closest distance to the center of each body when the camera turns around it, in radii. */
+  readonly closest?: ArrayLike<number>;
 }
 
 /** A view of a body: where the camera is, relative to it. Angles in radians, distance in AU. */
@@ -323,7 +325,10 @@ export class Navigator {
   }
 
   private limit(distance: number): number {
-    const lowest = this.centered ? this.lowest(this.anchor.body) : 0;
+    const { body } = this.anchor;
+    const { radii, closest } = this.bodies;
+    const near = (radii[body] ?? 0) * (closest?.[body] ?? 0);
+    const lowest = this.centered ? Math.max(this.lowest(body), near) : 0;
     return clamp(distance, lowest + 1e-9, FARTHEST);
   }
 

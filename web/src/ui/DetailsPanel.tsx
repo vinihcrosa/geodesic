@@ -229,6 +229,24 @@ function MarkSwitch({ explorer }: { explorer: Explorer }) {
   );
 }
 
+/** Circles at the distances of the list, over the image. */
+function HoleMarkSwitch({ explorer }: { explorer: Explorer }) {
+  const [marked, setMarked] = useState(explorer.holesMarked);
+  return (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={marked}
+        onChange={({ target }) => {
+          explorer.markHoles(target.checked);
+          setMarked(target.checked);
+        }}
+      />
+      Show these distances as circles
+    </label>
+  );
+}
+
 /** The whole asteroid belt: what is drawn, and why it looks empty with real sizes. */
 function BeltPanel({
   explorer,
@@ -423,6 +441,7 @@ function HoleData({
           />
         )}
       </dl>
+      <HoleMarkSwitch explorer={explorer} />
       {disk && <DiskData disk={disk} />}
     </>
   );

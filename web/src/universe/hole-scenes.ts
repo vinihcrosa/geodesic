@@ -59,6 +59,7 @@ export const HOLE_SCENES: readonly Lesson[] = [
         [0, holeOrbitBetween(CLOSEST * HORIZON, FARTHEST * HORIZON, GIANT), 0],
       ),
     ],
+    marks: true,
     views: '',
     speed: 1.5 / 24,
     focus: 0,
@@ -88,6 +89,7 @@ export const HOLE_SCENES: readonly Lesson[] = [
         );
       }),
     ],
+    marks: true,
     views: '',
     speed: 0.06 / 24,
     focus: 0,

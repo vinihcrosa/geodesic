@@ -1,5 +1,5 @@
 import { smooth } from '../smooth';
-import { Fn, cross, positionLocal, uniform, varying, vec3 } from 'three/tsl';
+import { uniform } from 'three/tsl';
 import { Vector3, Vector4 } from 'three/webgpu';
 import measured from '../data/measured-asteroids.json';
 import { BeltScene } from '../render/asteroids/belt';
@@ -12,6 +12,8 @@ import type { Stream } from '../universe/streams';
 import { Globes } from '../render/bodies/globe';
 import { Star, SUN_TEMPERATURE, starlight } from '../render/bodies/star';
 import { TextureStore } from '../render/bodies/textures';
+import { createBackdrop } from '../render/lens/backdrop';
+import { Lens } from '../render/lens/lens';
 import { createNoise } from '../render/noise-cube';
 import { numberParameter } from '../render/options';
 import { SETTINGS } from '../render/quality';
@@ -42,6 +44,7 @@ import { CameraInput } from '../universe/input';
 import { SMALL_WORLDS } from '../universe/hole-scenes';
 import { lampsAt, temperatureOf } from '../universe/stars';
 import type { Triple } from '../sim/messages';
+import { LensGuide } from './lens-guide';
 import { formatDuration } from '../ui/format';
 import { FRAGMENTS, World } from '../universe/world';
 
@@ -131,6 +134,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const explorer = new Explorer(world);
   if (lesson && previous === null) {
     explorer.lesson = lesson;
+    world.holesMarked = lesson.marks ?? false;
     for (const name of lesson.clocks ?? []) {
       explorer.toggleClock(bodies.findIndex((body) => body.name === name));
     }
@@ -157,18 +161,13 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const stage = new Stage(renderer, quality.samples);
   const { screen } = stage;
   const sun = uniform(new Vector3());
-  stage.scene.backgroundNode = Fn(() => {
-    const direction = varying(positionLocal).normalize().toVar();
-    const axisA = cross(direction, vec3(0.31, 0.53, 0.79))
-      .normalize()
-      .toVar();
-    const pixel = screen.pixelAngle;
-    const footprint = { sizeA: pixel, sizeB: pixel, pixelAngle: pixel };
-    const sky = { direction, axisA, axisB: cross(direction, axisA), ...footprint };
-    return milkyWay(milkyWayMap, sky)
+  const lens = new Lens();
+  const guide = new LensGuide(world);
+  stage.scene.backgroundNode = createBackdrop(lens, screen.pixelAngle, (footprint) =>
+    milkyWay(milkyWayMap, footprint)
       .mul(GALAXY)
-      .add(stars(starCatalog, sky).mul(screen.pointLight).mul(STARS));
-  })();
+      .add(stars(starCatalog, footprint).mul(screen.pointLight).mul(STARS)),
+  );
   const spheres = new Spheres(bodies.length, sun);
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
   const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen);
@@ -432,16 +431,34 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     stage.setNearest(Math.min(navigator.nearest, belt.nearest));
   };
 
-  const measureBodies = () => {
+  /** Finds the black hole that bends light, and how the camera moves around it. */
+  const placeLens = (seconds: number) => {
+    const distance = (i: number) => Math.hypot(...place(i));
+    const hole = guide.choose((i) => (radii[i] ?? 0) / distance(i));
+    if (hole < 0) {
+      lens.clear();
+      return;
+    }
+    guide.measure();
+    const velocity = guide.follow(navigator.focus, seconds, motion.matches);
+    bodies.forEach(({ id }, i) => {
+      if (id !== '') guide.delay(i, relative);
+    });
+    lens.place(place(hole), radii[hole] ?? 1, velocity);
+    lens.update(renderer);
+  };
+
+  const measureBodies = (seconds: number) => {
     const pixelAngle = stage.pixelAngle;
+    for (let i = 0; i < relative.length; i += 1) {
+      relative[i] = (places[i] ?? 0) - (stage.camera[i % 3] ?? 0);
+    }
+    placeLens(seconds);
     marks.forEach((mark, i) => {
       if (bodies[i]?.id === '') {
         mark.inFront = false;
         mark.size = 0;
         return;
-      }
-      for (let k = 0; k < 3; k += 1) {
-        relative[3 * i + k] = (places[3 * i + k] ?? 0) - (stage.camera[k] ?? 0);
       }
       projected.set(...place(i));
       mark.distance = projected.length();
@@ -850,10 +867,16 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (body.kind !== 'black-hole' || !mark?.inFront || mark.size <= SMALLEST_RADIUS) return;
       const id = world.roster.ids[i];
       const normal = world.disks.find(({ hole }) => hole === id)?.axis ?? body.rotation.pole;
-      holeMarks.add(place(i), radii[i] ?? 0, mark.size, normal, axes, !explorer.clean);
+      const bends = i === guide.hole;
+      const marked = world.holesMarked && !explorer.clean;
+      const radius = radii[i] ?? 0;
+      // The other holes are dark spheres, with a line around them.
+      if (marked || !bends) holeMarks.add(place(i), radius, mark.size, normal, axes, marked);
+      // Light that passes too close never arrives, so the hole looks larger than its horizon.
+      const dark = bends ? mark.distance * Math.sin(lens.paths.edge) : radius;
       for (const { capture, age } of world.captures.ripples) {
         if (capture.hole !== id) continue;
-        holeMarks.addRipple(place(i), radii[i] ?? 0, axes, age / RIPPLE_LENGTH, motion.matches);
+        holeMarks.addRipple(place(i), dark, axes, age / RIPPLE_LENGTH, motion.matches);
       }
     });
     holeMarks.finish();
@@ -1188,12 +1211,13 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       : null;
   let started = previous !== null;
   const startAtBelt = wanted === 'belt' && world.belt.count > 0;
+  /** A part of the first view that is written in the page address. */
+  const given = (name: string, low: number, high: number, unit = 1) =>
+    parameters.has(name) ? numberParameter(parameters, name, 0, low, high) * unit : undefined;
   if (previous === null) {
     // The first view can be written in the page address, with the distance in radii of the body.
     if (chosen >= 0) {
       started = true;
-      const given = (name: string, low: number, high: number, unit = 1) =>
-        parameters.has(name) ? numberParameter(parameters, name, 0, low, high) * unit : undefined;
       navigator.jump(
         chosen,
         world.viewOf(
@@ -1221,10 +1245,13 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     encounter = { ...encounter, count, spread };
   }
   if (lesson && previous === null) {
-    const { azimuth, elevation, distance } = lesson;
     const center = bodies.findIndex(({ id }) => id === lesson.bodies[lesson.focus]?.id);
-    const angles = { azimuth: azimuth * DEGREE, elevation: elevation * DEGREE };
-    navigator.jump(center, { ...angles, distance });
+    const radius = radii[center] ?? 1;
+    navigator.jump(center, {
+      azimuth: given('azimuth', -360, 360, DEGREE) ?? lesson.azimuth * DEGREE,
+      elevation: given('elevation', -89, 89, DEGREE) ?? lesson.elevation * DEGREE,
+      distance: given('distance', 1, 1e7, radius) ?? lesson.distance,
+    });
     started = true;
   }
   if (encounter && chosen < 0) {
@@ -1269,6 +1296,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     canvas.removeEventListener('pointerleave', onLeave);
     store.dispose();
     milkyWayMap.dispose();
+    lens.dispose();
     stage.dispose();
   };
 
@@ -1331,7 +1359,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       pointCamera();
       aim();
       refreshBodies();
-      measureBodies();
+      measureBodies(frame.delta);
       store.upload();
       drawBodies(frame.delta);
       drawHoles();

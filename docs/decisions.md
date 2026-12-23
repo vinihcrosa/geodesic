@@ -527,3 +527,23 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 | The check that compares every bit of the simulation with and without the views of gravity could compare two different moments | A step across an impact ends at a time that depends on how busy the computer is, also without views. The check now repeats both pages until they stop at the same time. The tolerance is still zero |
 
 **For the final image:** `World.disks` has everything that a disk needs, and the holes have their place, velocity, mass and radius in the lists of bodies. The scenes above leave between 5 and 8 ms of the graphics card for the final image on WebGPU, and between 3.5 and 5.5 ms on WebGL 2. The prototype of Phase 0 needs 6.8–7.7 ms and 13.3–13.6 ms for a full screen, sky included, so WebGL 2 needs fewer steps for each ray or fewer pixels.
+
+## 37. Every pixel has one curve, and the black hole has no border in the image
+
+**Decision:** the main scene does not use the shader of the prototype. For a camera at one distance, all the light paths are one family with one number, so a table of 2×1,024 values says everything that depends on the camera, and one fixed table has the curves. See [Black hole](rendering.md#black-hole).
+
+**Why:**
+
+- The prototype read four tables for each crossing of the disk, and needed 13 ms on WebGL 2. The sky of the main scene is still read once for each pixel, so bending it costs little.
+- The inherited table of distances was precise for a disk near the hole, but had errors of up to 27% for a camera at 150 radii and of 4% next to the photon ring. The new one has 0.035%.
+- The opposite question, where in the image something is seen, has a small image as answer. Planets, asteroids and lines can then use the same light as the sky, each with a few readings for each vertex.
+- Nothing is joined: the sky with a black hole is the same background, with another direction.
+
+**Alternatives rejected:**
+
+- The bent part in its own image of lower resolution. It would need a careful border, and the edge of the shadow is what everybody looks at.
+- An image of the surroundings for distant bodies, as the first plan says. It costs six more views of the scene, loses sharpness where gravity magnifies the most, and has to be joined with another method for near bodies.
+
+**Cost:** the page calculates 2,048 values when the distance of the camera changes, which takes 1.5 ms of the main thread in those frames.
+
+**In the same change:** the camera can have a velocity, a black hole on screen stops the camera at 4 radii, and the circles around it became an option.

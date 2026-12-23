@@ -303,6 +303,15 @@ export class Explorer {
     this.world.marked = marked;
   }
 
+  /** Shows the distances that matter around the black holes. */
+  get holesMarked(): boolean {
+    return this.world.holesMarked;
+  }
+
+  markHoles(marked: boolean): void {
+    this.world.holesMarked = marked;
+  }
+
   /** The guided path, or null when it is not active. */
   get tour(): TourState | null {
     const { path } = this;

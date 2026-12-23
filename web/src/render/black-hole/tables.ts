@@ -51,7 +51,7 @@ export interface LightTables {
 /** Largest angle step. Straighter and faster paths use smaller ones. */
 const STEP = 1.5e-3;
 
-function deflectionV(eSquared: number, u: number): number {
+export function deflectionV(eSquared: number, u: number): number {
   if (eSquared > CRITICAL_E_SQUARED) {
     const x = u < 2 / 3 ? -Math.sqrt(2 / 3 - u) : Math.sqrt(u - 2 / 3);
     return (Math.sqrt(2 / 3) + x) / (Math.sqrt(2 / 3) + Math.sqrt(1 / 3));

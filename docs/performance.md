@@ -390,6 +390,15 @@ The Sun, eight planets, Pluto and 10,000 asteroids at 4 days per second.
 - Physics uses 0.3 ms for each frame, instead of 1.2–1.5 ms in Phase 0, because its steps no longer follow the frames. Most frames only read positions inside a step.
 - Five buffers are created at the start and none after that.
 
+### Bent sky
+
+The lens of the main scene alone, with the camera at 20 horizon radii in front of the center of the galaxy (`--scene=system --params="lesson=clocks&azimuth=80&elevation=2&distance=20"`):
+
+| Interface | FPS | GPU, median, p95, p99 (ms) | Main thread, median, p95 (ms) |
+|---|---|---|---|
+| WebGPU | 60.0 | 4.3, 4.9, 5.2 | 1.9, 3.1 |
+| WebGL 2 | 60.0 | 7.2, 9.8, 10.8 | 1.8, 3.1 |
+
 ### Black hole prototype
 
 Full resolution, 100% on each axis. The camera makes a full turn between 30 and 9 `rs`.

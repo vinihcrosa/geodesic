@@ -304,15 +304,15 @@ Between two bodies whose masses differ less than 20 times, a mark shows the plac
 
 `attract` and `attraction` know a black hole by its radius, because no other body is as small as its own horizon. Its well has a limit of 40 radii (`wellWidth`): the potential of the horizon is the same for every mass and would give 236 radii, wider than the whole inner system. So the wells of two black holes can only be compared by the size of their horizons, and the page still says that the grid is not real space.
 
-## Black hole, until its final image
+## Marks and scale of a black hole
 
-A dark sphere with the size of the horizon and a line on its edge, and three circles on the plane of its axis, or of its [disk](#disk-of-a-black-hole): the photon sphere (1.5 `rs`), the capture radius of what falls from far away (2 `rs`) and the last stable orbit (3 `rs`). `web/src/render/technical/hole-marks.ts` draws them. Phase 7 replaces this with the bent light.
+Three circles can show the distances that matter, on the plane of the axis of the hole or of its [disk](#disk-of-a-black-hole): the photon sphere (1.5 `rs`), the capture radius of what falls from far away (2 `rs`) and the last stable orbit (3 `rs`). They are off, except in the scenes that explain them, and the details of a black hole have a switch. `web/src/render/technical/hole-marks.ts` draws them. The image of the hole itself is in [Black hole](#black-hole-1).
 
 In cinematic scale, a black hole with less than 4.3 million solar masses is enlarged: its visible radius grows with the mass to the power of 0.08, from 0.027 AU for 2.5 Suns to 0.085 AU. From there, it has its real size in both scales.
 
 An enlarged hole also moves what is drawn around it, with the law of the moons: up to three horizon radii, the image is an enlarged copy of the real one, so the circles, the orbits and the bodies agree, and a body disappears exactly when it touches the horizon on screen. Farther away the distances are compressed, and everything is in its real place again after some AU. The order of the distances never changes. `holeFactor` in `web/src/universe/scale.ts` calculates it, and the user who places a body in the image uses its inverse.
 
-What falls inside the last stable orbit has an orange path, which stays for nine seconds after the capture (`recent-paths.ts`). A circle leaves the edge of the hole at the moment of a capture. With reduced motion, it only fades.
+What falls inside the last stable orbit has an orange path, which stays for nine seconds after the capture (`recent-paths.ts`). A circle leaves the edge of the shadow at the moment of a capture. With reduced motion, it only fades.
 
 ## Gas of a torn star
 
@@ -358,29 +358,55 @@ Approximations: differences of brightness are 5% smaller than the real ones on t
 
 ## Black hole
 
-The base is the method by [Eric Bruneton (2020)](https://arxiv.org/abs/2010.08735). Precomputed tables provide the deflection of light and its intersection with the disk at constant cost per pixel.
+`web/src/render/lens/` bends the light of the main scene with the exact paths of general relativity around a hole that does not rotate. Lengths are in radii of the horizon (`rs`) as it is on screen. One black hole bends light at a time: the one that looks largest. Another one has to look 25% larger to take its place, so two similar holes do not alternate. The others are dark spheres.
 
-| Content | Method |
+**One curve for each pixel.** Light stays in a plane, so its path is one curve: the inverse of the distance to the hole, by the angle around it. Seen from the end at the sky, that curve depends on a single number, so one table has all of them (`pathTable`, 256×256, always the same). A pixel only has to know which curve it is, where on it the camera is (`start`) and where it is closest to the hole (`turn`). For a camera at a fixed distance, both depend only on the angle from the center of the hole. The page calculates them for 2,048 angles when that distance changes, in about 1.5 ms, with more of them next to the edge of the shadow.
+
+| Question | Answer |
 |---|---|
-| Shadow, photon ring, disk and stars | Precomputed tables |
-| Distant bodies | An environment image sampled along the deflected direction |
-| Nearby planets and stars | Intersection of the curved light path with a limited list of spheres |
-| Nearby asteroids and debris | Main and secondary images calculated for each point |
+| Where does the light of a pixel come from? | `2 × turn − start` is the angle around the hole of the direction in the sky |
+| Which distance does it have after some angle around the hole? | One reading of the table |
+| Is it dark? | The edge of the shadow has an exact formula (Synge, 1966) |
+| Where in the image is something? | The opposite question. The graphics card searches the answer for 128×256 places when the camera moves, and one step of Newton on the exact path corrects it |
 
-The disk includes relativistic beaming and gravitational color shift. One black hole bends light at a time. If several exist, the one with the largest visible effect is chosen, and the interface reports it.
+**The sky** (`backdrop.ts`) is read once for each pixel, in the direction where the light comes from and over the area that the pixel covers there, which is also calculated from the paths. The Milky Way keeps its sharpness and stars stay points. There is no second image and no border: the bent sky is the sky of the scene. Without a black hole, nothing of this is calculated.
 
-Bruneton's method covers the disk and the stars. Nearby bodies are an extension created by this project and the greatest graphical risk. If performance is insufficient, distant asteroids are simplified first.
+**Color.** Light that falls towards the camera gains energy, and the sky becomes bluer and brighter near the hole, as if all of it had 6,500 K.
+
+**Movement of the camera.** A camera that follows a body has the velocity of that body from the hole. The sky moves towards the direction of the movement and is bluer there. For this, bodies are drawn where they were when their light left, so the one that the camera follows stays in front of it. Turning around a body with the pointer is not a movement in space and changes nothing. With reduced motion, the camera is always at rest.
+
+**From near and far.** The camera can go to 4 `rs` from the center. From closer, the shadow covers the whole page. A camera that follows a body can go to 1.8 `rs`.
+
+**Quality levels** change the number of pixels and of samples, as in the rest of the scene. The method has no steps that could be fewer.
+
+`npm run check:black-hole` compares the shaders of the application with `geodesic.ts`, which integrates each path directly and shares nothing with them, and measures the shadow in the final image during an approach:
+
+| Quantity | Largest error, equal on WebGPU and WebGL 2 |
+|---|---|
+| Direction of the sky, from 1.8 to 3,000 `rs`, in pixels of a page of 1,080 lines | 0.10 |
+| Place of the main image of a body | 0.16 |
+| Place of its second image, whose light goes around the other side | 0.43 at 1.8 `rs`, 0.22 at 3 `rs` and less from farther |
+| Distance to the hole of what a pixel sees | 0.035% |
+| Radius of the shadow in the image, at 23 distances from 60 to 7 `rs` | 0.42% |
+| Change of that error between two images of the approach | 0.06% |
+
+Approximations:
+
+- The hole does not rotate and has no charge. A rotating one would have an asymmetric shadow.
+- An enlarged black hole bends light as if it had the size that it has on screen. Its mass and the orbits do not change.
+- Bodies are drawn where they are now, and not where they were when their light left, unless the camera follows a moving one.
+- Bodies do not become dimmer or redder deep in the gravity of the hole. Closer than 3 `rs` that would be visible.
 
 ### Phase 0 prototype
 
-The code is in `web/src/render/black-hole/`. Lengths are in Schwarzschild radii (`rs`).
+The scene `black-hole` still shows the first version. Its code is in `web/src/render/black-hole/`. Lengths are in Schwarzschild radii (`rs`).
 
 1. `tables.ts` integrates light paths when the scene opens, in about 0.2 s, and stores two tables: total deflection (512×512) and inverse radius along the path (256×128).
 2. For each pixel, `shader.ts` reads where the light came from and where it crossed the disk, for up to two crossings.
 3. The size of each pixel on the sky and on the disk is calculated from neighboring paths, not from differences between screen pixels. Those differences are wrong where the image jumps from one crossing to another, and drew dashed lines there.
 4. Rings thinner than a pixel, next to the edge of the shadow, receive ten samples. Other pixels receive one.
 
-`npm run check:black-hole` reads the escape angle and disk radius of individual pixels and compares them with `geodesic.ts`, which integrates each path directly without tables:
+Its accuracy, against `geodesic.ts`:
 
 | Quantity | Largest error on WebGPU and WebGL 2, from 6, 8 and 20 `rs` |
 |---|---|

@@ -23,6 +23,8 @@ export interface Lesson {
   readonly distance: number;
   /** Names of the bodies whose clocks are visible. */
   readonly clocks?: readonly string[];
+  /** Circles show the distances that matter around the black hole. */
+  readonly marks?: boolean;
   /** The scale that shows it, when it is not the cinematic one. */
   readonly mode?: ScaleMode;
   /** How the pace and the camera change by themselves while time passes. */

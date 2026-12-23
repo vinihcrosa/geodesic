@@ -108,6 +108,10 @@ const RINGS_OPEN = Math.sin(17 * DEGREE);
 const RINGS_VIEW = 6.4;
 /** The marks around a black hole reach three radii, and are seen from above. */
 const HOLE_VIEW = 13;
+/** Space around the horizon where the camera does not enter, as if it were air, in radii. */
+const HOLE_AIR = 0.6;
+/** From closer, the shadow would cover the whole page. */
+const HOLE_CLOSEST = 4;
 const HOLE_ELEVATION = 24 * DEGREE;
 
 /**
@@ -165,6 +169,8 @@ export class World {
   readonly radii: Float64Array;
   /** Longest distance from the center of each body to its surface, in radii. */
   private readonly reach: Float64Array;
+  /** Closest view of each body, in radii. */
+  private readonly closest: Float64Array;
   /** Height of the air of each body, in radii. */
   private readonly air: Float64Array;
   /** Index of the body that each one orbits, or -1. */
@@ -186,6 +192,8 @@ export class World {
   readonly simulation: SimulationClient;
   /** In real mode, points show where the asteroids of the belt are. */
   marked = false;
+  /** Circles show the distances that matter around the black holes. */
+  holesMarked = false;
   /** Newest state of the simulation. */
   state: TimedState | null = null;
   /** Impacts that appeared on screen in the last frame. */
@@ -303,6 +311,7 @@ export class World {
     this.scale = new Scale(roster.bodies, options.mode);
     this.radii = this.scale.radii;
     this.reach = new Float64Array(SLOTS).fill(1);
+    this.closest = new Float64Array(SLOTS);
     this.air = new Float64Array(SLOTS);
     this.places = new Float64Array(3 * SLOTS);
     this.rotation = new Rotation(roster.bodies, this.scale.planets);
@@ -323,6 +332,7 @@ export class World {
         radii: this.radii,
         air: this.air,
         reach: this.reach,
+        closest: this.closest,
       },
       0,
       { azimuth: 0, elevation: OVERVIEW_ELEVATION, distance: 40 },
@@ -682,7 +692,8 @@ export class World {
       scale.real[slot] = body.radius;
       radii[slot] = seenRadius(roster.laws[slot] ?? ASTEROID_LAW, body.radius, mode);
       scale.planets[slot] = roster.centers[slot] ?? -1;
-      air[slot] = airHeight(body.look ?? body.id);
+      this.closest[slot] = body.kind === 'black-hole' ? HOLE_CLOSEST : 0;
+      air[slot] = body.kind === 'black-hole' ? HOLE_AIR : airHeight(body.look ?? body.id);
       reach[slot] = rock >= 0 ? this.lookOf(rock).reach : (shape?.reach ?? 1);
       const real = roster.ids[slot] !== 0;
       if (real && body.mass > (roster.bodies[this.heart]?.mass ?? 0)) this.heart = slot;
