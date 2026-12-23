@@ -122,6 +122,18 @@ export const BODY_TYPES: readonly BodyType[] = [
     names: ['Tyche', 'Dimidium', 'Osiris'],
   },
   {
+    id: 'ringed-giant',
+    name: 'Ringed giant',
+    group: 'Planets',
+    summary: 'Like Saturn, 95 Earths',
+    kind: 'planet',
+    look: 'saturn',
+    mass: 5.6834e26 * KILOGRAM,
+    radius: 58_232 * KILOMETER,
+    day: 0.444,
+    names: ['Themis', 'Phoebus', 'Rhea Major'],
+  },
+  {
     id: 'red-dwarf',
     name: 'Red dwarf',
     group: 'Stars',

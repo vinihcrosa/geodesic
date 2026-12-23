@@ -284,6 +284,30 @@ static void test_circle(void) {
     geo_destroy(s);
 }
 
+/* Gas from outside replaces what falls. */
+static void test_fed(void) {
+    geo_simulation *s = begin();
+    const double rs = geo_horizon_radius(HOLE);
+    const int32_t hole = add(s, GEO_BLACK_HOLE, &(geo_body){.mass = HOLE});
+    const double l = geo_disk_momentum(HOLE, 6.0 * rs);
+    CHECK(geo_set_disk(s, hole,
+                       &(geo_disk){.mass = 0.1, .momentum = {0.0, 0.0, 0.1 * l}, .fed = 1.0}) ==
+          GEO_OK);
+    const geo_disk start = disk_of(s, hole);
+    const balance before = measure(s);
+    CHECK(start.fed == 1.0 && start.rate > 0.0);
+    CHECK(geo_advance(s, 50.0, 0) == GEO_OK);
+    const geo_disk end = disk_of(s, hole);
+    CHECK(end.mass == start.mass && end.rate == start.rate && end.radius == start.radius);
+    CHECK(measure(s).mass == before.mass);
+    /* Without more gas it continues as any other one. */
+    CHECK(geo_set_disk(s, hole, &(geo_disk){.mass = 0.1, .momentum = {0.0, 0.0, 0.1 * l}}) ==
+          GEO_OK);
+    CHECK(geo_advance(s, 100.0, 0) == GEO_OK);
+    CHECK(disk_of(s, hole).fed == 0.0 && disk_of(s, hole).mass < start.mass);
+    geo_destroy(s);
+}
+
 /* What a user can give, and two holes that meet. */
 static void test_interface(void) {
     geo_simulation *s = begin();
@@ -326,6 +350,7 @@ int main(void) {
     test_settling();
     test_feeding();
     test_circle();
+    test_fed();
     test_interface();
     return 0;
 }

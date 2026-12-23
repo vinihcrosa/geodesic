@@ -43,6 +43,7 @@ const CLOUD = 1500;
 const DISK: Disk = {
   hole: 0,
   mass: 1e-3,
+  fed: false,
   holeMass: 1,
   inner: 3,
   radius: 10,

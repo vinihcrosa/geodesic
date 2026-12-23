@@ -48,6 +48,7 @@ function forgetEncounter(): void {
   const parameters = new URLSearchParams(window.location.search);
   for (const name of ['encounter', 'lesson', 'count', 'speed', 'mode', 'bodies', 'paused'])
     parameters.delete(name);
+  parameters.set('scene', 'system');
   window.history.replaceState(null, '', `?${parameters}`);
 }
 
@@ -72,6 +73,7 @@ export function ExplorerView({
 }) {
   const [title, setTitle] = useState(opening);
   const [hidden, setHidden] = useState(false);
+  const [introducing, setIntroducing] = useState(() => explorer.introducing);
   const [focus, setFocus] = useState(() => explorer.focus);
   const [mode, setMode] = useState(scale.mode);
   const [tour, setTour] = useState<TourState | null>(null);
@@ -134,7 +136,7 @@ export function ExplorerView({
   useEffect(() => {
     if (title) return;
     const parameters = new URLSearchParams(window.location.search);
-    parameters.set('scene', 'system');
+    if (parameters.get('scene') !== 'black-hole') parameters.set('scene', 'system');
     // A body of the user does not exist after the page is loaded again.
     if (id && !id.startsWith('added-')) parameters.set('focus', id);
     else parameters.delete('focus');
@@ -168,6 +170,29 @@ export function ExplorerView({
     }
     return () => stop.abort();
   }, [title]);
+
+  // So does the introduction of a scene. A movement of the pointer takes the camera, and otherwise it
+  // continues to the first view.
+  useEffect(() => {
+    if (!introducing) return;
+    const end = ({ key }: { key?: string }) => {
+      if (key === 'Tab' || key === 'Shift') return;
+      explorer.introducing = false;
+      setIntroducing(false);
+    };
+    const stop = new AbortController();
+    const { signal } = stop;
+    window.addEventListener('wheel', end as EventListener, { signal, passive: true });
+    window.addEventListener('pointerdown', end as EventListener, { signal });
+    window.addEventListener('keydown', end, { signal });
+    const timer = setInterval(() => {
+      if (!explorer.introducing) setIntroducing(false);
+    }, REFRESH);
+    return () => {
+      stop.abort();
+      clearInterval(timer);
+    };
+  }, [introducing, explorer]);
 
   // Time waits while a body is edited, and continues if it was moving.
   const editor = editing !== null && editing === id;
@@ -321,9 +346,27 @@ export function ExplorerView({
             <br />
             Every world starts where NASA places it on 1 January 2026.
           </p>
-          <button type="button" onClick={() => setTitle(false)}>
-            Explore
-          </button>
+          <p className="choices">
+            <button type="button" onClick={() => setTitle(false)}>
+              Explore
+            </button>
+            <a href="?scene=black-hole">Visit a black hole</a>
+          </p>
+        </div>
+        {legend}
+      </>
+    );
+  }
+  if (introducing && explorer.lesson) {
+    const { name: heading, summary } = explorer.lesson;
+    return (
+      <>
+        <div className="opening introduction">
+          <h1>{heading}</h1>
+          <p>{summary}.</p>
+          <p className="choices">
+            <button type="button">Explore</button>
+          </p>
         </div>
         {legend}
       </>
@@ -591,6 +634,12 @@ function SceneMenu({
       <h2>Scenes</h2>
       <SceneLinks technical={false} />
       <ul>
+        <li>
+          <a href="?scene=black-hole">
+            Black hole
+            <small>The heart of the galaxy, with a disk, worlds and what can happen to them</small>
+          </a>
+        </li>
         <li>
           <button type="button" onClick={onLibrary}>
             Save, open and collisions

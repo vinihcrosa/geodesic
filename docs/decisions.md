@@ -589,3 +589,19 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 **Found in the same change:** since decision 38, the disk wrote its depth before it was calculated, so solid bodies behind the gas were drawn over it. `npm run check:black-hole` now places a sphere on each side of a disk, and fails with the old version.
 
 **The belt is invented.** No belt of asteroids around such a hole is known. The issue asks for 10,000 of them next to a black hole, and the page says that they are not real.
+
+## 41. The main scene has a short address, and its experiments are scenes too
+
+**Decision:** `?scene=black-hole` opens the main scene, and the opening of the site has a button for it. The three experiments are small worlds with their own addresses, and not buttons that change the scene. See [The heart of the galaxy](architecture.md).
+
+**Why:**
+
+- **It is the address to share.** `https://vinihcrosa.github.io/geodesic/?scene=black-hole` starts with the introduction and ends at the strongest view. The site still opens with Saturn, because the solar system is what a visitor can explore for the longest time.
+- **An experiment has to start again with the same result.** A new page starts from the same bits every time, and "Start again" is a link. A button that adds a star to a scene that already ran would meet other worlds each time.
+- **The place of the camera is real.** From 86.8° in the ecliptic, the hole is in front of the real center of the galaxy, so the ring of light around it is the Milky Way.
+
+**The experiments start without a disk.** The disk hides the ring that light makes of a star behind the hole, and the whirl next to the horizon. The third experiment shows how a disk is born.
+
+**The disk of the main scene is always fed.** With the mass that gives it this light, it would fade in some days. See [Disk](physics.md#disk).
+
+**The hole is not enlarged,** and no orbit is invented: all of them are the ones of the physics, and stay within 1% for an hour of watching. The planets and stars are drawn larger than they are, as in the rest of the application, and no planet could survive there. The page says it.

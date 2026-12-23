@@ -147,7 +147,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const slots = bodies.map((_, i) => i);
   const explorer = new Explorer(world);
   if (lesson && previous === null) {
-    explorer.lesson = lesson;
+    explorer.begin(lesson);
     world.holesMarked = lesson.marks ?? false;
     for (const name of lesson.clocks ?? []) {
       explorer.toggleClock(bodies.findIndex((body) => body.name === name));
@@ -973,7 +973,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (i === guide.hole) {
         const radius = bodies[i]?.radius ?? 1;
         if (!motion.matches && passed > 0) diskAge += turnDisk(passed, seconds, radius);
-        lensedDisk.place(disk, radius, diskAge, { physical });
+        const grown = world.diskGrowth.of(disk, world.simulation.timeline.time);
+        lensedDisk.place(disk, radius, diskAge, { physical, grown });
         continue;
       }
       const [real, seen] = [bodies[i]?.radius ?? 0, radii[i] ?? 0];
@@ -1295,10 +1296,17 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     }
   };
 
+  /** The address says where the camera is. */
+  const placed = ['azimuth', 'elevation', 'distance'].some((name) => parameters.has(name));
+  const still = navigator.reducedMotion();
   let course =
-    lesson?.course && previous === null && !parameters.has('speed')
+    lesson?.course &&
+    previous === null &&
+    !parameters.has('speed') &&
+    !(lesson.introduction && (still || placed))
       ? new Course(lesson.course)
       : null;
+  explorer.introducing = course !== null && lesson?.introduction === true;
   let started = previous !== null;
   const startAtBelt = wanted === 'belt' && world.belt.count > 0;
   /** A part of the first view that is written in the page address. */
@@ -1337,10 +1345,15 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   if (lesson && previous === null) {
     const center = bodies.findIndex(({ id }) => id === lesson.bodies[lesson.focus]?.id);
     const radius = radii[center] ?? 1;
+    // An introduction starts far from the first view, and goes to it.
+    const { azimuth, elevation, distance } = {
+      ...lesson,
+      ...(course && lesson.introduction ? lesson.course?.[0] : undefined),
+    };
     navigator.jump(center, {
-      azimuth: given('azimuth', -360, 360, DEGREE) ?? lesson.azimuth * DEGREE,
-      elevation: given('elevation', -89, 89, DEGREE) ?? lesson.elevation * DEGREE,
-      distance: given('distance', 1, 1e7, radius) ?? lesson.distance,
+      azimuth: given('azimuth', -360, 360, DEGREE) ?? azimuth * DEGREE,
+      elevation: given('elevation', -89, 89, DEGREE) ?? elevation * DEGREE,
+      distance: given('distance', 1, 1e7, radius) ?? distance,
     });
     started = true;
   }
@@ -1421,6 +1434,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       if (frame.pathProgress !== null && !watching) followTour(frame.pathProgress);
       explorer.update(frame.delta);
       course?.update(world);
+      if (!course || course.finished) explorer.introducing = false;
       world.advance(frame.delta);
       if (encounter && world.state) {
         if (!parameters.has('speed')) world.simulation.speed = encounter.pace;

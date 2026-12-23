@@ -134,7 +134,14 @@ export function readDisks(
     const value = (k: number) => memory.read(scratch, k);
     if (!(value(0) > 0)) return;
     const momentum = [value(1), value(2), value(3)] as const;
-    disks.push({ id, mass: value(0), momentum, radius: value(4), rate: value(5) });
+    disks.push({
+      id,
+      mass: value(0),
+      momentum,
+      radius: value(4),
+      rate: value(5),
+      fed: value(6) !== 0,
+    });
   });
   return disks;
 }
@@ -144,9 +151,9 @@ export function writeDisk(
   core: CoreExports,
   memory: CoreMemory,
   simulation: number,
-  { id, mass, momentum }: HoleDisk,
+  { id, mass, momentum, fed }: HoleDisk,
 ): void {
-  memory.write(memory.scratch, [mass, ...momentum, 0, 0]);
+  memory.write(memory.scratch, [mass, ...momentum, 0, 0, fed ? 1 : 0]);
   check(core.geo_set_disk(simulation, id, memory.scratch));
 }
 
@@ -187,10 +194,11 @@ export function readSnapshot(
       until,
       delay,
     })),
-    disks: readDisks(core, memory, simulation, massive).map(({ id, mass, momentum }) => ({
+    disks: readDisks(core, memory, simulation, massive).map(({ id, mass, momentum, fed }) => ({
       id,
       mass,
       momentum,
+      fed,
     })),
   };
 }

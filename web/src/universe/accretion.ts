@@ -21,6 +21,8 @@ export interface Disk {
   readonly hole: number;
   /** In solar masses: the one of the disk, and the one inside the horizon. */
   readonly mass: number;
+  /** Gas from outside replaces what falls, see `DiskStart`. */
+  readonly fed: boolean;
   readonly holeMass: number;
   /** Radius of the last stable orbit and mean radius of the gas, in AU. */
   readonly inner: number;
@@ -76,7 +78,7 @@ export const shownLight = (strength: number): number => {
 
 /** Describes a disk from what the simulation says. `whole` is the mass of the hole with it. */
 export function describeDisk(
-  { id, mass, momentum, radius, rate }: DiskReading,
+  { id, mass, momentum, radius, rate, fed = false }: DiskReading,
   whole: number,
 ): Disk {
   const holeMass = Math.max(whole - mass, 0);
@@ -85,6 +87,7 @@ export function describeDisk(
   return {
     hole: id,
     mass,
+    fed,
     holeMass,
     inner: DISK_EDGE * horizonRadius(whole),
     radius,
@@ -113,6 +116,36 @@ export function disksAt({ from, to, fraction }: TimelineView): readonly Disk[] {
     };
     return [describeDisk(now, mass[place] ?? 0)];
   });
+}
+
+/**
+ * How much of a new disk is visible, from 0 to 1. The simulation adds all the gas that falls to the
+ * whole disk at once. In reality it needs a part of an orbit to spread, and here it has this one.
+ */
+export const SPREADING = 0.25;
+
+/** Remembers when each disk appeared. */
+export class DiskGrowth {
+  private readonly born = new Map<number, number>();
+  private started = false;
+
+  /** Call it for each moment on screen, in days. The disks of the first one were always there. */
+  update(disks: readonly Disk[], time: number): void {
+    for (const hole of this.born.keys()) {
+      if (!disks.some((disk) => disk.hole === hole)) this.born.delete(hole);
+    }
+    for (const { hole } of disks) {
+      if (!this.born.has(hole)) this.born.set(hole, this.started ? time : -Infinity);
+    }
+    this.started = true;
+  }
+
+  of({ hole, radius, holeMass }: Disk, time: number): number {
+    const orbit = 2 * Math.PI * Math.sqrt(radius ** 3 / (GRAVITY * holeMass));
+    const part = (time - (this.born.get(hole) ?? -Infinity)) / (SPREADING * orbit);
+    // The time goes back with an undo, and then the disk was there.
+    return part < 0 ? 1 : Math.min(part, 1);
+  }
 }
 
 /** How the colors of the disks are chosen. See "Disk of a black hole" in docs/rendering.md. */

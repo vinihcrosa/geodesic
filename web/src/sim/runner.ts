@@ -99,10 +99,10 @@ function setDisk(
   body: BodyValues,
 ): void {
   if (!body.disk) return;
-  const { mass, radius, axis } = body.disk;
+  const { mass, radius, axis, fed } = body.disk;
   const size = mass * core.geo_disk_momentum(body.mass, radius);
   const momentum: Triple = [axis[0] * size, axis[1] * size, axis[2] * size];
-  writeDisk(core, memory, simulation, { id, mass, momentum });
+  writeDisk(core, memory, simulation, { id, mass, momentum, fed });
 }
 
 /** Tells with which radii some bodies with consecutive identifiers collide. */

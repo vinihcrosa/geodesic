@@ -20,6 +20,8 @@ Every image comes from the application.
 
 **Ready to watch:** [the impact that made the Moon](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=giant-impact), [the end of the dinosaurs](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=asteroid), [a planet is destroyed](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=destruction), [a rain of asteroids](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=rain), [a broken comet](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=comet), [a star that passes by](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=star) and [a black hole that crosses the solar system](https://vinihcrosa.github.io/geodesic/?scene=system&encounter=black-hole).
 
+**[The heart of the galaxy](https://vinihcrosa.github.io/geodesic/?scene=black-hole):** a black hole of 4.3 million Suns with its disk, worlds and 10,000 asteroids, and three experiments: [a star flies by](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=flyby), [nothing comes back](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=capture) and [a star feeds the hole](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=disruption).
+
 **Next to a black hole:** [an orbit that turns](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=precession), [the last stable orbit](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=last-orbit), [two clocks](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=clocks), [a star torn apart](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=torn-star) and [a disk that fades](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=disk).
 
 **Understand gravity:** [one star](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=one), [two equal stars](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=two), [an orbit](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=orbit), and the grid around [the whole system](https://vinihcrosa.github.io/geodesic/?scene=system&focus=system&field=grid), [the Earth](https://vinihcrosa.github.io/geodesic/?scene=system&focus=earth&distance=16&elevation=22&field=grid), [Jupiter](https://vinihcrosa.github.io/geodesic/?scene=system&focus=jupiter&distance=16&elevation=22&field=grid) and [the Sun](https://vinihcrosa.github.io/geodesic/?scene=system&focus=sun&distance=16&elevation=22&field=grid).
@@ -115,6 +117,7 @@ npm run browser
 | `npm run benchmark` | Measures a scene in Chromium, see [Performance](docs/performance.md) |
 | `npm run check` | Runs all the checks below with one build. About ten minutes |
 | `npm run check:black-hole` | Compares the drawn black hole with direct integration of light paths |
+| `npm run check:heart` | Checks in Chromium the main scene of the black hole: its introduction, its image, its cameras and its experiments |
 | `npm run check:simulation` | Checks in Chromium the time control, the selection of bodies, and that slow or failed physics never freezes the page |
 | `npm run check:scales` | Checks in Chromium that images stay still and in order at any distance, and that the scene survives the loss of the graphics card |
 | `npm run check:camera` | Checks in Chromium that journeys between planets are smooth and can be interrupted, and that a followed body stays in place |
