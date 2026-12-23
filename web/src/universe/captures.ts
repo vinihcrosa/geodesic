@@ -11,6 +11,8 @@ export interface Capture {
   readonly mass: number;
   /** It is gas of a body that the tide of the hole tore apart, and not a body. */
   readonly gas?: boolean;
+  /** This gas went to the disk of the hole, and not directly into it. */
+  readonly settled?: boolean;
   /** Of the simulation, in days. */
   readonly time: number;
   /** From the center of the hole to the place where the body disappeared, and that place in AU. */
@@ -23,8 +25,9 @@ export interface Captured {
   /** Bodies, without the gas. */
   readonly count: number;
   readonly mass: number;
-  /** The part of the mass that was gas. */
+  /** The part of the mass that was gas, and what the disk of the hole received besides it. */
   readonly gas: number;
+  readonly settled: number;
   /** The last body with a name. */
   readonly last: string;
 }
@@ -58,6 +61,7 @@ export class Captures {
         this.older.set(old.hole, include(this.older.get(old.hole), old));
       }
     }
+    if (capture.settled) return;
     // Hundreds of bodies can fall together: a new mark only appears when there is room.
     const most = capture.gas ? GAS_RIPPLES : MOST_RIPPLES;
     if (this.ripples.length < most || capture.name !== '') {
@@ -84,9 +88,10 @@ export class Captures {
   }
 }
 
-const include = (sum: Captured | undefined, { mass, name, gas }: Capture): Captured => ({
+const include = (sum: Captured | undefined, { mass, name, gas, settled }: Capture): Captured => ({
   count: (sum?.count ?? 0) + (gas ? 0 : 1),
-  gas: (sum?.gas ?? 0) + (gas ? mass : 0),
-  mass: (sum?.mass ?? 0) + mass,
+  gas: (sum?.gas ?? 0) + (gas && !settled ? mass : 0),
+  settled: (sum?.settled ?? 0) + (settled ? mass : 0),
+  mass: (sum?.mass ?? 0) + (settled ? 0 : mass),
   last: name || (sum?.last ?? ''),
 });

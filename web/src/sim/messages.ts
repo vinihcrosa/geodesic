@@ -13,6 +13,16 @@ export interface BodyShape {
   readonly pole: Triple;
 }
 
+/** The disk of gas that a black hole starts with, see "Disk" in docs/physics.md. */
+export interface DiskStart {
+  /** In solar masses. It is a part of the mass of the hole. */
+  readonly mass: number;
+  /** Mean radius in AU. */
+  readonly radius: number;
+  /** Direction of its axis. The gas turns around it like the Earth around the north. */
+  readonly axis: Triple;
+}
+
 /** Position, velocity, mass and radius, in AU, days and solar masses. */
 export interface BodyValues {
   readonly position: Triple;
@@ -24,6 +34,8 @@ export interface BodyValues {
    * is undefined, and makes a sphere when it is null.
    */
   readonly shape?: BodyShape | null | undefined;
+  /** Only for a black hole that is new. */
+  readonly disk?: DiskStart | undefined;
 }
 
 /** What decides with which radius a body collides, see `geo_traits` in the core. */
@@ -84,6 +96,24 @@ export interface ClockReading extends LocalClock {
   readonly running: boolean;
 }
 
+/** The disk around a black hole. */
+export interface HoleDisk {
+  /** Identifier of the hole. */
+  readonly id: number;
+  /** In solar masses. The mass of the hole includes it. */
+  readonly mass: number;
+  /** Angular momentum around the hole, in solar mass * AU^2 / day. */
+  readonly momentum: Triple;
+}
+
+/** A disk at one moment. */
+export interface DiskReading extends HoleDisk {
+  /** Mean radius in AU. */
+  readonly radius: number;
+  /** What falls from it into the hole, in solar masses per day. */
+  readonly rate: number;
+}
+
 /** Results of an impact, in the order of `geo_outcome` in the core. */
 export const OUTCOMES = [
   'passed',
@@ -94,6 +124,7 @@ export const OUTCOMES = [
   'shattered',
   'captured',
   'torn',
+  'settled',
 ] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
@@ -122,7 +153,8 @@ export interface Collision {
   readonly dustVelocity: Triple;
   /**
    * The fragments have consecutive identifiers, and come from the first or the second body. When a
-   * hole captures the gas of a torn body, `pieces` is how many parts of it are in this report.
+   * hole captures the gas of a torn body, or its disk receives it, `pieces` is how many parts of it
+   * are in this report.
    */
   readonly pieces: number;
   readonly firstPiece: number;
@@ -354,6 +386,7 @@ export interface StateMessage {
   /** The impacts since the previous state, in the order of time. */
   collisions: readonly Collision[];
   clocks: readonly ClockReading[];
+  disks: readonly DiskReading[];
   /** Buffers created since the simulation started. It stops growing in normal operation. */
   buffersCreated: number;
   /**

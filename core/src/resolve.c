@@ -1,5 +1,6 @@
 #include "resolve.h"
 
+#include "disk.h"
 #include "hole.h"
 #include "impact.h"
 #include "simulation.h"
@@ -213,18 +214,22 @@ static void join_bodies(geo_simulation *s, const int32_t ids[2], const impact_bo
     }
 }
 
-/* A hole that rotates faster than this would have no horizon. */
-static double fastest_hole(double mass) { return GEO_G * mass * mass / GEO_SPEED_OF_LIGHT; }
-
 /*
- * Reports that a hole captured a part of a stream. Hundreds of them can fall in a moment, so the
- * ones that follow each other are together in one report, and the sum of its mass is always exact.
+ * Reports that a hole or its disk took a part of a stream. Hundreds of them can fall in a moment,
+ * so the ones that follow each other are together in one report, and the sum of its mass is exact.
  */
 static void report_gas(geo_simulation *s, geo_collision *report) {
     report->piece_count = 1;
-    geo_collision *last = s->report_count > 0 ? &s->reports[s->report_count - 1] : NULL;
-    if (last && last->outcome == GEO_CAPTURED && last->piece_count > 0 &&
-        last->ids[0] == report->ids[0]) {
+    /* What falls into the hole and into its disk can take turns. */
+    geo_collision *last = NULL;
+    for (int32_t i = s->report_count - 1; i >= 0 && i >= s->report_count - 2 && !last; --i) {
+        geo_collision *other = &s->reports[i];
+        last = other->outcome == report->outcome && other->piece_count > 0 &&
+                       other->ids[0] == report->ids[0]
+                   ? other
+                   : NULL;
+    }
+    if (last) {
         report->masses[1] += last->masses[1];
         report->energy += last->energy;
         report->piece_count += last->piece_count;
@@ -236,9 +241,11 @@ static void report_gas(geo_simulation *s, geo_collision *report) {
 
 /*
  * The body disappears in the hole, which receives its mass, its momentum and all the angular
- * momentum that the pair had, with the term of the model. See "Capture" in docs/physics.md.
+ * momentum that the pair had, with the term of the model. See "Capture" in docs/physics.md. Gas
+ * that settles gives the angular momentum to the disk around the hole.
  */
-static void capture(geo_simulation *s, const int32_t ids[2], const impact_body before[2]) {
+static void capture(geo_simulation *s, const int32_t ids[2], const impact_body before[2],
+                    bool settles) {
     const impact_body *hole = &before[0];
     const impact_body *body = &before[1];
     double x[3];
@@ -255,25 +262,26 @@ static void capture(geo_simulation *s, const int32_t ids[2], const impact_body b
     whole.radius = horizon_radius(whole.mass);
     const double share = body->mass / whole.mass;
     const double extra = distance > 0.0 ? body->mass * hole_momentum_factor(hole->radius, x) : 0.0;
+    /* Two holes can meet, and then the disk of the lighter one falls with it. */
+    double fallen[3];
+    double orbit[3];
+    end_disk(s, ids[1], fallen);
     for (int32_t k = 0; k < 3; ++k) {
         whole.position[k] += share * x[k];
         whole.velocity[k] += share * v[k];
-        whole.spin[k] += body->spin[k] + (share * hole->mass + extra) * turn[k];
-    }
-    const double spin = length(whole.spin);
-    const double most = fastest_hole(whole.mass);
-    for (int32_t k = 0; k < 3 && spin > most; ++k) {
-        whole.spin[k] *= most / spin;
+        orbit[k] = (share * hole->mass + extra) * turn[k];
+        fallen[k] += body->spin[k] + (settles ? 0.0 : orbit[k]);
     }
 
     const double speed = length(v);
-    const impact result = {.outcome = GEO_CAPTURED,
+    const impact result = {.outcome = settles ? GEO_SETTLED : GEO_CAPTURED,
                            .speed = speed,
                            .escape_speed = GEO_SPEED_OF_LIGHT,
                            .energy = 0.5 * share * hole->mass * speed * speed};
     geo_collision report = describe_collision(s, ids, before, &result);
     for (int32_t k = 0; k < 3; ++k) {
-        report.position[k] = hole->position[k] + hole->radius * report.normal[k];
+        report.position[k] =
+            settles ? body->position[k] : hole->position[k] + hole->radius * report.normal[k];
     }
     geo_traits traits;
     const bool gas = geo_get_traits(s, ids[1], &traits) == GEO_OK && traits.origin == GEO_STREAM;
@@ -294,6 +302,18 @@ static void capture(geo_simulation *s, const int32_t ids[2], const impact_body b
     /* An asteroid can be lighter than the last digit of the mass of the hole. What the rounding
      * leaves out is here, in an order that is exact. */
     s->losses.mass = lost + ((hole->mass - after.mass) + body->mass);
+    geo_kind kind;
+    int32_t index;
+    if (locate_body(s, ids[0], &kind, &index)) {
+        /* This did not leave the system: the hole or its disk turn with it. */
+        for (int32_t k = 0; k < 3; ++k) {
+            s->losses.angular_momentum[k] -= body->spin[k] + orbit[k];
+        }
+        turn_hole(s, index, fallen);
+        if (settles) {
+            feed_disk(s, ids[0], body->mass, orbit);
+        }
+    }
     if (gas) {
         report_gas(s, &report);
     } else {
@@ -372,7 +392,17 @@ static void disrupt(geo_simulation *s, const int32_t ids[2], const impact_body b
 
 static bool is_hole(const impact_body *b) { return b->material == GEO_BLACK_HOLE && b->mass > 0.0; }
 
+/* Gas that a contact finds outside of the hole itself goes to the disk. */
+static bool settles_there(const geo_simulation *s, int32_t id, const impact_body *hole,
+                          double distance) {
+    geo_traits traits;
+    return geo_get_traits(s, id, &traits) == GEO_OK && traits.origin == GEO_STREAM &&
+           distance > HOLE_CAPTURE * hole->radius * (1.0 + 1e-6);
+}
+
 void resolve_contact(geo_simulation *s, const int32_t ids[2]) {
+    settle_disk(s, ids[0]);
+    settle_disk(s, ids[1]);
     impact_body before[2] = {read_impact_body(s, ids[0]), read_impact_body(s, ids[1])};
     int32_t order[2] = {ids[0], ids[1]};
     body_place places[2];
@@ -401,7 +431,7 @@ void resolve_contact(geo_simulation *s, const int32_t ids[2]) {
         order[1] = ids[0];
     }
     if (captured) {
-        capture(s, order, before);
+        capture(s, order, before, settles_there(s, order[1], &before[0], length(apart)));
         return;
     }
     /* Fragments only break into dust, so that an impact cannot start an endless sequence. A body

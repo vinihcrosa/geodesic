@@ -306,7 +306,7 @@ Between two bodies whose masses differ less than 20 times, a mark shows the plac
 
 ## Black hole, until its final image
 
-A dark sphere with the size of the horizon and a line on its edge, and three circles on the plane of its axis: the photon sphere (1.5 `rs`), the capture radius of what falls from far away (2 `rs`) and the last stable orbit (3 `rs`). `web/src/render/technical/hole-marks.ts` draws them. Phase 7 replaces this with the bent light.
+A dark sphere with the size of the horizon and a line on its edge, and three circles on the plane of its axis, or of its [disk](#disk-of-a-black-hole): the photon sphere (1.5 `rs`), the capture radius of what falls from far away (2 `rs`) and the last stable orbit (3 `rs`). `web/src/render/technical/hole-marks.ts` draws them. Phase 7 replaces this with the bent light.
 
 In cinematic scale, a black hole with less than 4.3 million solar masses is enlarged: its visible radius grows with the mass to the power of 0.08, from 0.027 AU for 2.5 Suns to 0.085 AU. From there, it has its real size in both scales.
 
@@ -324,6 +324,16 @@ The physics gives 3,000 points. `web/src/render/stream/` draws them as one conti
 - In cinematic scale the gas starts with the size that the body had on screen, and takes its real place within a second. Near an enlarged hole it follows the same law as everything else.
 
 **The camera and the clock have a course** (`web/src/universe/course.ts`): a disruption lasts seconds and the return of the gas lasts hours. The pace and the distance change by equal factors in equal times. As soon as the user moves the camera or changes the speed, that one is theirs.
+
+## Disk of a black hole
+
+`web/src/render/technical/hole-disks.ts` draws a flat ring that adds its light, from the last stable orbit outwards, on the plane in which the gas turns. It is a simple image, which Phase 7 replaces with bent light. Everything it uses is in `Disk`, in `web/src/universe/accretion.ts`: the mass, the radii, the axis, what falls each day, the luminosity, that luminosity as a part of the limit of Eddington, and the temperature. `World.disks` has them for the moment on screen.
+
+- **Where it shines.** The heat of each radius is the one of a thin disk. Its light would fall with the fourth power of the heat, and here it falls with 3.6.
+- **How much.** With `s`, the part of the limit of Eddington, the light on screen is `2.2 s^0.7 / (1 + s^0.7)`. It always grows when the real one does, but the real one changes by a million times.
+- **The color is an illustration.** At its real temperature, the whole disk would be the same blue. The hottest place has 8,200 K on screen, and the others are colder in the right proportion.
+- **The arms** only show that the gas turns, faster on the inside. A real turn takes seconds or minutes, much less than a second at the pace of the scenes. They stop in a pause and with reduced motion.
+- **The outer edge** is soft, at 2.2 times the mean radius of the gas and at most 80 horizon radii. Around an enlarged hole, distances follow `holeFactor`, like everything else.
 
 ## Technical view
 

@@ -51,6 +51,7 @@ import {
   type SizeLaw,
 } from './scale';
 import { GravityControls } from './gravity-controls';
+import { disksAt, type Disk } from './accretion';
 import { LocalClocks } from './local-clocks';
 import { Navigator, type Viewpoint } from './navigator';
 
@@ -195,6 +196,8 @@ export class World {
   readonly captures = new Captures();
   /** The gas of the bodies that tides tore apart. */
   readonly streams = new Streams();
+  /** The gas that turns around black holes. */
+  disks: readonly Disk[] = [];
   /** Impacts that `aftermath` does not know yet. */
   private readonly fresh: Impact[] = [];
   /** The heaviest body, in the center of the system. */
@@ -462,6 +465,7 @@ export class World {
     interpolatePositions(view, 'small', this.small);
     this.distributeAll(bodies.massive.count);
     this.placeGas();
+    this.disks = disksAt(view);
     if (this.scale.hasLargeHoles) this.clearBelt();
     this.placeBodies();
     for (const slot of moved) {
@@ -583,7 +587,7 @@ export class World {
       const seen = ids.map((id, i) =>
         seenRadius(roster.lawOf(id), radii[i] ?? 0, this.scale.mode),
       ) as unknown as readonly [number, number];
-      if (outcome === 'captured') {
+      if (outcome === 'captured' || outcome === 'settled') {
         this.recordCapture(collision);
         // The gas of a torn body is not in any list.
         if (pieces > 0) continue;
@@ -631,7 +635,8 @@ export class World {
     });
   }
 
-  private recordCapture({ ids, time, masses, position, normal, pieces }: Collision): void {
+  private recordCapture(collision: Collision): void {
+    const { ids, time, masses, position, normal, pieces, outcome } = collision;
     const { roster } = this;
     const slot = roster.find(ids[1]);
     const body = roster.bodies[slot];
@@ -641,6 +646,7 @@ export class World {
       name: body?.name ?? '',
       mass: masses[1],
       gas: pieces > 0,
+      settled: outcome === 'settled',
       time: Math.min(time, this.simulation.timeline.time),
       direction: normal,
       position,

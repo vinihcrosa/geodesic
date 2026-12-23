@@ -2,10 +2,11 @@ import {
   ORIGINS,
   MATERIALS,
   type FragmentLimits,
+  type HoleDisk,
   type LocalClock,
   type Triple,
 } from '../sim/messages';
-import { MAX_CLOCKS } from '../sim/core';
+import { MAX_CLOCKS, MAX_DISKS } from '../sim/core';
 import { LOSS_VALUES, SHAPE_VALUES, type SavedGroup, type Snapshot } from '../sim/snapshot';
 import { solarSystem, visitedAsteroids, type KnownBody } from '../sim/systems';
 import type { SavedMarks } from './aftermath';
@@ -334,6 +335,17 @@ function readSnapshot(part: Part): Snapshot {
       delay: clock.get('delay').number(0, until - since),
     };
   };
+  const disks = part.get('disks');
+  const readDisk = (disk: Part): HoleDisk => {
+    const id = disk.get('id').integer(1, nextId - 1);
+    const place = massive.ids.indexOf(id);
+    if (MATERIALS[massive.material[place] ?? 0] !== 'hole') disk.get('id').fail();
+    return {
+      id,
+      mass: disk.get('mass').number(0, massive.values[8 * place + 6] ?? 0),
+      momentum: disk.get('momentum').triple(),
+    };
+  };
   return {
     time,
     nextId,
@@ -351,6 +363,7 @@ function readSnapshot(part: Part): Snapshot {
     shapes: part.get('shapes').doubles(SHAPE_VALUES * massive.count),
     small,
     clocks: clocks.missing ? [] : clocks.list(readClock, MAX_CLOCKS),
+    disks: disks.missing ? [] : disks.list(readDisk, MAX_DISKS),
   };
 }
 

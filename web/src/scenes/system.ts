@@ -22,6 +22,7 @@ import { loadStars } from '../render/star-catalog';
 import { Stage } from '../render/stage';
 import { GravityPointer } from '../render/gravity/pointer';
 import { GravityViews } from '../render/gravity/views';
+import { HoleDisks } from '../render/technical/hole-disks';
 import { HoleMarks } from '../render/technical/hole-marks';
 import { RecentPaths } from '../render/technical/recent-paths';
 import { Labels } from '../render/technical/labels';
@@ -172,6 +173,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   const orbits = new Ribbons(bodies.length * 4 * ORBIT_SEGMENTS, 1, screen);
   const launchLines = new Ribbons(MOST_LAUNCH_LINES, 1.75, screen);
   const holeMarks = new HoleMarks(screen);
+  const holeDisks = new HoleDisks();
   const recentPaths = new RecentPaths(screen);
   const sunTemperature = numberParameter(parameters, 'temperature', SUN_TEMPERATURE, 2000, 40_000);
   /** The Sun keeps the one that was measured until it receives a large mass. */
@@ -186,7 +188,8 @@ async function create(context: SceneContext): Promise<SceneInstance> {
   let sunAge = 0;
   /** See Star.place. Negative before the first frame. */
   let glare = -1;
-  stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh, holeMarks.mesh, recentPaths.mesh);
+  stage.scene.add(spheres.mesh, orbits.mesh, launchLines.mesh, recentPaths.mesh);
+  stage.scene.add(holeMarks.mesh, holeDisks.mesh);
   const createStar = (slot: number, body: KnownBody): Star => {
     const model = new Star(noise, heatOf(body), slot);
     starModels.set(slot, model);
@@ -845,15 +848,27 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     bodies.forEach((body, i) => {
       const mark = marks[i];
       if (body.kind !== 'black-hole' || !mark?.inFront || mark.size <= SMALLEST_RADIUS) return;
-      const { pole: normal } = body.rotation;
-      holeMarks.add(place(i), radii[i] ?? 0, mark.size, normal, axes, !explorer.clean);
       const id = world.roster.ids[i];
+      const normal = world.disks.find(({ hole }) => hole === id)?.axis ?? body.rotation.pole;
+      holeMarks.add(place(i), radii[i] ?? 0, mark.size, normal, axes, !explorer.clean);
       for (const { capture, age } of world.captures.ripples) {
         if (capture.hole !== id) continue;
         holeMarks.addRipple(place(i), radii[i] ?? 0, axes, age / RIPPLE_LENGTH, motion.matches);
       }
     });
     holeMarks.finish();
+  };
+
+  /** The gas that turns around black holes. */
+  const drawDisks = () => {
+    holeDisks.begin();
+    for (const disk of world.disks) {
+      const i = world.roster.find(disk.hole);
+      if (i < 0) continue;
+      const [real, seen] = [bodies[i]?.radius ?? 0, radii[i] ?? 0];
+      holeDisks.add(disk, place(i), real, seen, motion.matches ? 0 : world.streams.now);
+    }
+    holeDisks.finish();
   };
 
   /** The paths of what a black hole captured stay for some seconds. */
@@ -1242,6 +1257,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
     orbits.dispose();
     launchLines.dispose();
     holeMarks.dispose();
+    holeDisks.dispose();
     recentPaths.dispose();
     globes.dispose();
     for (const rock of rocks) rock?.dispose();
@@ -1309,6 +1325,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       mostParticles = Math.max(mostParticles, impactScene.alive);
       layer.dataset['impacts'] = String(impacts);
       layer.dataset['gas'] = String(world.streams.count);
+      layer.dataset['disk'] = String(world.disks[0]?.strength ?? 0);
       layer.dataset['fragments'] = String(world.roster.fragments.size);
       layer.dataset['particles'] = String(impactScene.alive);
       pointCamera();
@@ -1318,6 +1335,7 @@ async function create(context: SceneContext): Promise<SceneInstance> {
       store.upload();
       drawBodies(frame.delta);
       drawHoles();
+      drawDisks();
       drawRocks();
       drawBelt(frame.delta);
       drawGas();

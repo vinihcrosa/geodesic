@@ -215,9 +215,35 @@ The near side of a body falls faster than the far side. Close enough to somethin
 **What this leaves out:**
 
 - A real star that only touches the distance loses its outer layers and survives. Here it is always torn completely.
-- The parts do not push or attract each other. Real gas hits itself when the stream comes back around the hole, and that shock turns it into a disk.
+- The parts do not push or attract each other. Real gas hits itself when the stream comes back around the hole. Here it joins the [disk](#disk) at that moment.
 - Small bodies attract nothing. The moment of the disruption and each capture conserve mass, momentum and angular momentum, but in between the gas moves without pulling back on the hole. A star of 0.6 Suns next to one of 5,000 is 0.01% of it.
 - The flattening of the star before it breaks, and its rotation, do not change the parts.
+
+## Disk
+
+Gas that comes back around a black hole hits itself, becomes hot and turns into a disk, which friction brings slowly to the hole. `core/src/disk.c` replaces all of this with three numbers for each hole: the mass of the disk, its angular momentum and the time of the last change. **It is an approximation and not a fluid simulation.**
+
+- **What becomes part of it.** Only parts of a stream, see [Tides](#tides). A part settles when it returns to about the distance where the star was torn, 1.05 times larger, on its way inwards, or when its orbit never leaves that distance. It has to be bound to the hole, with a specific angular momentum above `2 rs c`: with less, it falls straight into the hole. Asteroids and planets never settle.
+- **What it receives.** The mass and the angular momentum of the part around the hole. The momentum goes to the body of the hole, as in a capture. Each arrival is an event with the outcome "settled".
+- **Its mass belongs to the body of the hole.** The hole inside the horizon has `M - m`. When gas falls from the disk, the body does not change, so no orbit notices. The radius of the horizon is also calculated with `M`. For a disk of a thousandth of the mass, that is a thousandth.
+- **How it falls.** With a mean specific angular momentum `l`, the gas falls in the time `l³ / (0.01 (GM)²)`: the time of a turn divided by `2 pi` and by `alpha (H/R)²`, with the usual `alpha = 0.1` and a disk whose thickness is 0.3 of its radius (Shakura and Sunyaev, 1973). What falls takes only the momentum of the last stable orbit, `l0 = sqrt(3) rs c`, so what is left turns with more of it and moves outwards: `l = l0 + a/x`, where `x` is the part of the mass that is left. This equation has an exact solution, so the result does not depend on the steps, the pace or the computer.
+- **Its radius** is the one of the circular orbit with the mean angular momentum, in the [model of the black hole](#black-hole), and never less than `3 rs`.
+- **The rotation of the hole** receives the momentum of the gas that falls, with the limit of a capture. It is written when something changes the disk.
+- Up to 8 holes can have a disk. Two disks do not exist around one hole: when two holes become one, the disk of the lighter one falls with it. A scene can start with a disk, `geo_set_disk`.
+
+**Its light** is calculated by the page from those numbers, in `web/src/universe/accretion.ts`:
+
+- **Luminosity:** 5.72% of the energy of the mass that falls, `(1 - sqrt(8/9)) m' c²`, which is what gas loses until the last stable orbit of a hole that does not rotate.
+- **The limit of Eddington,** 32,840 Suns for each solar mass of the hole: more light than that pushes the gas away. Above it, the light grows as `1 + ln(L / limit)`.
+- **Temperature:** the one of a thin disk, highest at 4.08 `rs`, from hundreds of thousands to millions of kelvin.
+
+**What this leaves out:**
+
+- The gas has no pressure, magnetic field or waves, and the disk no thickness. The whole disk has one mean radius and one plane, the one of the sum of its angular momentum.
+- A shock takes longer than one passage to make a circle of an orbit. Here it happens at once.
+- Above the limit of Eddington, much of the gas of a real disk is blown away as wind. Here all of it falls into the hole.
+- The mass that leaves as light, up to 5.7% of what falls, stays in the hole, so that the sum is exact.
+- The disk does not collide with bodies that cross it, and does not attract them apart from the hole.
 
 ## Local clocks
 
@@ -341,6 +367,9 @@ Another version of Geodesic can change an integrator. The initial state is then 
 | Angular momentum of the same stars | Relative error below 1e-12 | 2.8e-15 |
 | Mass of the hole, the stream and what left, after a close passage with captures | Relative error below 1e-12 | 6.5e-14 |
 | Part of a star from far away that escapes | Half | 50.1% |
+| Mass of a disk that falls, at 3, 6 and 60 `rs`, against a numerical integration of its equation | Relative error below 1e-12 | 6.8e-15 |
+| Mass and angular momentum when gas becomes part of a disk, in 40 cases | Relative error below 1e-12 | Below 1e-16 and 8.4e-14 |
+| Mass of the stream, the disk and the hole while a star feeds a disk for 3 days | Relative error below 1e-12 | 2.2e-16 |
 | Clock at rest, from 1.02 `rs` to 1,000,000 `rs`, against `sqrt(1 - rs/r)` | Within 0.1% | 2.7e-15 |
 | Clock in ten turns of circular orbits, from 3.2 `rs` to 100,000 `rs`, against `sqrt(1 - 1.5 rs/r)` | Within 0.1% | 2.6e-11 |
 | What a clock loses in six eccentric orbits, against an independent calculation | Within 0.1% | 2.5e-8 |
@@ -443,6 +472,6 @@ Compared with the size of its orbit, each moon is within 0.019% after 30 days, 0
 
 - Outside the black hole model, gravity is Newtonian and acts instantly. Massive bodies are points or slightly flattened spheres.
 - The relativistic force is derived for light bodies around one black hole. It is not valid for two black holes of similar mass.
-- Bodies have no internal structure. Tidal disruption is a rule based on distance, not a fluid simulation, see [Tides](#tides).
+- Bodies have no internal structure. Tidal disruption is a rule based on distance, and the disk of a black hole is three numbers. None of them is a fluid simulation, see [Tides](#tides) and [Disk](#disk).
 - Gravitational waves are not simulated.
 - The deformed grid is an illustration of gravitational potential, not a solution of Einstein's equations.

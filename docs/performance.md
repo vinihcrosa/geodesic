@@ -333,6 +333,21 @@ The version of #52, "High", 3024×1964, one capped run of 25 s of each case on C
 - `--params="lesson=torn-star"` and `--params="encounter=black-hole"`. `npm run check:tides` checks both at 1440×900.
 - **The physics of the visitor passes its budget of 8 ms for a moment.** It tears four moons and Jupiter in two hours of simulated time, and each one starts 3,000 bodies. The time bar then says "Only 24 minutes / s", for example. Frames do not wait, and the clock never stands still for more than 0.3 s. Before the massive bodies were calculated once for each moment, and before a step that is too long was divided at once by what it needs, the same hours took 5.8 times more work, and the clock stood still for 3 s.
 
+### Disk of a black hole
+
+The version of #54, "High", 3024×1964, one capped run of 25 s of each case. Times are median, 95% and 99%, in ms.
+
+| Case | FPS | GPU | Main thread | Physics |
+|---|---|---|---|---|
+| A scene with a disk, WebGPU | 60.0 | 4.3, 6.4, 7.2 | 1.6, 2.0, 2.5 | 0.0, 0.1, 0.2 |
+| A scene with a disk, WebGL 2 | 60.0 | 6.8, 15.9, 20.5 | 1.6, 2.4, 2.8 | 0.0, 0.1, 0.2 |
+| The gas of a star feeds a disk, WebGPU | 60.0 | 5.4, 9.4, 10.6 | 3.0, 3.7, 3.9 | 0.3, 0.5, 1.3 |
+| The gas of a star feeds a disk, WebGL 2, two runs | 59.8 and 60.0 | 7.0–7.6, 16.3–16.8, 18.6–19.4 | 2.9–3.0, 3.6–3.7, 4.0–4.4 | 0.3, 0.4–0.5, 1.3–1.4 |
+| The same without the image of the disk, WebGL 2 | 60.0 | 8.2, 15.6, 17.6 | 2.9, 3.7, 4.6 | 0.3, 0.5, 1.7 |
+
+- `--params="lesson=disk"` and `--params="lesson=torn-star&speed=0.00046"`. `npm run check:disk` checks both at 1440×900.
+- **The image of the disk is not visible in the times**: the differences with and without it are smaller than the ones between two runs. The high 95% on WebGL 2 is there without it too. With so little work, the card lowers its clock, and the same frame takes longer.
+
 ### Asteroid prototype
 
 This scene of Phase 0 was replaced by the belt in #33. Its measurements stay for comparison.

@@ -479,3 +479,24 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 - Scenes of something that lasts seconds and then hours have a course for the clock and the camera, which the user can take at any moment. A constant pace shows either the disruption or the stream.
 - The scene of the disruption uses a white dwarf and a hole of 5,000 Suns in real scale. For the Sun and the hole of the galaxy, the same images take months, and the star would be a dot next to the hole. Here everything happens within a minute at its real speed, and the star passes at 2.42 horizon radii, so that the hole swallows a part at once.
 - A visitor of 10 Suns starts next to Jupiter instead of outside of the solar system: from there, small errors of the aim would grow to more than the distance at which it passes.
+
+## 35. The disk of a black hole is a part of its mass, with an exact law
+
+**Decision:** a disk is a mass and an angular momentum that belong to the body of its hole. It drains with an equation that has an exact solution, and the page calculates its light from what falls.
+
+**Why:**
+
+- The mass is conserved without any effort: gas that falls from the disk into the hole moves between two counts of the same body. No orbit changes, and no integrator has to restart.
+- With an exact solution, the disk is the same at every pace, in every step and after opening a saved scene.
+- The disk becomes wider while it drains, and fades more slowly at the end. Both follow from the conservation of the angular momentum, and were not added for the image.
+- The brightness follows what falls and not the mass, as in real disks: a small disk close to the hole can shine more than a heavy one far from it.
+
+**Alternatives rejected:**
+
+- The parts as a visible disk of small bodies. Without pressure and friction they would stay in their long orbits, and thousands of bodies next to the hole are the most expensive case of the physics.
+- Rings with their own density, which spread with time. It is a better model, but it needs a grid, steps and a file format for a difference that is hard to see before the final image exists.
+
+**In the same change:**
+
+- The course of the scene of the torn star returns to the hole for the moment when the gas comes back.
+- A scene of its own starts with a disk of 200 Earths around the hole of the galaxy, just below the limit of Eddington, which fades in days.

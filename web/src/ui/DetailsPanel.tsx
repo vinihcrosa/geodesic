@@ -10,11 +10,18 @@ import {
   type BodyMotion,
   type Explorer,
 } from '../universe/explorer';
+import type { Disk } from '../universe/accretion';
 import { holeOrbitSpeed } from '../universe/body-types';
-import type { Captured } from '../universe/captures';
 import type { ScaleMode } from '../universe/scale';
 import { BODY_NOTES } from './body-notes';
-import { formatDistance, formatDuration, formatLightTime, formatMass, formatSpeed } from './format';
+import {
+  formatDistance,
+  formatDuration,
+  formatLightTime,
+  formatMass,
+  formatSpeed,
+  formatSuns,
+} from './format';
 import { EARTH } from './units';
 
 /** Time between updates of the numbers, in milliseconds. */
@@ -358,10 +365,29 @@ function AsteroidPanel({
 }
 
 /** What describes a black hole: only its mass, because this one does not rotate. */
-function HoleData({ body, captured }: { body: KnownBody; captured: Captured | null }) {
+function HoleData({
+  explorer,
+  index,
+  body,
+}: {
+  explorer: Explorer;
+  index: number;
+  body: KnownBody;
+}) {
+  const read = () => ({ captured: explorer.captured(index), disk: explorer.disk(index) });
+  const [{ captured, disk }, setGas] = useState(read);
+  useEffect(() => {
+    const timer = setInterval(
+      () => setGas({ captured: explorer.captured(index), disk: explorer.disk(index) }),
+      REFRESH,
+    );
+    return () => clearInterval(timer);
+  }, [explorer, index]);
   const { mass, radius } = body;
   const last = 3 * radius;
   const period = (2 * Math.PI * last) / holeOrbitSpeed(last, mass);
+  // What fell directly, and what went through the disk.
+  const swallowed = captured ? captured.gas + Math.max(captured.settled - (disk?.mass ?? 0), 0) : 0;
   return (
     <>
       <dl>
@@ -382,11 +408,11 @@ function HoleData({ body, captured }: { body: KnownBody; captured: Captured | nu
           value={formatDistance(last)}
           extra={`one turn in ${formatDuration(period)}`}
         />
-        {captured && captured.gas > 0 && (
+        {swallowed > 0 && (
           <Row
             label="Swallowed"
-            value={formatMass(captured.gas).kilograms}
-            extra={`of gas, ${round(captured.gas, 2)} Suns`}
+            value={formatMass(swallowed).kilograms}
+            extra={`of gas, ${round(swallowed, 2)} Suns`}
           />
         )}
         {captured && captured.count > 0 && (
@@ -397,7 +423,29 @@ function HoleData({ body, captured }: { body: KnownBody; captured: Captured | nu
           />
         )}
       </dl>
+      {disk && <DiskData disk={disk} />}
     </>
+  );
+}
+
+/** The gas that turns around a black hole and feeds it. */
+function DiskData({ disk }: { disk: Disk }) {
+  const { mass, radius, rate, luminosity, strength } = disk;
+  const limit =
+    strength > 1.995
+      ? `${round(strength, 2)} times`
+      : `${round(100 * strength, strength < 0.0995 ? 2 : 3)}% of`;
+  return (
+    <dl>
+      <Row label="Disk of gas" value={formatMass(mass, 3).kilograms} extra={formatSuns(mass)} />
+      <Row label="Disk radius" value={formatDistance(radius)} extra="where most of the gas is" />
+      <Row label="Feeds the hole" value={formatMass(rate / 24, 3).kilograms} extra="each hour" />
+      <Row
+        label="Brightness"
+        value={formatSuns(luminosity)}
+        extra={`${limit} the limit where light pushes the gas away`}
+      />
+    </dl>
   );
 }
 
@@ -425,7 +473,9 @@ function BodyDetails({
       <p className="kind">{describeKind(body, explorer.bodies)}</p>
       <h1>{body.name}</h1>
       {BODY_NOTES[body.id] && <p>{BODY_NOTES[body.id]}</p>}
-      {body.kind === 'black-hole' && <HoleData body={body} captured={explorer.captured(index)} />}
+      {body.kind === 'black-hole' && (
+        <HoleData key={body.id} explorer={explorer} index={index} body={body} />
+      )}
       {body.kind !== 'black-hole' && (
         <dl>
           <Row

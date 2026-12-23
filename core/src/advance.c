@@ -325,6 +325,7 @@ geo_status geo_restart(geo_simulation *s) {
     update_all_fields(s);
     /* What the last steps taught, which an impact keeps because the next one is usually close. */
     s->small.extra = 0;
+    settle_disks(s);
     s->sets[GEO_MASSIVE].edited = s->sets[GEO_SMALL].edited = true;
     ++s->revision;
     return GEO_OK;
