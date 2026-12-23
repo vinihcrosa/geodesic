@@ -6,15 +6,16 @@ A gravity simulator for the browser: a living solar system, thousands of asteroi
 
 **[Open the simulator](https://vinihcrosa.github.io/geodesic/)**: nothing to install. It needs a computer with a recent browser.
 
-![Saturn in the opening view](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/opening.jpg)
+[![A black hole that bends the light of its disk, with worlds and asteroids around it](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-heart.jpg)](https://vinihcrosa.github.io/geodesic/?scene=black-hole)
+
+**[Fly to the black hole](https://vinihcrosa.github.io/geodesic/?scene=black-hole)** or **[watch one minute of it](https://github.com/vinihcrosa/geodesic/releases/download/v1.0.0/geodesic-1.0.mp4)** (video, 48 MB).
 
 | | |
 |---|---|
-| ![The Earth, with the interface](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/earth.jpg) | ![Jupiter with the shadow of a moon](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/jupiter.jpg) |
-| ![Saturn against the light, with the Sun behind the rings](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/saturn-backlight.jpg) | ![The Moon, with low light over its craters](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/moon.jpg) |
-| ![An impact as the one that made the Moon](https://raw.githubusercontent.com/vinihcrosa/geodesic/b0de9fbb8e8e897df591a874ef002427176869cb/pr-114/40-giant-impact-webgpu-4.jpg) | ![A planet is destroyed](https://raw.githubusercontent.com/vinihcrosa/geodesic/b0de9fbb8e8e897df591a874ef002427176869cb/pr-114/40-destruction-webgpu-2.jpg) |
-| ![Vesta among its neighbors in the asteroid belt](https://raw.githubusercontent.com/vinihcrosa/geodesic/e59f118895ed807e347a86af20675e5ac73c55d8/pr-106/medium.jpg) | ![Bennu, with the shape that OSIRIS-REx measured](https://raw.githubusercontent.com/vinihcrosa/geodesic/e59f118895ed807e347a86af20675e5ac73c55d8/pr-106/c-bennu.jpg) |
-| ![The surface and the corona of the Sun](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/sun.jpg) | ![The black hole prototype](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/black-hole.jpg) |
+| ![A star behind the black hole, whose light becomes a ring](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-ring.jpg) | ![Everything at once: impacts, a falling star, and the grid of gravity around the hole](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-everything.jpg) |
+| ![The impact that made the Moon](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-impact.jpg) | ![Saturn, with the shadow of its rings](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-saturn.jpg) |
+| ![The Earth in the grid of gravity](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-grid.jpg) | ![The Sun as a black hole, with a disk](https://raw.githubusercontent.com/vinihcrosa/geodesic/4562595db31557c5bbcc8df046a3fe248a997600/pr-140/v1-sun.jpg) |
+| ![Vesta among its neighbors in the asteroid belt](https://raw.githubusercontent.com/vinihcrosa/geodesic/e59f118895ed807e347a86af20675e5ac73c55d8/pr-106/medium.jpg) | ![The Earth, with the interface](https://raw.githubusercontent.com/vinihcrosa/geodesic/db8f65a4d151d2a11cc3951b27ae19a96cb019ab/pr-96/earth.jpg) |
 
 Every image comes from the application.
 
@@ -26,17 +27,19 @@ Every image comes from the application.
 
 **Understand gravity:** [one star](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=one), [two equal stars](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=two), [an orbit](https://vinihcrosa.github.io/geodesic/?scene=system&lesson=orbit), and the grid around [the whole system](https://vinihcrosa.github.io/geodesic/?scene=system&focus=system&field=grid), [the Earth](https://vinihcrosa.github.io/geodesic/?scene=system&focus=earth&distance=16&elevation=22&field=grid), [Jupiter](https://vinihcrosa.github.io/geodesic/?scene=system&focus=jupiter&distance=16&elevation=22&field=grid) and [the Sun](https://vinihcrosa.github.io/geodesic/?scene=system&focus=sun&distance=16&elevation=22&field=grid).
 
-> **Status: [Phase 5](docs/roadmap.md) is complete.** You can travel between the Sun, the planets, Pluto and 19 moons, which attract each other from their real positions on 1 January 2026, and visit 10,000 real asteroids. You can also add planets and stars, throw them at each other, watch them merge, bounce or break, undo it, and save or share the scene. Press `G` to see gravity as a grid, a sheet, lines or a map. Black holes bend the light of the sky and of their bright disk.
+> **[Version 1.0](https://github.com/vinihcrosa/geodesic/releases/tag/v1.0.0) is complete**, with every phase of the [roadmap](docs/roadmap.md). You can travel between the Sun, the planets, Pluto and 19 moons, which attract each other from their real positions on 1 January 2026, and visit 10,000 real asteroids. You can add planets, stars and black holes, throw them at each other, watch them merge, bounce or break, undo it, and save or share the scene. Press `G` to see gravity as a grid, a sheet, lines or a map.
 
 In general relativity, a *geodesic* is the path that light and free-falling bodies follow through curved spacetime. This project is about making those paths visible.
 
-## What it will do
+## What it does
 
 - Simulate stars, planets, moons and at least 10,000 asteroids in real time.
 - Let you create bodies, launch them, and watch them merge, bounce or shatter.
 - Show the gravitational field with lines, a map and a 3D grid that contracts toward the masses.
 - Simulate motion near a black hole with relativistic effects.
 - Render the black hole with its shadow, photon ring, accretion disk and distorted background.
+
+What is not exact is written in [Physics](docs/physics.md#where-it-is-not-exact) and [Rendering](docs/rendering.md), and on the page next to what it concerns.
 
 ## Principles
 

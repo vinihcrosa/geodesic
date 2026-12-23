@@ -637,3 +637,31 @@ Medians at 3024×1964, the full screen of the reference computer, on WebGPU:
 
 - **Each scene kept the one before it in memory**, 67 MB for each saved scene or change of quality. `npm run check:memory` finds it in five minutes, and proves the absence of a slow one in an hour.
 - **`check:collisions` and `check:interface` failed at times on a busy computer, and both were right to complain.** The first impact waited for the driver to translate its shader on WebGL 2. The page also said that it was ready a moment before its controls existed. No limit of the checks changed. The first check now starts to measure before the impact, with shaders that the system has never seen. Before, it started after it and usually missed the pause.
+
+## 44. Results of Phase 7
+
+**Decision:** publish version 1.0. The question of the project was if gravity in a browser can be beautiful, faithful and interactive at the same time, and the measurements say yes within the limits below.
+
+| Limit | Required | Measured, equal on WebGPU and WebGL 2 |
+|---|---|---|
+| Direction of the sky around the hole, against a direct integration of each path of light | 1 pixel | 0.10 |
+| Main and second image of a body | 1 pixel | 0.83 and 0.43 |
+| Edges of a sphere in the page | 2 pixels | 0.72 |
+| Radius of the shadow, from 60 to 7 `rs` | 1% | 0.42% |
+| Energy of the light of the disk, against Luminet (1979) | 0.1% | 0.002% |
+| Light of what is behind the hole inside of the shadow | 2% of the same in front | 0.000% |
+
+| Limit | Required | WebGL 2 | WebGPU |
+|---|---|---|---|
+| [Everything at once](performance.md#everything-at-once) | 60 FPS | 60.0 | 60.0 |
+| The same, 99% of the frames | 25 ms | 16.8 ms | 16.8 ms |
+| The same, graphics card, median | 12 ms | 8.7 ms | 10.8 ms |
+| Memory of an hour | No steady growth | 7% | 5% |
+
+| Finding | Consequence |
+|---|---|
+| The prototype of Phase 0 integrated each ray and needed 13.3–13.6 ms on WebGL 2 for a full screen | A table with the curve of every ray replaced it. Its cost does not depend on the distance, and the whole main scene needs 7 ms |
+| Bodies do not need rays either | Their vertices and points move to where the light shows them, twice. See decisions [39](#39-bodies-bend-by-their-vertices-without-an-image-of-the-surroundings) and [40](#40-a-small-body-follows-one-path-of-light-and-its-shape-comes-from-the-next-ones) |
+| Checks that fail at times were right | Both had a real cause in the application, see [decision 43](#43-the-complete-benchmark-is-a-scene-that-anybody-can-open) |
+
+**What 1.0 does not prove:** Firefox, Windows, integrated graphics, and people who see it for the first time ([#97](https://github.com/vinihcrosa/geodesic/issues/97)). "Ultra" on WebGL 2 has 59.2 FPS in the scene with everything. While many asteroids hit a world next to the hole, the physics cannot follow the usual pace, and time goes slower on the page.
