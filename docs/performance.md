@@ -348,6 +348,33 @@ The version of #54, "High", 3024×1964, one capped run of 25 s of each case. Tim
 - `--params="lesson=disk"` and `--params="lesson=torn-star&speed=0.00046"`. `npm run check:disk` checks both at 1440×900.
 - **The image of the disk is not visible in the times**: the differences with and without it are smaller than the ones between two runs. The high 95% on WebGL 2 is there without it too. With so little work, the card lowers its clock, and the same frame takes longer.
 
+### Results of Phase 6
+
+The version of #55, "High", 3024×1964, three capped runs of each case in Chromium 161: 20 s of the torn star, 25 s of the disk that it feeds and of the visitor, and 5 s of the others. The values are the lowest and the highest of the three runs, in ms.
+
+| Case | FPS | GPU, median | GPU, 95% | Main thread, median | Physics, median | Physics, 95% |
+|---|---|---|---|---|---|---|
+| An orbit that turns, WebGPU | 60.0 | 5.9–6.2 | 7.3–7.4 | 1.7–1.9 | 0.0–0.1 | 0.2 |
+| An orbit that turns, WebGL 2 | 60.0 | 6.4–7.2 | 11.9–12.0 | 1.5–1.8 | 0.0–0.1 | 0.1–0.2 |
+| The last stable orbit, WebGPU | 60.0 | 4.2–4.3 | 4.3 | 1.9–2.0 | 0.0–0.1 | 0.2 |
+| The last stable orbit, WebGL 2 | 60.0 | 6.7–6.8 | 7.1–7.7 | 1.9–2.0 | 0.0–0.1 | 0.1–0.2 |
+| Two clocks, WebGPU | 60.0 | 4.2–4.3 | 4.3 | 1.8–1.9 | 0.0 | 0.1–0.2 |
+| Two clocks, WebGL 2 | 60.0 | 6.7–6.8 | 7.2–7.3 | 1.8–1.9 | 0.0–0.1 | 0.1–0.2 |
+| A star torn apart, WebGPU | 60.0 | 6.2–6.4 | 7.7–10.5 | 2.4–2.7 | 0.2 | 4.6–5.7 |
+| A star torn apart, WebGL 2 | 60.0 | 6.8–8.3 | 11.8–14.5 | 2.4 | 0.3 | 4.3–5.2 |
+| Its gas feeds a disk, WebGPU | 60.0 | 5.9–6.4 | 7.3–8.0 | 3.0 | 0.3 | 0.5–0.6 |
+| Its gas feeds a disk, WebGL 2 | 60.0 | 6.5–6.7 | 9.0–15.0 | 2.7–2.9 | 0.2–0.3 | 0.4 |
+| A disk that fades, WebGPU | 60.0 | 3.8–4.3 | 5.0–6.0 | 1.6–1.8 | 0.0 | 0.1 |
+| A disk that fades, WebGL 2 | 60.0 | 6.6–6.9 | 7.5–9.5 | 0.3 | 0.0 | 0.1 |
+| A black hole crosses the solar system, WebGPU | 60.0 | 5.6–6.6 | 11.4–11.7 | 4.6–4.8 | 0.5 | 1.6–10.1 |
+| A black hole crosses the solar system, WebGL 2 | 60.0 | 7.2–8.2 | 11.9–18.1 | 4.2–4.7 | 0.4–0.6 | 9.8–11.6 |
+| The Earth with every view of gravity, WebGPU | 60.0 | 9.9–10.0 | 10.9–11.1 | 1.3–1.4 | 0.1 | 0.2–0.3 |
+| The Earth with every view of gravity, WebGL 2 | 60.0 | 11.0 | 13.1 | 1.2 | 0.1 | 0.2 |
+
+- **Every median is inside the budgets of 12 ms for the graphics card and 8 ms for the physics.** The physics of the visitor passes its budget in the 5% of the pieces of work in which it tears Jupiter and its moons apart. Time then goes slower on the page, and the frames do not wait.
+- **The rows of the Earth and of the fading disk on WebGL 2 are a second measurement**, with 0–3% of the graphics card in use by other programs. In the first one others were using it: the Earth on WebGL 2 had a median of 11.6–12.2 ms with 59.6–60.0 FPS, and one run of the disk 58.8 FPS.
+- The Earth is as fast as in [Phase 5](#results-of-phase-5): the physics of black holes costs nothing in a scene without one.
+
 ### Asteroid prototype
 
 This scene of Phase 0 was replaced by the belt in #33. Its measurements stay for comparison.

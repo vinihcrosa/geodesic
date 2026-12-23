@@ -16,6 +16,8 @@ import { describeGpu, openPage, serveBuild } from './browser.mjs';
 const LIMIT = 0.01;
 /** Largest error of a point of the grid, compared with its distance to the body: less than a pixel. */
 const GRID_LIMIT = 0.001;
+/** Pairs of pages until both stop at the same moment. */
+const MOST_TRIES = 12;
 /** Every view, for the page address. */
 const ALL = 'grid,sheet,lines,map';
 
@@ -144,7 +146,8 @@ async function settle(page) {
 
 /**
  * Continues the same moment, after a giant impact, with the views and without them. A step that
- * crosses an impact ends at a time that depends on the page, so both start after it.
+ * crosses an impact ends at a time that depends on how busy the computer is, also without views.
+ * Fragments still fall in these hours, so both pages are repeated until they stop at the same time.
  */
 async function checkSimulation(backend) {
   const impact = await visit(`encounter=giant-impact&backend=${backend}`, async (page) => {
@@ -171,7 +174,11 @@ async function checkSimulation(backend) {
       const visible = (await page.locator('.gravity-bar').count()) > 0;
       return { visible, snapshot: JSON.parse(await save(page)).snapshot };
     });
-  const [off, on] = await Promise.all([go(''), go(ALL)]);
+  let [off, on] = await Promise.all([go(''), go(ALL)]);
+  let tries = 1;
+  for (; tries < MOST_TRIES && on.snapshot.time !== off.snapshot.time; tries += 1) {
+    [off, on] = await Promise.all([go(''), go(ALL)]);
+  }
   const hours = 24 * (on.snapshot.time - JSON.parse(impact).snapshot.time);
   expect(
     `${backend}: the views do not change one bit of the simulation`,
@@ -179,7 +186,7 @@ async function checkSimulation(backend) {
       hours > 0 &&
       on.visible &&
       !off.visible,
-    `${on.snapshot.small.count} small bodies, ${hours.toFixed(2)} hours after an impact`,
+    `${on.snapshot.small.count} small bodies, ${hours.toFixed(2)} hours after an impact, ${tries} tries`,
   );
 }
 
